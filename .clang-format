@@ -5,7 +5,8 @@ DisableFormat: false
 
 BreakBeforeBraces: Allman
 AllowShortBlocksOnASingleLine: Never
-AllowShortFunctionsOnASingleLine: None
+AllowShortFunctionsOnASingleLine: Inline
+BreakConstructorInitializers: BeforeComma
 UseTab: ForContinuationAndIndentation
 TabWidth: 4
 IndentWidth: 4
