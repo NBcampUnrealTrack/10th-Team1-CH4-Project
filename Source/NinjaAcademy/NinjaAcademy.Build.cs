@@ -7,8 +7,17 @@ public class NinjaAcademy : ModuleRules
 	public NinjaAcademy(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
+
+        PublicIncludePaths.Add(ModuleDirectory);
+
+        PublicDependencyModuleNames.AddRange(new string[] {
+			// Unreal default
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+
+			// UI
+			"UMG", "Slate", "SlateCore",
+
+        });
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 
