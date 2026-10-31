@@ -17,11 +17,23 @@ public:
 
 	virtual void BeginPlay() override;
 
+	// TODO: 테스트 끝나면 BlueprintCallable 지우기
 	UFUNCTION(Server, Reliable, BlueprintCallable)
-	void ServerAttack();
+	void ServerTryAttack(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection);
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDrawLine(const FVector& Start, const FVector& End) const;
+
+	UFUNCTION(BlueprintCallable)
+	void Fire();
+
+	UFUNCTION(BlueprintCallable)
+	FORCEINLINE float GetAttackRange() const { return AttackRange; }
+
+	UFUNCTION(BlueprintCallable)
+	void SetAttackRange(const float InAttackRange);
+
+	void DoShot(const FVector& CamLocation, const FVector& CamDirection) const;
 
 private:
 	UPROPERTY()
@@ -29,4 +41,7 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AController> OwnerController;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
+	float AttackRange = 1000.f;
 };
