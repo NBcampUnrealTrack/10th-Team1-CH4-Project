@@ -31,6 +31,9 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 
 void UStudentMinigameComponent::TryDisguise()
 {
+	TargetMiniGameCommand.Reset();
+	InputMiniGameCommand.Reset();
+
 	if (OwnerCharacter->IsLocallyControlled() == false)
 	{
 		return;
@@ -41,6 +44,37 @@ void UStudentMinigameComponent::TryDisguise()
 
 void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand InputCommand)
 {
+	UE_LOG(LogTemp, Warning, TEXT("Input Command: %d"), static_cast<int32>(InputCommand));
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
+	InputMiniGameCommand.Add(InputCommand);
+	// 입력된 커맨드가 목표 커맨드와 일치하는지 확인
+	if (InputMiniGameCommand.Num() <= TargetMiniGameCommand.Num())
+	{
+		for (int32 i = 0; i < InputMiniGameCommand.Num(); ++i)
+		{
+			if (InputMiniGameCommand[i] != TargetMiniGameCommand[i])
+			{
+				// 하나라도 일치하지 않으면 실패
+				UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
+				return;
+			}
+		}
+		// 모든 커맨드가 일치하면 미니게임 성공 처리
+		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
+			return;
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("Abnormal Input Length"));
+		InputMiniGameCommand.Reset();
+	}
 }
 
 void UStudentMinigameComponent::OnRep_TargetMiniGameCommand()
@@ -74,10 +108,6 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
-	
-	// 캐싱되어있던 커맨드 초기화
-	TargetMiniGameCommand.Reset();
-	InputMiniGameCommand.Reset();
 }
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)
