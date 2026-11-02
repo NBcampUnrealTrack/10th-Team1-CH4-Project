@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -6,12 +6,52 @@
 #include "Blueprint/UserWidget.h"
 #include "NAMainMenuWidget.generated.h"
 
-/**
- * 
- */
+class UButton;
+
 UCLASS()
 class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 {
 	GENERATED_BODY()
-	
+
+
+	protected:
+	virtual void NativeOnInitialized() override;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Host;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Find;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Join;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Quit;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Settings;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Credits;
+
+	UFUNCTION()
+	void HandleHostClicked();
+
+	UFUNCTION()
+	void HandleFindClicked();
+
+	UFUNCTION()
+	void HandleJoinClicked();
+
+	UFUNCTION()
+	void HandleQuitClicked();
+
+	UFUNCTION()
+	void HandleSettingsClicked();
+
+	UFUNCTION()
+	void HandleCreditsClicked();
 };
+
+
