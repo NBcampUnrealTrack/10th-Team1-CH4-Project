@@ -6,6 +6,7 @@
 #include "NinjaAcademy.h"
 
 #include "GameFramework/Character.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
 UStudentMinigameComponent::UStudentMinigameComponent()
@@ -115,7 +116,8 @@ void UStudentMinigameComponent::StartMiniGame()
 		}
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
+	UKismetSystemLibrary::PrintString(this, LogText, true, true, FColor::Red, 5.f);
+	//UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
 
 	//GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
 }
@@ -130,11 +132,11 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 
 	if (bClear)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
+		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Success!")), true, true, FColor::Red, 2.f);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
+		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Failed!")), true, true, FColor::Red, 2.f);
 	}
 
 	// 미니게임 종료
