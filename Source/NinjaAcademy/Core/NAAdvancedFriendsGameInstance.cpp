@@ -158,6 +158,14 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		bWasSuccessful ? FColor::Green : FColor::Red,
+		bWasSuccessful
+			? TEXT("[GameInstance] 세션 생성 성공!")
+			: TEXT("[GameInstance] 세션 생성 실패!"));
+
 	if (bWasSuccessful == false)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Failed to create session."));

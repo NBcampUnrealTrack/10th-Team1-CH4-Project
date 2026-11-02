@@ -36,6 +36,12 @@ void USessionManager::InitializeSessionInterface()
 		return;
 	}
 
+	GEngine->AddOnScreenDebugMessage(
+		-1, 5.0f, FColor::Cyan,
+		FString::Printf(
+			TEXT("[Session] OnlineSubsystem: %s"),
+			*OnlineSubsystem->GetSubsystemName().ToString()));
+
 	SessionInterface = OnlineSubsystem->GetSessionInterface();
 
 	if (SessionInterface.IsValid() == false)
@@ -338,6 +344,14 @@ void USessionManager::HandleCreateSessionComplete(
 	bool bWasSuccessful)
 {
 	FinishSessionOperation();
+
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		bWasSuccessful ? FColor::Green : FColor::Red,
+		bWasSuccessful
+			? TEXT("[Session] Steam 세션 생성 성공")
+			: TEXT("[Session] Steam 세션 생성 실패"));
 
 	if (bWasSuccessful == false)
 	{
