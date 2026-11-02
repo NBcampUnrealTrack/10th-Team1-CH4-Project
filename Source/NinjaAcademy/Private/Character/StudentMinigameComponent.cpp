@@ -67,18 +67,14 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 			if (InputMiniGameCommand[i] != TargetMiniGameCommand[i])
 			{
 				// 하나라도 일치하지 않으면 실패
-				UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
-				bInMiniGame = false;
-				ConvertInputToMainGame();
+				EndMiniGame(false);
 				return;
 			}
 		}
 		// 모든 커맨드가 일치하면 미니게임 성공 처리
 		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
-			bInMiniGame = false;
-			ConvertInputToMainGame();
+			EndMiniGame(true);
 			return;
 		}
 	}
@@ -120,7 +116,41 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
+
+	//GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
 }
+
+void UStudentMinigameComponent::EndMiniGame(const bool bClear)
+{
+	// 미니게임 타이머가 활성화되어 있으면(제한시간 안에 성공/실패한 경우) 타이머를 정리
+	//if (GetWorld()->GetTimerManager().IsTimerActive(MiniGameTimerHandle))
+	//{
+	//	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
+	//}
+
+	if (bClear)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
+	}
+
+	// 미니게임 종료
+	bInMiniGame = false;
+	ConvertInputToMainGame();
+
+	TargetMiniGameCommand.Reset();
+	InputMiniGameCommand.Reset();
+
+	// TODO: 캐릭터 쪽으로 bClear 보내기
+}
+
+//void UStudentMinigameComponent::MiniGameFailed()
+//{
+//	EndMiniGame(false);
+//}
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)
 {

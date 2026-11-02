@@ -58,4 +58,11 @@ private:
 	void OnRep_TargetMiniGameCommand();
 
 	void StartMiniGame();
+	void EndMiniGame(const bool bClear);
+	//void MiniGameFailed();
+
+	//UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
+	//float MiniGameDuration = 5.f;
+
+	FTimerHandle MiniGameTimerHandle;
 };
