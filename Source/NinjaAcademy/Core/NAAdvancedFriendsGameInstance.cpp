@@ -1,4 +1,5 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+﻿
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAAdvancedFriendsGameInstance.h"
 
@@ -9,6 +10,15 @@
 #include "Kismet/GameplayStatics.h"
 #include "Manager/SessionManager.h"
 #include "Online/OnlineSessionNames.h"
+
+UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(
+	const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	// 부모 클래스의 자동 초대 참가 및 맵 이동 비활성화
+	bAutoJoinSessionOnAcceptedUserInviteReceived = false;
+	bAutoTravelOnAcceptedUserInviteReceived = false;
+}
 
 void UNAAdvancedFriendsGameInstance::Init()
 {
@@ -118,6 +128,12 @@ void UNAAdvancedFriendsGameInstance::JoinGameSession(
 		return;
 	}
 
+	if (SearchResult.IsValid() == false)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Search result is invalid."));
+		return;
+	}
+
 	SessionManager->JoinSession(SearchResult);
 }
 
@@ -210,12 +226,11 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 			Warning,
 			TEXT("Failed to destroy existing session before joining invite."));
 
-		bPendingInviteJoin = false;
-		PendingInviteResult = FOnlineSessionSearchResult();
-
+		ClearPendingInvite();
 		return;
 	}
 
+	// 기존 세션 제거 완료 후 초대받은 세션 참가
 	JoinPendingInviteSession();
 }
 
@@ -225,15 +240,24 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	FUniqueNetIdPtr UserId,
 	const FOnlineSessionSearchResult& InviteResult)
 {
+	UE_LOG(
+		LogTemp,
+		Log,
+		TEXT("Session Invite Accepted: Success=%d, ControllerId=%d, Valid=%d"),
+		bWasSuccessful,
+		ControllerId,
+		InviteResult.IsValid());
+
 	if (bWasSuccessful == false || InviteResult.IsValid() == false)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Invalid or failed session invite."));
 		return;
 	}
 
-	if (IsValid(SessionManager) == false)
+	if (IsValid(SessionManager) == false ||
+		SessionInterface.IsValid() == false)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
+		UE_LOG(LogTemp, Error, TEXT("SessionManager or SessionInterface is invalid."));
 		return;
 	}
 
@@ -250,9 +274,16 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 
 	UE_LOG(LogTemp, Log, TEXT("Session invite accepted."));
 
-	// 기존 세션이 있다면 제거 완료 후 초대받은 세션에 참가
-	// 기존 세션이 없다면 완료 이벤트가 즉시 호출됨
-	SessionManager->DestroySession();
+	// 기존 세션이 있다면 제거 후 참가
+	if (SessionInterface->GetNamedSession(NAME_GameSession) != nullptr)
+	{
+		SessionManager->DestroySession();
+	}
+	else
+	{
+		// 기존 세션이 없다면 바로 참가
+		JoinPendingInviteSession();
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
@@ -266,7 +297,7 @@ void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Pending invite result is invalid."));
 
-		bPendingInviteJoin = false;
+		ClearPendingInvite();
 		return;
 	}
 
@@ -274,7 +305,7 @@ void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
 	{
 		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
 
-		bPendingInviteJoin = false;
+		ClearPendingInvite();
 		return;
 	}
 
@@ -283,14 +314,19 @@ void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
 	const int32 ControllerId = PendingInviteControllerId;
 
 	// 대기 상태 초기화
-	bPendingInviteJoin = false;
-	PendingInviteResult = FOnlineSessionSearchResult();
-	PendingInviteControllerId = 0;
+	ClearPendingInvite();
 
 	// 초대받은 세션 참가
 	SessionManager->JoinSession(
 		InviteResult,
 		ControllerId);
+}
+
+void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
+{
+	bPendingInviteJoin = false;
+	PendingInviteResult = FOnlineSessionSearchResult();
+	PendingInviteControllerId = 0;
 }
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()

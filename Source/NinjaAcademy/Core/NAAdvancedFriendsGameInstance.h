@@ -9,11 +9,8 @@
 
 #include "NAAdvancedFriendsGameInstance.generated.h"
 
-class USessionManager;
-
 UCLASS()
-class NINJAACADEMY_API UNAAdvancedFriendsGameInstance
-	: public UAdvancedFriendsGameInstance
+class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsGameInstance
 {
 	GENERATED_BODY()
 
@@ -24,7 +21,7 @@ protected:
 
 	// 세션 관리 서브시스템
 	UPROPERTY()
-	TObjectPtr<USessionManager> SessionManager;
+	TObjectPtr<class USessionManager> SessionManager;
 
 	// OnlineSubsystem 세션 인터페이스
 	IOnlineSessionPtr SessionInterface;
@@ -41,6 +38,9 @@ protected:
 
 	// 초대받은 세션 참가 대기 여부
 	bool bPendingInviteJoin = false;
+
+public:
+	UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer);
 
 protected:
 	virtual void Init() override;
@@ -77,8 +77,11 @@ protected:
 		FUniqueNetIdPtr UserId,
 		const FOnlineSessionSearchResult& InviteResult);
 
-	// 세션 참가 처리
+	// 초대받은 세션 참가 처리
 	void JoinPendingInviteSession();
+
+	// 초대 참가 대기 정보 초기화
+	void ClearPendingInvite();
 
 	// 로비 맵 이동
 	void TravelToLobby();
