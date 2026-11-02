@@ -32,6 +32,11 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 
 void UStudentMinigameComponent::TryDisguise()
 {
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
 	// 이미 미니게임이 진행 중이면 아무 동작도 하지 않음
 	if (bInMiniGame == true)
 	{
@@ -42,11 +47,6 @@ void UStudentMinigameComponent::TryDisguise()
 
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
-
-	if (OwnerCharacter->IsLocallyControlled() == false)
-	{
-		return;
-	}
 
 	ServerCreateMiniGameCommand();
 }
@@ -88,6 +88,11 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 
 void UStudentMinigameComponent::OnRep_TargetMiniGameCommand()
 {
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
 	StartMiniGame();
 }
 
@@ -116,7 +121,7 @@ void UStudentMinigameComponent::StartMiniGame()
 		}
 	}
 
-	UKismetSystemLibrary::PrintString(this, LogText, true, true, FColor::Red, 5.f);
+	UKismetSystemLibrary::PrintString(this, FString(TEXT("Command: ")) + LogText, true, true, FColor::Red, 5.f);
 	//UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
 
 	//GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
