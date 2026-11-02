@@ -60,10 +60,10 @@ private:
 
 	void StartMiniGame();
 	void EndMiniGame(const bool bClear);
-	//void MiniGameFailed();
+	void MiniGameFailed();
 
-	//UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
-	//float MiniGameDuration = 5.f;
+	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
+	float MiniGameDuration = 5.f;
 
 	FTimerHandle MiniGameTimerHandle;
 };
