@@ -171,4 +171,9 @@ void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const
 	}
 
 	TargetMiniGameCommand = NewCommand;
+
+	if (OwnerCharacter->IsLocallyControlled() == true)
+	{
+		StartMiniGame();
+	}
 }
