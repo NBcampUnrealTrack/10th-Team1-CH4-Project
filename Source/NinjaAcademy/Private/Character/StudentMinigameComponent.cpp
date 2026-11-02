@@ -134,7 +134,7 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 
 	if (bClear)
 	{
-		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Success!")), true, true, FColor::Red, 2.f);
+		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Success!")), true, true, FColor::Blue, 2.f);
 	}
 	else
 	{
