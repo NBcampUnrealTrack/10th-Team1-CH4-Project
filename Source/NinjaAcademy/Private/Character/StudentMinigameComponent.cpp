@@ -60,6 +60,7 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 			{
 				// 하나라도 일치하지 않으면 실패
 				UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
+				ConvertInputToMainGame();
 				return;
 			}
 		}
@@ -67,6 +68,7 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
+			ConvertInputToMainGame();
 			return;
 		}
 	}
