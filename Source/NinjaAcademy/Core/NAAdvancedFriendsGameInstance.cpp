@@ -38,6 +38,9 @@ void UNAAdvancedFriendsGameInstance::Init()
 		this,
 		&ThisClass::HandleCreateSessionComplete);
 
+	SessionManager->OnFindSessionsComplete.AddUObject(
+		this, &ThisClass::HandleFindSessionsComplete);
+
 	SessionManager->OnJoinSessionComplete.AddUObject(
 		this,
 		&ThisClass::HandleJoinSessionComplete);
@@ -90,6 +93,7 @@ void UNAAdvancedFriendsGameInstance::Shutdown()
 	if (IsValid(SessionManager) == true)
 	{
 		SessionManager->OnCreateSessionComplete.RemoveAll(this);
+		SessionManager->OnFindSessionsComplete.RemoveAll(this);
 		SessionManager->OnJoinSessionComplete.RemoveAll(this);
 		SessionManager->OnDestroySessionComplete.RemoveAll(this);
 	}
@@ -117,6 +121,19 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 	}
 
 	SessionManager->CreateSession(MaxPlayers, bIsPrivate);
+}
+
+void UNAAdvancedFriendsGameInstance::FindGameSessions()
+{
+	if (IsValid(SessionManager) == false)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.0f, FColor::Red,
+			TEXT("[GameInstance] 세션 검색 실패 - SessionManager가 유효하지 않습니다."));
+		return;
+	}
+
+	SessionManager->FindSessions();
 }
 
 void UNAAdvancedFriendsGameInstance::JoinGameSession(
@@ -150,6 +167,41 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	UE_LOG(LogTemp, Log, TEXT("Session created successfully."));
 
 	TravelToLobby();
+}
+
+void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
+	bool bWasSuccessful)
+{
+	GEngine->AddOnScreenDebugMessage(
+		-1, 5.0f,
+		bWasSuccessful ? FColor::Green : FColor::Red,
+		bWasSuccessful
+			? TEXT("[GameInstance] 세션 검색 완료")
+			: TEXT("[GameInstance] 세션 검색 실패"));
+
+	if (bWasSuccessful == false)
+	{
+		return;
+	}
+
+	const TArray<FOnlineSessionSearchResult>& SearchResults =
+		SessionManager->GetSearchResults();
+
+	GEngine->AddOnScreenDebugMessage(
+		-1, 5.0f, FColor::Cyan,
+		FString::Printf(
+			TEXT("[GameInstance] 검색된 세션 수: %d"),
+			SearchResults.Num()));
+
+	if (SearchResults.IsEmpty())
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.0f, FColor::Yellow,
+			TEXT("[GameInstance] 참가 가능한 세션이 없습니다."));
+		return;
+	}
+
+	JoinGameSession(SearchResults[0]);
 }
 
 void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(

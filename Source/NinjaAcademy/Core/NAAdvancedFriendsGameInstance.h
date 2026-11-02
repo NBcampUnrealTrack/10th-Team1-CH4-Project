@@ -51,6 +51,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Session")
 	void CreateGameSession(int32 MaxPlayers, bool bIsPrivate = false);
 
+	// 세션 검색 시작
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void FindGameSessions();
+
 	// 세션 참가 요청
 	void JoinGameSession(const FOnlineSessionSearchResult& SearchResult);
 
@@ -59,6 +63,10 @@ protected:
 	void HandleCreateSessionComplete(
 		FName SessionName,
 		bool bWasSuccessful);
+
+protected:
+	// 세션 검색 완료 콜백
+	void HandleFindSessionsComplete(bool bWasSuccessful);
 
 	// 세션 참가 완료
 	void HandleJoinSessionComplete(
