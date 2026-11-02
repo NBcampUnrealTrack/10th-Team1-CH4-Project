@@ -40,6 +40,18 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewLobbyCountdownTimeRemaining
 );
 
+// PreparationTimeRemaining 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnPreparationTimeRemainingUpdated,
+	float // NewPreparationTimeRemaining
+);
+
+// GameTimeRemaining 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnGameTimeRemainingUpdated,
+	float // NewGameTimeRemaining
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -52,4 +64,6 @@ public:
 	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
+	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
+	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
 };

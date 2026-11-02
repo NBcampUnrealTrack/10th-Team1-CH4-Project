@@ -82,7 +82,7 @@ public:
 	/* Lobby - Countdown */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
-	float LobbyCountdownTimeRemaining = 0;
+	float LobbyCountdownTimeRemaining = 0.f;
 
 	UFUNCTION()
 	void OnRep_LobbyCountdownTimeRemaining();
@@ -91,4 +91,30 @@ public:
 	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
 
 	void SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining);
+
+	/* Preparation - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_PreparationTimeRemaining)
+	float PreparationTimeRemaining = 0.f;
+
+	UFUNCTION()
+	void OnRep_PreparationTimeRemaining();
+
+public:
+	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
+
+	void SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining);
+
+	/* InProgress - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_GameTimeRemaining)
+	float GameTimeRemaining = 0.f;
+
+	UFUNCTION()
+	void OnRep_GameTimeRemaining();
+
+public:
+	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
+
+	void SetGameTimeRemaining(int32 NewGameTimeRemaining);
 };

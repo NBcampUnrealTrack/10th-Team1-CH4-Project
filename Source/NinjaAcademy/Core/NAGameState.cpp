@@ -41,6 +41,8 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, CurrentPlayerCount);
 	DOREPLIFETIME(ThisClass, ReadyPlayerCount);
 	DOREPLIFETIME(ThisClass, LobbyCountdownTimeRemaining);
+	DOREPLIFETIME(ThisClass, PreparationTimeRemaining);
+	DOREPLIFETIME(ThisClass, GameTimeRemaining);
 }
 
 void ANAGameState::OnRep_GamePhase()
@@ -161,4 +163,52 @@ void ANAGameState::SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRem
 	LobbyCountdownTimeRemaining = FMath::Max(0.f, NewLobbyCountdownTimeRemaining);
 
 	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+}
+
+void ANAGameState::OnRep_PreparationTimeRemaining()
+{
+	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
+}
+
+void ANAGameState::SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (PreparationTimeRemaining == NewPreparationTimeRemaining)
+	{
+		return;
+	}
+
+	PreparationTimeRemaining = FMath::Max(0.f, NewPreparationTimeRemaining);
+
+	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
+}
+
+void ANAGameState::OnRep_GameTimeRemaining()
+{
+	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
+}
+
+void ANAGameState::SetGameTimeRemaining(int32 NewGameTimeRemaining)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (GameTimeRemaining == NewGameTimeRemaining)
+	{
+		return;
+	}
+
+	GameTimeRemaining = FMath::Max(0.f, NewGameTimeRemaining);
+
+	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
 }
