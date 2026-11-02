@@ -31,6 +31,14 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 
 void UStudentMinigameComponent::TryDisguise()
 {
+	// 이미 미니게임이 진행 중이면 아무 동작도 하지 않음
+	if (bInMiniGame == true)
+	{
+		return;
+	}
+
+	bInMiniGame = true;
+
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
 
@@ -60,6 +68,7 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 			{
 				// 하나라도 일치하지 않으면 실패
 				UE_LOG(LogTemp, Warning, TEXT("MiniGame Failed!"));
+				bInMiniGame = false;
 				ConvertInputToMainGame();
 				return;
 			}
@@ -68,6 +77,7 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 		{
 			UE_LOG(LogTemp, Warning, TEXT("MiniGame Success!"));
+			bInMiniGame = false;
 			ConvertInputToMainGame();
 			return;
 		}

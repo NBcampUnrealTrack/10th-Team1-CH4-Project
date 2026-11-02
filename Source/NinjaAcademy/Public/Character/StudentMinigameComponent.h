@@ -50,10 +50,12 @@ protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<AController> OwnerController;
 
+	UPROPERTY(BlueprintReadWrite)
+	bool bInMiniGame = false;
+
 private:
 	UFUNCTION()
 	void OnRep_TargetMiniGameCommand();
 
 	void StartMiniGame();
-
 };
