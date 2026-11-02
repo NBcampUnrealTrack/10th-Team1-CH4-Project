@@ -39,4 +39,56 @@ public:
 	FORCEINLINE EGamePhase GetGamePhase() const { return GamePhase; }
 
 	void SetGamePhase(EGamePhase NewGamePhase);
+
+	/* Lobby - Max Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_MaxPlayerCount)
+	int32 MaxPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_MaxPlayerCount();
+
+public:
+	FORCEINLINE int32 GetMaxPlayerCount() const { return MaxPlayerCount; }
+
+	void SetMaxPlayerCount(int32 NewMaxPlayerCount);
+
+	/* Lobby - Current Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentPlayerCount)
+	int32 CurrentPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_CurrentPlayerCount();
+
+public:
+	FORCEINLINE int32 GetCurrentPlayerCount() const { return CurrentPlayerCount; }
+
+	void SetCurrentPlayerCount(int32 NewCurrentPlayerCount);
+
+	/* Lobby - Ready Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ReadyPlayerCount)
+	int32 ReadyPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_ReadyPlayerCount();
+
+public:
+	FORCEINLINE int32 GetReadyPlayerCount() const { return ReadyPlayerCount; }
+
+	void SetReadyPlayerCount(int32 NewReadyPlayerCount);
+
+	/* Lobby - Countdown */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
+	float LobbyCountdownTimeRemaining = 0;
+
+	UFUNCTION()
+	void OnRep_LobbyCountdownTimeRemaining();
+
+public:
+	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
+
+	void SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining);
 };

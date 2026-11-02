@@ -37,6 +37,10 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, GamePhase);
+	DOREPLIFETIME(ThisClass, MaxPlayerCount);
+	DOREPLIFETIME(ThisClass, CurrentPlayerCount);
+	DOREPLIFETIME(ThisClass, ReadyPlayerCount);
+	DOREPLIFETIME(ThisClass, LobbyCountdownTimeRemaining);
 }
 
 void ANAGameState::OnRep_GamePhase()
@@ -52,7 +56,7 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 		return;
 	}
 
-	// 동일한 GamePhase 변경 방지
+	// 동일한 값 변경 방지
 	if (GamePhase == NewGamePhase)
 	{
 		return;
@@ -61,4 +65,100 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 	GamePhase = NewGamePhase;
 
 	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
+}
+
+void ANAGameState::OnRep_MaxPlayerCount()
+{
+	GameEventManager->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
+}
+
+void ANAGameState::SetMaxPlayerCount(int32 NewMaxPlayerCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (MaxPlayerCount == NewMaxPlayerCount)
+	{
+		return;
+	}
+
+	MaxPlayerCount = FMath::Max(0, NewMaxPlayerCount);
+
+	GameEventManager->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
+}
+
+void ANAGameState::OnRep_CurrentPlayerCount()
+{
+	GameEventManager->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
+}
+
+void ANAGameState::SetCurrentPlayerCount(int32 NewCurrentPlayerCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (CurrentPlayerCount == NewCurrentPlayerCount)
+	{
+		return;
+	}
+
+	CurrentPlayerCount = FMath::Max(0, NewCurrentPlayerCount);
+
+	GameEventManager->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
+}
+
+void ANAGameState::OnRep_ReadyPlayerCount()
+{
+	GameEventManager->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
+}
+
+void ANAGameState::SetReadyPlayerCount(int32 NewReadyPlayerCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (ReadyPlayerCount == NewReadyPlayerCount)
+	{
+		return;
+	}
+
+	ReadyPlayerCount = FMath::Max(0, NewReadyPlayerCount);
+
+	GameEventManager->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
+}
+
+void ANAGameState::OnRep_LobbyCountdownTimeRemaining()
+{
+	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+}
+
+void ANAGameState::SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (LobbyCountdownTimeRemaining == NewLobbyCountdownTimeRemaining)
+	{
+		return;
+	}
+
+	LobbyCountdownTimeRemaining = FMath::Max(0.f, NewLobbyCountdownTimeRemaining);
+
+	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
 }

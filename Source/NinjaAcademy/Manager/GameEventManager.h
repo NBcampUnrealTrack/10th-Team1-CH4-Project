@@ -16,6 +16,30 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	EGamePhase // NewGamePhase
 );
 
+// MaxPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnMaxPlayerCountUpdated,
+	int32 // NewMaxPlayerCount
+);
+
+// CurrentPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnCurrentPlayerCountUpdated,
+	int32 // NewCurrentPlayerCount
+);
+
+// ReadyPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnReadyPlayerCountUpdated,
+	int32 // NewReadyPlayerCount
+);
+
+// LobbyCountdownTimeRemaining 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnLobbyCountdownTimeRemainingUpdated,
+	float // NewLobbyCountdownTimeRemaining
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -24,4 +48,8 @@ class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 public:
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
+	FOnMaxPlayerCountUpdated OnMaxPlayerCountUpdated;
+	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
+	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
+	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 };
