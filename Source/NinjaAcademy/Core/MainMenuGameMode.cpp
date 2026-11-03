@@ -3,10 +3,12 @@
 #include "Core/MainMenuGameMode.h"
 
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerState.h"
 
 AMainMenuGameMode::AMainMenuGameMode()
 {
 	GameStateClass = ANAGameState::StaticClass();
+	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
 void AMainMenuGameMode::BeginPlay()

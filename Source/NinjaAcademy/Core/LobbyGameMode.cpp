@@ -3,11 +3,13 @@
 #include "Core/LobbyGameMode.h"
 
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerState.h"
 #include "Manager/GameEventManager.h"
 
 ALobbyGameMode::ALobbyGameMode()
 {
 	GameStateClass = ANAGameState::StaticClass();
+	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
 void ALobbyGameMode::BeginPlay()
