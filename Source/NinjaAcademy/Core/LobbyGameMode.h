@@ -1,0 +1,72 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "GameFramework/GameModeBase.h"
+
+#include "LobbyGameMode.generated.h"
+
+class UGameEventManager;
+class ANAGameState;
+enum class EGamePhase : uint8;
+
+UCLASS()
+class NINJAACADEMY_API ALobbyGameMode : public AGameModeBase
+{
+	GENERATED_BODY()
+
+protected:
+	// GameEventManager
+	TObjectPtr<class UGameEventManager> GameEventManager;
+
+	// NAGameState
+	TObjectPtr<ANAGameState> NAGameState;
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCoundownTime = 5.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Maps")
+	TSoftObjectPtr<UWorld> GameMap;
+
+public:
+	ALobbyGameMode();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+protected:
+	// 로비 카운트다운 업데이트 간격
+	float LobbyCountdownUpdateInterval = 0.1f;
+
+	// 로비 카운트다운 타이머
+	FTimerHandle LobbyCountdownTimerHandle;
+
+protected:
+	// 로비 카운트다운 시작 가능 여부
+	bool CanStartLobbyCountdown() const;
+
+	// 로비 카운트다운 시작 확인
+	void CheckLobbyCountdownStart();
+
+	// 로비 카운트다운 시작
+	void StartLobbyCountdown();
+
+	// 로비 카운트다운 업데이트
+	void UpdateLobbyCountdown();
+
+	// 로비 카운트다운 중단
+	void StopLobbyCountdown();
+
+	// 게임 맵 이동
+	void TravelToGame();
+
+	/* Event Handlers */
+protected:
+	// 준비된 플레이어 수 변경 이벤트 핸들러
+	UFUNCTION()
+	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
+};
