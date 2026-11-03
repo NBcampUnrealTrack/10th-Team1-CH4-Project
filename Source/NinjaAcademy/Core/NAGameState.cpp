@@ -25,14 +25,12 @@ void ANAGameState::BeginPlay()
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
-	GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
 }
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	// GameEventManager의 모든 이벤트 바인딩 해제
 	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
-	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -163,45 +161,6 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 	const int32 NewReadyPlayerCount = ReadyPlayerCount + (bNewReadyState ? 1 : -1);
 
 	SetReadyPlayerCount(NewReadyPlayerCount);
-}
-
-bool ANAGameState::CanStartLobbyCountdown() const
-{
-	// 모든 플레이어 준비 여부 확인
-	if (ReadyPlayerCount < CurrentPlayerCount)
-	{
-		return false;
-	}
-
-	// 게임 플레이어 필요한 최소 인원 확인
-	if (CurrentPlayerCount <= 1)
-	{
-		return false;
-	}
-
-	return true;
-}
-
-void ANAGameState::CheckLobbyCountdownStart()
-{
-	// 서버 권한 검증
-	if (HasAuthority() == false)
-	{
-		return;
-	}
-
-	// 로비 카운트다운 시작 조건 확인
-	if (CanStartLobbyCountdown() == false)
-	{
-		return;
-	}
-
-	// TODO
-}
-
-void ANAGameState::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
-{
-	CheckLobbyCountdownStart();
 }
 
 void ANAGameState::OnRep_LobbyCountdownTimeRemaining()
