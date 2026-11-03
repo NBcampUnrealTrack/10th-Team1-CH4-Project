@@ -38,6 +38,8 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	virtual void InitGameState() override;
+
 protected:
 	// 로비 카운트다운 업데이트 간격
 	float LobbyCountdownUpdateInterval = 0.1f;
