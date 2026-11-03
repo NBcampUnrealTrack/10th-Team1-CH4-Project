@@ -1,5 +1,64 @@
-// Copyright OneBee Studios. All rights reserved.
-
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAPlayerState.h"
 
+#include "Manager/GameEventManager.h"
+#include "Net/UnrealNetwork.h"
+
+ANAPlayerState::ANAPlayerState()
+{
+	bReplicates = true;
+}
+
+void ANAPlayerState::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// GameEventManager 초기화
+	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+
+	// GameEventManager 유효성 검증
+	checkf(
+		IsValid(GameEventManager),
+		TEXT("GameEventManager is invalid."));
+
+	// GameEventManager 이벤트 바인딩
+}
+
+void ANAPlayerState::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// GameEventManager의 모든 이벤트 바인딩 해제
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, bIsReady);
+}
+
+void ANAPlayerState::OnRep_IsReady()
+{
+	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+}
+
+void ANAPlayerState::SetReady(bool bNewReadyState)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (bIsReady == bNewReadyState)
+	{
+		return;
+	}
+
+	bIsReady = bNewReadyState;
+
+	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+}
