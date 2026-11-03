@@ -59,6 +59,12 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	}
 }
 
+void ANAPlayerCharacter::ForceStopRunning()
+{
+	FInputActionValue IAValue;
+	HandleStopRunningInput(IAValue);
+}
+
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 {
 	if (!IsValid(Controller))

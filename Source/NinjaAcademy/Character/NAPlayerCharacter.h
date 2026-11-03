@@ -34,6 +34,10 @@ public:
 	FORCEINLINE USpringArmComponent* GetSpringArmComponent() const { return SpringArm; };
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
+public:
+	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
+	void ForceStopRunning();
+
 private:
 	void HandleMoveInput(const FInputActionValue& InValue);
 	void HandleRunInput(const FInputActionValue& InValue);

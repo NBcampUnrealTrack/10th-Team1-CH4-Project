@@ -36,6 +36,9 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 
 void UStudentMinigameComponent::ConvertInputToMiniGame()
 {
+	// 미니게임이 끝나고 캐릭터가 계속 달리는 것을 방지하기 위해 강제로 달리기를 멈춤
+	OwnerCharacter->ForceStopRunning();
+
 	// 미니게임 IMC로 전환
 	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
 	{
