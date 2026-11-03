@@ -311,16 +311,9 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			bWasSuccessful ? FColor::Green : FColor::Red,
-			bWasSuccessful
-				? TEXT("[Session] DestroySession succeeded.")
-				: TEXT("[Session] DestroySession failed."));
-	}
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[Session] DestroySession Completed: %s"),
+		   bWasSuccessful ? TEXT("Success") : TEXT("Failed"));
 
 	// 초대받은 세션 참가 처리
 	if (bPendingInviteJoin)
@@ -341,6 +334,7 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 	if (bShouldTravelToMainMenu)
 	{
 		bShouldTravelToMainMenu = false;
+		bIsLeavingSession = false;
 
 		if (bWasSuccessful)
 		{
