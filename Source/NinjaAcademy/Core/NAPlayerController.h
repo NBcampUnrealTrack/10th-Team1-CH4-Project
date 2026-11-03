@@ -12,6 +12,7 @@ class UInputMappingContext;
 class UInputAction;
 struct FInputActionValue;
 class AStudentCharacter;
+class ANAPlayerCharacter;
 
 UCLASS()
 class NINJAACADEMY_API ANAPlayerController : public APlayerController
@@ -27,12 +28,29 @@ protected:
 public:
 	void SetInputMappingContext();
 
-	FORCEINLINE AStudentCharacter* GetStudentPawn() { return StudentPawn; };
+	FORCEINLINE AStudentCharacter* GetStudentPawn() { return StudentPawn; }
+
+	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input")
-	TObjectPtr<UInputMappingContext> InputMappingContext;
+	TObjectPtr<UInputMappingContext> MoveMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input")
+	TObjectPtr<UInputMappingContext> LookMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Student")
+	TObjectPtr<UInputMappingContext> StudentInteractionMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Student")
+	TObjectPtr<UInputMappingContext> StudentMiniGameMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Professor")
+	TObjectPtr<UInputMappingContext> ProfessorMappingContext;
 
 private:
+	UPROPERTY()
+	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
+
 	AStudentCharacter* StudentPawn;
 };
