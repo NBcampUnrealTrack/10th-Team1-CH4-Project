@@ -18,18 +18,6 @@ void ALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// NAGameState 초기화
-	NAGameState = GetGameState<ANAGameState>();
-
-	// NAGameState 유효성 검증
-	checkf(
-		NAGameState,
-		TEXT("NAGameState is invalid."));
-
-	// NAGameState 초기 설정
-	NAGameState->SetGamePhase(EGamePhase::Lobby);
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
-
 	// GameEventManager 초기화
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 
@@ -48,6 +36,23 @@ void ALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
 
 	Super::EndPlay(EndPlayReason);
+}
+
+void ALobbyGameMode::InitGameState()
+{
+	Super::InitGameState();
+
+	// NAGameState 초기화
+	NAGameState = GetGameState<ANAGameState>();
+
+	// NAGameState 유효성 검증
+	checkf(
+		IsValid(NAGameState),
+		TEXT("NAGameState is invalid."));
+
+	// NAGameState 초기 설정
+	NAGameState->SetGamePhase(EGamePhase::Lobby);
+	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
 }
 
 bool ALobbyGameMode::CanStartLobbyCountdown() const
