@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Core/NAPlayerController.h"
+#include "Character/ProfessorAttackComponent.h"
 
 AProfessorCharacter::AProfessorCharacter()
 	: AttackCooldown(2.f)
@@ -18,6 +19,8 @@ AProfessorCharacter::AProfessorCharacter()
 		GetWorld()->GetTimerManager().ClearTimer(AttackTimer);
 		GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
 	}
+
+	ProfessorAttackComponent = CreateDefaultSubobject<UProfessorAttackComponent>(TEXT("ProfessorAttackComponent"));
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -44,6 +47,7 @@ void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 	GetWorld()->GetTimerManager().SetTimer(AttackTimer, this, &AProfessorCharacter::ResetAttackCooldown, AttackCooldown, false);
 
 	// connect attack component
+	ProfessorAttackComponent->Fire();
 }
 
 void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)

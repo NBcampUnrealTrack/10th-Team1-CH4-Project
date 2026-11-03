@@ -8,6 +8,8 @@
 
 #include "ProfessorCharacter.generated.h"
 
+class UProfessorAttackComponent;
+
 UCLASS()
 class NINJAACADEMY_API AProfessorCharacter : public ANAPlayerCharacter
 {
@@ -39,6 +41,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Value")
 	float XRaySightCooldown;
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ProfessorCharacter|Components")
+	TObjectPtr<UProfessorAttackComponent> ProfessorAttackComponent;
 
 private:
 	bool bCanAttack;
