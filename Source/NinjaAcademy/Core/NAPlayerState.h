@@ -13,6 +13,10 @@ class NINJAACADEMY_API ANAPlayerState : public APlayerState
 {
 	GENERATED_BODY()
 
+protected:
+	// GameEventManager
+	TObjectPtr<class UGameEventManager> GameEventManager;
+
 public:
 	ANAPlayerState();
 
