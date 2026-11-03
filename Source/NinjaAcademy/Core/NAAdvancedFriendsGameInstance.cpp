@@ -82,14 +82,11 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 
 	if (LobbyMap.IsNull() == true)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] LobbyMap is not assigned."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] LobbyMap is not assigned."));
 
 		return;
 	}
@@ -97,28 +94,22 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 	// 기존 세션이 남아 있는지 확인
 	if (SessionManager->HasNamedSession() == true)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] Existing session detected."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] Existing session detected."));
 
 		return;
 	}
 
 	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate) == false)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] CreateSession request failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] CreateSession request failed."));
 	}
 }
 
@@ -131,14 +122,11 @@ void UNAAdvancedFriendsGameInstance::FindGameSessions()
 
 	if (SessionManager->FindSessions() == false)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] FindSessions request failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] FindSessions request failed."));
 	}
 }
 
@@ -153,14 +141,11 @@ void UNAAdvancedFriendsGameInstance::JoinGameSession(
 
 	if (SessionManager->JoinSession(SearchResult, ControllerId) == false)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] JoinSession request failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] JoinSession request failed."));
 	}
 }
 
@@ -186,14 +171,11 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 		bShouldTravelToMainMenu = false;
 		bShouldTravelToMainMenu = false;
 
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] Leave session request failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] Leave session request failed."));
 	}
 }
 
@@ -201,16 +183,13 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			bWasSuccessful ? FColor::Green : FColor::Red,
-			bWasSuccessful
-				? TEXT("[Session] CreateSession succeeded.")
-				: TEXT("[Session] CreateSession failed."));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		bWasSuccessful ? FColor::Green : FColor::Red,
+		bWasSuccessful
+			? TEXT("[Session] CreateSession succeeded.")
+			: TEXT("[Session] CreateSession failed."));
 
 	if (bWasSuccessful == false)
 	{
@@ -223,16 +202,13 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 	bool bWasSuccessful)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			bWasSuccessful ? FColor::Green : FColor::Red,
-			bWasSuccessful
-				? TEXT("[Session] FindSessions completed.")
-				: TEXT("[Session] FindSessions failed."));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		bWasSuccessful ? FColor::Green : FColor::Red,
+		bWasSuccessful
+			? TEXT("[Session] FindSessions completed.")
+			: TEXT("[Session] FindSessions failed."));
 
 	if (bWasSuccessful == false)
 	{
@@ -247,16 +223,13 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 	const TArray<FOnlineSessionSearchResult>& SearchResults =
 		SessionManager->GetSearchResults();
 
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			FColor::Cyan,
-			FString::Printf(
-				TEXT("[Session] Search Results: %d"),
-				SearchResults.Num()));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		FColor::Cyan,
+		FString::Printf(
+			TEXT("[Session] Search Results: %d"),
+			SearchResults.Num()));
 
 	if (SearchResults.IsEmpty() == true)
 	{
@@ -272,14 +245,11 @@ void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
 {
 	if (Result != EOnJoinSessionCompleteResult::Success)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] JoinSession failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] JoinSession failed."));
 
 		if (bPendingInviteJoin == true)
 		{
@@ -289,14 +259,11 @@ void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
 		return;
 	}
 
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			FColor::Green,
-			TEXT("[Session] JoinSession succeeded."));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		FColor::Green,
+		TEXT("[Session] JoinSession succeeded."));
 
 	TravelToSession(SessionName);
 
@@ -350,14 +317,11 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 {
 	if (bWasSuccessful == false || InviteResult.IsValid() == false)
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] Invite acceptance failed."));
-		}
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] Invite acceptance failed."));
 
 		return;
 	}
@@ -374,14 +338,11 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	PendingInviteControllerId = ControllerId;
 	bPendingInviteJoin = true;
 
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			FColor::Green,
-			TEXT("[Session] Invite accepted."));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		FColor::Green,
+		TEXT("[Session] Invite accepted."));
 
 	// 기존 세션이 있다면 제거한 후 초대받은 세션 참가
 	if (SessionManager->HasNamedSession() == true)

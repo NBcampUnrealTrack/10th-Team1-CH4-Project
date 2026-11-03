@@ -59,16 +59,13 @@ bool USessionManager::InitializeSessionInterface()
 		return false;
 	}
 
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			FColor::Cyan,
-			FString::Printf(
-				TEXT("[Session] OnlineSubsystem: %s"),
-				*OnlineSubsystem->GetSubsystemName().ToString()));
-	}
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		FColor::Cyan,
+		FString::Printf(
+			TEXT("[Session] OnlineSubsystem: %s"),
+			*OnlineSubsystem->GetSubsystemName().ToString()));
 
 	// Steam 초대 수락 이벤트 등록
 	InviteAcceptedDelegateHandle =
