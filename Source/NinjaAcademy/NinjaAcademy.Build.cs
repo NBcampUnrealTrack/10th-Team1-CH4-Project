@@ -19,6 +19,10 @@ public class NinjaAcademy : ModuleRules
 
 			// Session
 			"OnlineSubsystem", "OnlineSubsystemUtils",
+
+			// AI
+			"AIModule", "NavigationSystem", "GameplayTasks",
+
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
