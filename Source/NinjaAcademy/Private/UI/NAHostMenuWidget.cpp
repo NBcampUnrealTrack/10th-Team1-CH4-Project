@@ -29,6 +29,12 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 			this, &UNAHostMenuWidget::HandleBackClicked);
 	}
 
+	if (Btn_CreateGame)
+	{
+		Btn_CreateGame->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleCreateGameClicked);
+	}
+
 	UpdateVisibilityButtons();
 }
 
@@ -82,4 +88,11 @@ void UNAHostMenuWidget::HandleBackClicked()
 	{
 		UIManager->ShowScreen(MainMenuClass);
 	}
+}
+
+// 세션 생성 버튼 클릭
+void UNAHostMenuWidget::HandleCreateGameClicked()
+{
+	UE_LOG(LogTemp, Log, TEXT("Create Game Requested: %s"),
+		   bIsPublic ? TEXT("Public") : TEXT("Private"));
 }

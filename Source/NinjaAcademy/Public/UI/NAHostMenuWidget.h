@@ -55,5 +55,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> MainMenuClass;
 
+	// 세션 생성 버튼
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_CreateGame;
+
+	// 세션 생성 버튼 클릭 이벤트
+	UFUNCTION()
+	void HandleCreateGameClicked();
+
 
 };
