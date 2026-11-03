@@ -70,6 +70,12 @@ void AReadyZone::HandleBeginOverlap(
 	bool bFromSweep,
 	const FHitResult& SweepResult)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	APawn* Pawn = Cast<APawn>(OtherActor);
 
 	if (IsValid(Pawn) == false)
@@ -108,6 +114,12 @@ void AReadyZone::HandleEndOverlap(
 	UPrimitiveComponent* OtherComp,
 	int32 OtherBodyIndex)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	APawn* Pawn = Cast<APawn>(OtherActor);
 
 	if (IsValid(Pawn) == false)
@@ -140,6 +152,12 @@ void AReadyZone::HandleEndOverlap(
 
 void AReadyZone::HandleGamePhaseUpdated(EGamePhase NewGamePhase)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	if (NewGamePhase == EGamePhase::Lobby)
 	{
 		OverlappingCountMap.Empty();
