@@ -387,7 +387,14 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	// 기존 세션이 있다면 제거한 후 초대받은 세션 참가
 	if (SessionManager->HasNamedSession())
 	{
-		SessionManager->DestroySession();
+		if (SessionManager->DestroySession() == false)
+		{
+			ClearPendingInvite();
+
+			UE_LOG(LogTemp, Error,
+				   TEXT("[Session] Failed to destroy existing session."));
+		}
+
 		return;
 	}
 
