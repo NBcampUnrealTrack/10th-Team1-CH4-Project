@@ -1,8 +1,9 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
-
-
 #include "UI/NAMainMenuWidget.h"
+
+#include "UI/NAUIManagerSubsystem.h"
 #include "Components/Button.h"
+#include "Engine/LocalPlayer.h"
 
 void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 {
@@ -51,6 +52,21 @@ if (Btn_Find)
 void UNAMainMenuWidget::HandleHostClicked()
 {
 	UE_LOG(LogTemp, Warning, TEXT("HOST Clicked"));
+
+	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager =
+		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+	if (IsValid(UIManager) && HostMenuClass)
+	{
+		UIManager->ShowScreen(HostMenuClass);
+	}
 }
 
 // FIND 버튼

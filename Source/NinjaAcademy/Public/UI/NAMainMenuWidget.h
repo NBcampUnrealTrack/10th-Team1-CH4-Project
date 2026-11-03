@@ -52,6 +52,11 @@ class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 
 	UFUNCTION()
 	void HandleCreditsClicked();
+
+	private:
+	// HOST 클릭할 때 표시할 위젯
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> HostMenuClass;
 };
 
 
