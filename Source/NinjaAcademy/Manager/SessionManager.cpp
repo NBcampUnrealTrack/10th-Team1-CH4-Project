@@ -18,9 +18,9 @@ void USessionManager::Deinitialize()
 {
 	FinishSessionOperation();
 
-	if (SessionInterface.IsValid())
+	if (SessionInterface.IsValid() == true)
 	{
-		if (InviteAcceptedDelegateHandle.IsValid())
+		if (InviteAcceptedDelegateHandle.IsValid() == true)
 		{
 			SessionInterface->ClearOnSessionUserInviteAcceptedDelegate_Handle(
 				InviteAcceptedDelegateHandle);
@@ -91,9 +91,9 @@ bool USessionManager::StartSessionOperation(ESessionOperation Operation)
 
 void USessionManager::FinishSessionOperation()
 {
-	if (SessionInterface.IsValid())
+	if (SessionInterface.IsValid() == true)
 	{
-		if (CreateSessionDelegateHandle.IsValid())
+		if (CreateSessionDelegateHandle.IsValid() == true)
 		{
 			SessionInterface->ClearOnCreateSessionCompleteDelegate_Handle(
 				CreateSessionDelegateHandle);
@@ -101,7 +101,7 @@ void USessionManager::FinishSessionOperation()
 			CreateSessionDelegateHandle.Reset();
 		}
 
-		if (FindSessionsDelegateHandle.IsValid())
+		if (FindSessionsDelegateHandle.IsValid() == true)
 		{
 			SessionInterface->ClearOnFindSessionsCompleteDelegate_Handle(
 				FindSessionsDelegateHandle);
@@ -109,7 +109,7 @@ void USessionManager::FinishSessionOperation()
 			FindSessionsDelegateHandle.Reset();
 		}
 
-		if (JoinSessionDelegateHandle.IsValid())
+		if (JoinSessionDelegateHandle.IsValid() == true)
 		{
 			SessionInterface->ClearOnJoinSessionCompleteDelegate_Handle(
 				JoinSessionDelegateHandle);
@@ -117,7 +117,7 @@ void USessionManager::FinishSessionOperation()
 			JoinSessionDelegateHandle.Reset();
 		}
 
-		if (DestroySessionDelegateHandle.IsValid())
+		if (DestroySessionDelegateHandle.IsValid() == true)
 		{
 			SessionInterface->ClearOnDestroySessionCompleteDelegate_Handle(
 				DestroySessionDelegateHandle);
@@ -141,7 +141,7 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 		return false;
 	}
 
-	if (HasNamedSession())
+	if (HasNamedSession() == true)
 	{
 		return false;
 	}
@@ -259,7 +259,7 @@ bool USessionManager::JoinSession(
 		return false;
 	}
 
-	if (HasNamedSession())
+	if (HasNamedSession() == true)
 	{
 		return false;
 	}
