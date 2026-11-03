@@ -23,10 +23,10 @@ class NINJAACADEMY_API IHighlightable
 	GENERATED_BODY()
 
 public:
-	// TODO: 프로토타이핑 끝나면 BlueprintImplementableEvent 제거하고 virtual 함수로 구현하도록 변경
-	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "Highlightable")
+	// TODO: 프로토타이핑 끝나면 BlueprintNativeEvent 제거하고 virtual 함수로 구현하도록 변경
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Highlightable")
 	void HighlightActor(const int32 StencilValue);
 
-	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "Highlightable")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Highlightable")
 	void UnHighlightActor();
 };
