@@ -1,0 +1,45 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "AnimalCryingComponent.generated.h"
+
+
+UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+class NINJAACADEMY_API UAnimalCryingComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:	
+	UAnimalCryingComponent();
+
+protected:
+	virtual void BeginPlay() override;
+
+public:
+	UFUNCTION(Server, Reliable)
+	void ServerRPCStartCrying();
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastRPCPlayEffect();
+
+	void StartCrying();
+	void FinishCrying();
+
+	bool IsCrying() const { return bIsCrying; }
+
+	UAnimMontage* GetMontage() const { return CryMontage; }
+
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
+	TObjectPtr<UAnimMontage> CryMontage;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
+	TObjectPtr<USoundBase> CrySound;
+
+	bool bIsCrying = false;
+
+private:
+	FTimerHandle CryingTimerHandle;
+};
