@@ -15,7 +15,10 @@ class NINJAACADEMY_API UProfessorByakuganComponent : public UActorComponent
 public:
 	UProfessorByakuganComponent();
 
+	UFUNCTION(BlueprintCallable)
 	void ActivateHighlight();
+
+	UFUNCTION(BlueprintCallable)
 	void DeactivateHighlight();
 
 protected:
