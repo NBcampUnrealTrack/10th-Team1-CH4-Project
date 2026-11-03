@@ -7,6 +7,7 @@
 
 #include "Core/NAPlayerController.h"
 #include "Character/ProfessorAttackComponent.h"
+#include "Character/ProfessorByakuganComponent.h"
 
 AProfessorCharacter::AProfessorCharacter()
 	: AttackCooldown(2.f)
@@ -21,6 +22,7 @@ AProfessorCharacter::AProfessorCharacter()
 	}
 
 	ProfessorAttackComponent = CreateDefaultSubobject<UProfessorAttackComponent>(TEXT("ProfessorAttackComponent"));
+	ProfessorByakuganComponent = CreateDefaultSubobject<UProfessorByakuganComponent>(TEXT("ProfessorByakuganComponent"));
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -32,6 +34,8 @@ void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	{
 		EnhancedInput->BindAction(AttackAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleAttackInput);
 		EnhancedInput->BindAction(XRaySightAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleXRaySightInput);
+		EnhancedInput->BindAction(ActivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::ActivateHighlight);
+		EnhancedInput->BindAction(DeactivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::DeactivateHighlight);
 	}
 }
 
@@ -62,6 +66,16 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 	GetWorld()->GetTimerManager().SetTimer(XRaySightTimer, this, &AProfessorCharacter::ResetXRaySightCooldown, XRaySightCooldown, false);
 
 	// connect X-ray sight component
+}
+
+void AProfessorCharacter::ActivateHighlight(const FInputActionValue& InValue)
+{
+	ProfessorByakuganComponent->ActivateHighlight();
+}
+
+void AProfessorCharacter::DeactivateHighlight(const FInputActionValue& InValue)
+{
+	ProfessorByakuganComponent->DeactivateHighlight();
 }
 
 void AProfessorCharacter::ResetAttackCooldown()
