@@ -40,7 +40,7 @@ public:
 
 	// 세션 제거 요청
 	UFUNCTION(BlueprintCallable, Category = "Session")
-	void DestroyGameSession();
+	void LeaveGameSession();
 
 private:
 	// 세션 생성 완료
@@ -77,6 +77,9 @@ private:
 	void ClearPendingInvite();
 
 private:
+	// 메인 메뉴 맵 이동
+	void TravelToMainMenu();
+
 	// 로비 맵 이동
 	void TravelToLobby();
 
@@ -87,6 +90,13 @@ private:
 	// 세션 관리 서브시스템
 	UPROPERTY()
 	TObjectPtr<USessionManager> SessionManager;
+
+	// 메인 메뉴 이동 대기 여부
+	bool bShouldTravelToMainMenu = false;
+
+	// 메인 메뉴 맵
+	UPROPERTY(EditDefaultsOnly, Category = "Session")
+	TSoftObjectPtr<UWorld> MainMenuMap;
 
 	// 로비 맵
 	UPROPERTY(EditDefaultsOnly, Category = "Session")

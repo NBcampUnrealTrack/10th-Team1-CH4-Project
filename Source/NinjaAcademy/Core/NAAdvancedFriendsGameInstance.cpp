@@ -94,6 +94,21 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 		return;
 	}
 
+	// 기존 세션이 남아 있는지 확인
+	if (SessionManager->HasNamedSession())
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] Existing session detected."));
+		}
+
+		return;
+	}
+
 	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate) == false)
 	{
 		if (GEngine)
@@ -149,22 +164,33 @@ void UNAAdvancedFriendsGameInstance::JoinGameSession(
 	}
 }
 
-void UNAAdvancedFriendsGameInstance::DestroyGameSession()
+void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 {
 	if (IsValid(SessionManager) == false)
 	{
 		return;
 	}
 
+	// 기존 세션이 없다면 바로 메인 메뉴로 이동
+	if (SessionManager->HasNamedSession() == false)
+	{
+		TravelToMainMenu();
+		return;
+	}
+
+	bShouldTravelToMainMenu = true;
+
 	if (SessionManager->DestroySession() == false)
 	{
+		bShouldTravelToMainMenu = false;
+
 		if (GEngine)
 		{
 			GEngine->AddOnScreenDebugMessage(
 				-1,
 				5.0f,
 				FColor::Red,
-				TEXT("[Session] DestroySession request failed."));
+				TEXT("[Session] Leave session request failed."));
 		}
 	}
 }
@@ -294,18 +320,31 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 				: TEXT("[Session] DestroySession failed."));
 	}
 
-	if (bPendingInviteJoin == false)
+	// 초대받은 세션 참가 처리
+	if (bPendingInviteJoin)
 	{
+		if (bWasSuccessful)
+		{
+			JoinPendingInviteSession();
+		}
+		else
+		{
+			ClearPendingInvite();
+		}
+
 		return;
 	}
 
-	if (bWasSuccessful == false)
+	// 일반적인 세션 나가기 처리
+	if (bShouldTravelToMainMenu)
 	{
-		ClearPendingInvite();
-		return;
-	}
+		bShouldTravelToMainMenu = false;
 
-	JoinPendingInviteSession();
+		if (bWasSuccessful)
+		{
+			TravelToMainMenu();
+		}
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
@@ -352,7 +391,7 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	// 기존 세션이 있다면 제거한 후 초대받은 세션 참가
 	if (SessionManager->HasNamedSession())
 	{
-		DestroyGameSession();
+		SessionManager->DestroySession();
 		return;
 	}
 
@@ -376,6 +415,29 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 	PendingInviteResult = FOnlineSessionSearchResult();
 	PendingInviteControllerId = 0;
 	bPendingInviteJoin = false;
+}
+
+void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
+{
+	if (MainMenuMap.IsNull())
+	{
+		UE_LOG(LogTemp, Error,
+			   TEXT("[Session] MainMenuMap is not assigned."));
+
+		return;
+	}
+
+	const FString MapPath =
+		MainMenuMap.ToSoftObjectPath().GetLongPackageName();
+
+	if (MapPath.IsEmpty())
+	{
+		return;
+	}
+
+	UGameplayStatics::OpenLevel(
+		this,
+		FName(*MapPath));
 }
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()
