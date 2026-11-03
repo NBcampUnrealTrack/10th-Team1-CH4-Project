@@ -94,6 +94,9 @@ private:
 	// 메인 메뉴 이동 대기 여부
 	bool bShouldTravelToMainMenu = false;
 
+	// 세션 나가기 진행 여부
+	bool bIsLeavingSession = false;
+
 	// 메인 메뉴 맵
 	UPROPERTY(EditDefaultsOnly, Category = "Session")
 	TSoftObjectPtr<UWorld> MainMenuMap;
