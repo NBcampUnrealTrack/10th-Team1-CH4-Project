@@ -10,6 +10,8 @@
 
 enum class EGamePhase : uint8;
 
+/* NAGameState */
+
 // GamePhase 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnGamePhaseUpdated,
@@ -52,6 +54,13 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
+/* NAPlayerState */
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerReadyStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewReadyState
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -66,4 +75,7 @@ public:
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+
+	/* NAPlayerState 변경 이벤트 */
+	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
 };
