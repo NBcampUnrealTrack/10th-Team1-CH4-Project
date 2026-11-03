@@ -263,8 +263,7 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 		return;
 	}
 
-	// 테스트 목적: 첫 번째 검색 결과에 참가
-	JoinGameSession(SearchResults[0]);
+	// TODO: UI에 연결하여 SearchResults를 표시하기
 }
 
 void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
