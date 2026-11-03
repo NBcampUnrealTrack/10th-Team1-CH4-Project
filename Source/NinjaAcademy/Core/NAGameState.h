@@ -1,0 +1,120 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Data/Enum/GamePhase.h"
+#include "GameFramework/GameStateBase.h"
+
+#include "NAGameState.generated.h"
+
+UCLASS()
+class NINJAACADEMY_API ANAGameState : public AGameStateBase
+{
+	GENERATED_BODY()
+
+protected:
+	// GameEventManager
+	TObjectPtr<class UGameEventManager> GameEventManager;
+
+public:
+	ANAGameState();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
+	/* Game Phase */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_GamePhase)
+	EGamePhase GamePhase = EGamePhase::None;
+
+	UFUNCTION()
+	void OnRep_GamePhase();
+
+public:
+	FORCEINLINE EGamePhase GetGamePhase() const { return GamePhase; }
+
+	void SetGamePhase(EGamePhase NewGamePhase);
+
+	/* Lobby - Max Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_MaxPlayerCount)
+	int32 MaxPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_MaxPlayerCount();
+
+public:
+	FORCEINLINE int32 GetMaxPlayerCount() const { return MaxPlayerCount; }
+
+	void SetMaxPlayerCount(int32 NewMaxPlayerCount);
+
+	/* Lobby - Current Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentPlayerCount)
+	int32 CurrentPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_CurrentPlayerCount();
+
+public:
+	FORCEINLINE int32 GetCurrentPlayerCount() const { return CurrentPlayerCount; }
+
+	void SetCurrentPlayerCount(int32 NewCurrentPlayerCount);
+
+	/* Lobby - Ready Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ReadyPlayerCount)
+	int32 ReadyPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_ReadyPlayerCount();
+
+public:
+	FORCEINLINE int32 GetReadyPlayerCount() const { return ReadyPlayerCount; }
+
+	void SetReadyPlayerCount(int32 NewReadyPlayerCount);
+
+	/* Lobby - Countdown */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
+	float LobbyCountdownTimeRemaining = 0.f;
+
+	UFUNCTION()
+	void OnRep_LobbyCountdownTimeRemaining();
+
+public:
+	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
+
+	void SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining);
+
+	/* Preparation - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_PreparationTimeRemaining)
+	float PreparationTimeRemaining = 0.f;
+
+	UFUNCTION()
+	void OnRep_PreparationTimeRemaining();
+
+public:
+	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
+
+	void SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining);
+
+	/* InProgress - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_GameTimeRemaining)
+	float GameTimeRemaining = 0.f;
+
+	UFUNCTION()
+	void OnRep_GameTimeRemaining();
+
+public:
+	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
+
+	void SetGameTimeRemaining(int32 NewGameTimeRemaining);
+};
