@@ -30,6 +30,7 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
+	FORCEINLINE UInputMappingContext* GetInputMappingContext() const { return InputMappingContext; };
 	FORCEINLINE USpringArmComponent* GetSpringArmComponent() const { return SpringArm; };
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 

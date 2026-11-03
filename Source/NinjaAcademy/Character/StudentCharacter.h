@@ -22,6 +22,9 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
+	void EnablePawn();
+	void DisablePawn();
+
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 
 private:

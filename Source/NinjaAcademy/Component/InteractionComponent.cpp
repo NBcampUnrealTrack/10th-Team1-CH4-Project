@@ -29,7 +29,7 @@ void UInteractionComponent::FindinteractiveActor()
 	}
 
 	// debug message. change it to use an outline.
-	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, TEXT("Actor Name : %s"), *InteractiveActor->GetName());
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
 
 	// if the owner is a student, activate disguise button
 }

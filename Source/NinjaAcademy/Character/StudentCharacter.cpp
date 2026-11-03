@@ -6,6 +6,8 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Component/InteractionComponent.h"
+#include "Core/NAPlayerController.h"
+#include "Manager/DisguiseManager.h"
 
 AStudentCharacter::AStudentCharacter()
 {
@@ -16,15 +18,36 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
-	if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (IsValid(EnhancedInput))
 	{
 		EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AStudentCharacter::HandleDisguiseInput);
 	}
 }
 
+void AStudentCharacter::EnablePawn()
+{
+	SetActorHiddenInGame(false);
+	SetActorEnableCollision(true);
+	SetActorTickEnabled(true);
+}
+
+void AStudentCharacter::DisablePawn()
+{
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+	SetActorTickEnabled(false);
+}
+
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 {
 	if (!IsValid(Controller) || !IsValid(InteractionComponent))
+	{
+		return;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(Controller);
+	if (!IsValid(PlayerController))
 	{
 		return;
 	}
@@ -37,5 +60,11 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	// disguise logic
+	UDisguiseManager* DisguiseManager = GetGameInstance()->GetSubsystem<UDisguiseManager>();
+	if (!IsValid(DisguiseManager))
+	{
+		return;
+	}
+
+	DisguiseManager->Disguise(PlayerController, TargetActor);
 }
