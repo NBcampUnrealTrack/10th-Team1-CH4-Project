@@ -179,9 +179,11 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 	}
 
 	bShouldTravelToMainMenu = true;
+	bShouldTravelToMainMenu = true;
 
 	if (SessionManager->DestroySession() == false)
 	{
+		bShouldTravelToMainMenu = false;
 		bShouldTravelToMainMenu = false;
 
 		if (GEngine)
