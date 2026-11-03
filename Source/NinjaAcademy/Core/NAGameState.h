@@ -79,6 +79,22 @@ public:
 
 	void SetReadyPlayerCount(int32 NewReadyPlayerCount);
 
+protected:
+	// Event Handler
+	UFUNCTION()
+	void HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewReadyState);
+
+	/* Lobby - Start Countdown Condition */
+protected:
+	bool CanStartLobbyCountdown() const;
+
+	void CheckLobbyCountdownStart();
+
+protected:
+	// Event Handler
+	UFUNCTION()
+	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
+
 	/* Lobby - Countdown */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
