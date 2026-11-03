@@ -24,3 +24,8 @@ void AMainMenuGameMode::BeginPlay()
 	// NAGameState 초기 설정
 	NAGameState->SetGamePhase(EGamePhase::MainMenu);
 }
+
+void AMainMenuGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+}
