@@ -1,0 +1,320 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#include "UI/NAUIManagerSubsystem.h"
+#include "Blueprint/UserWidget.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
+
+// 새로운 화면 표시
+UUserWidget* UNAUIManagerSubsystem::ShowScreen(
+		TSubclassOf<UUserWidget> WidgetClass)
+{
+	// 팝업이 열려 있으면 화면 전환 차단 // WBP로도 전환 막음. 2중으로 막음.
+	if (IsValid(CurrentPopup))
+	{
+		return nullptr;
+	}
+
+	if (!WidgetClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("UI WidgetClass is null"));
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!LocalPlayer)
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC =
+		LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("UI PlayerController is invalid"));
+		return nullptr;
+	}
+
+	UUserWidget* NewScreen =
+		CreateWidget<UUserWidget>(PC, WidgetClass);
+
+	if (!IsValid(NewScreen))
+	{
+		return nullptr;
+	}
+
+	// 아래는 적용 프로세스에 대한 주석
+	// 새 위젯을 먼저 표시하고 성공 여부 확인
+	if (!NewScreen->AddToPlayerScreen())
+	{
+		return nullptr;
+	}
+
+	// 기존 화면 제거
+	if (IsValid(CurrentScreen))
+	{
+		CurrentScreen->RemoveFromParent();
+	}
+
+	// 새 화면 저장
+	CurrentScreen = NewScreen;
+
+	// UI 전용 입력 모드
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(NewScreen->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(
+		EMouseLockMode::DoNotLock);
+
+	PC->SetInputMode(InputMode);
+	PC->bShowMouseCursor = true;
+
+	UE_LOG(LogTemp, Log, TEXT("UI Screen Changed"));
+
+	return CurrentScreen.Get();
+}
+
+// 현재 화면 닫기
+void UNAUIManagerSubsystem::CloseCurrentScreen()
+{
+	if (IsValid(CurrentScreen))
+	{
+		CurrentScreen->RemoveFromParent();
+	}
+
+	CurrentScreen = nullptr;
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	APlayerController* PC = LocalPlayer
+								? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld())
+								: nullptr;
+
+	if (IsValid(PC))
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+}
+
+// 새로운 HUD 표시
+UUserWidget* UNAUIManagerSubsystem::ShowHUD(
+	TSubclassOf<UUserWidget> WidgetClass)
+{
+	if (!WidgetClass)
+	{
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC =
+		LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return nullptr;
+	}
+
+	UUserWidget* NewHUD =
+		CreateWidget<UUserWidget>(PC, WidgetClass);
+
+	if (!IsValid(NewHUD))
+	{
+		return nullptr;
+	}
+
+	if (!NewHUD->AddToPlayerScreen(0)) // Z-order
+	{
+		return nullptr;
+	}
+
+	if (IsValid(CurrentHUD))
+	{
+		CurrentHUD->RemoveFromParent();
+	}
+
+	CurrentHUD = NewHUD;
+
+	return CurrentHUD.Get();
+}
+
+// 현재 HUD 숨기기
+void UNAUIManagerSubsystem::HideHUD()
+{
+	if (IsValid(CurrentHUD))
+	{
+		CurrentHUD->RemoveFromParent();
+	}
+
+	CurrentHUD = nullptr;
+}
+
+// 커맨드 입력 UI 표시
+UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
+	TSubclassOf<UUserWidget> WidgetClass)
+{
+	if (!WidgetClass)
+	{
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC =
+		LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return nullptr;
+	}
+
+	UUserWidget* NewCommandInput =
+		CreateWidget<UUserWidget>(PC, WidgetClass);
+
+	if (!IsValid(NewCommandInput))
+	{
+		return nullptr;
+	}
+
+	// HUD보다 앞에 표시
+	if (!NewCommandInput->AddToPlayerScreen(1))
+	{
+		return nullptr;
+	}
+
+	// 기존 커맨드창 제거
+	if (IsValid(CurrentCommandInput))
+	{
+		CurrentCommandInput->RemoveFromParent();
+	}
+
+	// 새 커맨드창 저장
+	CurrentCommandInput = NewCommandInput;
+
+	return CurrentCommandInput.Get();
+}
+
+// 커맨드 입력창 숨기기
+void UNAUIManagerSubsystem::HideCommandInput()
+{
+	if (IsValid(CurrentCommandInput))
+	{
+		CurrentCommandInput->RemoveFromParent();
+	}
+
+	CurrentCommandInput = nullptr;
+}
+
+// 새로운 Popup 표시
+UUserWidget* UNAUIManagerSubsystem::ShowPopup(
+	TSubclassOf<UUserWidget> WidgetClass)
+{
+	if (!WidgetClass)
+	{
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC =
+		LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return nullptr;
+	}
+
+	UUserWidget* NewPopup =
+		CreateWidget<UUserWidget>(PC, WidgetClass);
+
+	if (!IsValid(NewPopup))
+	{
+		return nullptr;
+	}
+
+	// 기존 화면보다 앞에 팝업 표시
+	if (!NewPopup->AddToPlayerScreen(10))
+	{
+		return nullptr;
+	}
+
+	// 기존 팝업 제거
+	if (IsValid(CurrentPopup))
+	{
+		CurrentPopup->RemoveFromParent();
+	}
+
+	// 새 팝업 저장
+	CurrentPopup = NewPopup;
+
+	// 팝업에 입력 포커스 설정
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(NewPopup->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(
+		EMouseLockMode::DoNotLock);
+
+	PC->SetInputMode(InputMode);
+	PC->bShowMouseCursor = true;
+
+	return CurrentPopup.Get();
+}
+
+// 팝업 닫기
+void UNAUIManagerSubsystem::ClosePopup()
+{
+	if (IsValid(CurrentPopup))
+	{
+		CurrentPopup->RemoveFromParent();
+	}
+
+	CurrentPopup = nullptr;
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	APlayerController* PC =
+		LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return;
+	}
+
+	// 기존 메뉴로 입력 포커스 복귀
+	if (IsValid(CurrentScreen))
+	{
+		FInputModeUIOnly InputMode;
+		InputMode.SetWidgetToFocus(CurrentScreen->TakeWidget());
+		InputMode.SetLockMouseToViewportBehavior(
+			EMouseLockMode::DoNotLock);
+
+		PC->SetInputMode(InputMode);
+		PC->bShowMouseCursor = true;
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+}
