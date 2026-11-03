@@ -8,9 +8,9 @@
 
 #include "UIEventManager.generated.h"
 
-// 플레이어 Ready 상태 변경 이벤트
+// 준비 버튼 클릭 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnPlayerReadyStateUpdated,
+	FOnReadyButtonClicked,
 	bool // NewReadyState
 );
 
@@ -20,5 +20,5 @@ class NINJAACADEMY_API UUIEventManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
+	FOnReadyButtonClicked OnReadyButtonClicked;
 };
