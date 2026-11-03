@@ -26,6 +26,8 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
+	void TryToDisguise();
+
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 
 private:

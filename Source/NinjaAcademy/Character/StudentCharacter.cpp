@@ -15,6 +15,7 @@
 AStudentCharacter::AStudentCharacter()
 {
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
+	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 }
 
 void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -46,7 +47,7 @@ void AStudentCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
+void AStudentCharacter::TryToDisguise()
 {
 	if (!IsValid(Controller) || !IsValid(InteractionComponent))
 	{
@@ -74,6 +75,11 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	}
 
 	DisguiseManager->Disguise(PlayerController, TargetActor);
+}
+
+void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TryDisguise();
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)
