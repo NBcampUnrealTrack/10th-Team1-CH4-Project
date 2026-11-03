@@ -9,6 +9,7 @@
 #include "GameEventManager.generated.h"
 
 enum class EGamePhase : uint8;
+class ANAPlayerState;
 
 /* NAGameState */
 
