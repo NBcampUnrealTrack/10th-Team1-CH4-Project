@@ -2,6 +2,8 @@
 
 
 #include "UI/NAHostMenuWidget.h"
+#include "Engine/LocalPlayer.h"
+#include "UI/NAUIManagerSubsystem.h"
 #include "Components/Button.h"
 
 
@@ -19,6 +21,12 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 	{
 		Btn_Private->OnClicked.AddDynamic(
 			this, &UNAHostMenuWidget::HandlePrivateClicked);
+	}
+
+	if (Btn_Back)
+	{
+		Btn_Back->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleBackClicked);
 	}
 
 	UpdateVisibilityButtons();
@@ -54,5 +62,24 @@ void UNAHostMenuWidget::UpdateVisibilityButtons() // 토글이 활성화되면 �
 	{
 		Btn_Private->SetBackgroundColor(
 			bIsPublic ? UnselectedColor : SelectedColor);
+	}
+}
+
+// BACK 버튼 클릭
+void UNAHostMenuWidget::HandleBackClicked()
+{
+	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager =
+		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+	if (IsValid(UIManager) && MainMenuClass)
+	{
+		UIManager->ShowScreen(MainMenuClass);
 	}
 }

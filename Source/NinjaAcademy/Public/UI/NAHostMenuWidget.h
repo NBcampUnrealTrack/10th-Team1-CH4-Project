@@ -42,4 +42,18 @@ protected:
 
 	// 선택 상태에 따른 UI 갱신 (토글버튼)
 	void UpdateVisibilityButtons();
+
+	// 뒤로 가기 버튼 클릭 이벤트
+	UFUNCTION()
+	void HandleBackClicked();
+
+	// 뒤로 가기 버튼
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Btn_Back;
+
+	// 돌아갈 메인 메뉴 위젯 클래스
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> MainMenuClass;
+
+
 };
