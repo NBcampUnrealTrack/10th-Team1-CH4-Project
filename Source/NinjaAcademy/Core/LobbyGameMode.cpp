@@ -28,7 +28,7 @@ void ALobbyGameMode::BeginPlay()
 
 	// NAGameState 초기 설정
 	NAGameState->SetGamePhase(EGamePhase::Lobby);
-	NAGameState->SetLobbyCountdownTimeRemaining(5.f);
+	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
 
 	// GameEventManager 초기화
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
@@ -132,7 +132,7 @@ void ALobbyGameMode::StopLobbyCountdown()
 	GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
 
 	// 카운트다운 시간 초기화
-	NAGameState->SetLobbyCountdownTimeRemaining(5.f);
+	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
 
 	// 카운트다운 종료 알림
 	GameEventManager->OnLobbyCountdownStopped.Broadcast();

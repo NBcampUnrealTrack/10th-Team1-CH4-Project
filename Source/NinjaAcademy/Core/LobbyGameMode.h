@@ -25,6 +25,9 @@ protected:
 	TObjectPtr<ANAGameState> NAGameState;
 
 protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCoundownTime = 5.f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Maps")
 	TSoftObjectPtr<UWorld> GameMap;
 
