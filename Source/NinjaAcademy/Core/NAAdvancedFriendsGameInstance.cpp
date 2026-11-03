@@ -410,29 +410,37 @@ void UNAAdvancedFriendsGameInstance::TravelToSession(
 
 	FString ConnectString;
 
-	if (SessionManager->GetResolvedConnectString(
+	const bool bResolved =
+		SessionManager->GetResolvedConnectString(
 			SessionName,
-			ConnectString) == false)
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1,
-				5.0f,
-				FColor::Red,
-				TEXT("[Session] Failed to resolve connect string."));
-		}
+			ConnectString);
 
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[Session] Resolve Connect String: %s"),
+		   bResolved ? TEXT("Success") : TEXT("Failed"));
+
+	if (bResolved == false)
+	{
 		return;
 	}
+
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[Session] Connect String: %s"),
+		   *ConnectString);
 
 	APlayerController* PlayerController =
 		GetFirstLocalPlayerController();
 
 	if (IsValid(PlayerController) == false)
 	{
+		UE_LOG(LogTemp, Error,
+			   TEXT("[Session] PlayerController is invalid."));
+
 		return;
 	}
+
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[Session] ClientTravel Called"));
 
 	PlayerController->ClientTravel(
 		ConnectString,

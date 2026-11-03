@@ -41,13 +41,21 @@ bool USessionManager::InitializeSessionInterface()
 
 	if (OnlineSubsystem == nullptr)
 	{
+		UE_LOG(LogTemp, Error, TEXT("OnlineSubsystem is nullptr."));
 		return false;
 	}
+
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("OnlineSubsystem Name: %s"),
+		*OnlineSubsystem->GetSubsystemName().ToString());
 
 	SessionInterface = OnlineSubsystem->GetSessionInterface();
 
 	if (SessionInterface.IsValid() == false)
 	{
+		UE_LOG(LogTemp, Error, TEXT("SessionInterface is invalid."));
 		return false;
 	}
 
@@ -185,13 +193,22 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 
 bool USessionManager::FindSessions()
 {
+	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] FindSessions Called"));
+
 	if (SessionInterface.IsValid() == false)
 	{
+		UE_LOG(LogTemp, Error, TEXT("[SessionManager] SessionInterface is invalid."));
+
 		return false;
 	}
 
 	if (StartSessionOperation(ESessionOperation::Find) == false)
 	{
+		UE_LOG(
+			LogTemp,
+			Warning,
+			TEXT("[SessionManager] Another session operation is in progress."));
+
 		return false;
 	}
 
@@ -214,6 +231,12 @@ bool USessionManager::FindSessions()
 	const bool bStarted = SessionInterface->FindSessions(
 		0,
 		SessionSearch.ToSharedRef());
+
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("[SessionManager] FindSessions Start Result: %s"),
+		bStarted ? TEXT("true") : TEXT("false"));
 
 	if (bStarted == false)
 	{
@@ -255,10 +278,14 @@ bool USessionManager::JoinSession(
 				this,
 				&USessionManager::HandleJoinSessionComplete));
 
+	FOnlineSessionSearchResult ModifiedSearchResult = SearchResult;
+	ModifiedSearchResult.Session.SessionSettings.bUsesPresence = true;
+	ModifiedSearchResult.Session.SessionSettings.bUseLobbiesIfAvailable = true;
+
 	const bool bStarted = SessionInterface->JoinSession(
 		ControllerId,
 		NAME_GameSession,
-		SearchResult);
+		ModifiedSearchResult);
 
 	if (bStarted == false)
 	{
@@ -361,6 +388,13 @@ void USessionManager::HandleCreateSessionComplete(
 void USessionManager::HandleFindSessionsComplete(
 	bool bWasSuccessful)
 {
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("[SessionManager] FindSessions Completed. Success: %s, Results: %d"),
+		bWasSuccessful ? TEXT("true") : TEXT("false"),
+		SessionSearch.IsValid() ? SessionSearch->SearchResults.Num() : 0);
+
 	FinishSessionOperation();
 
 	if (bWasSuccessful == false)
