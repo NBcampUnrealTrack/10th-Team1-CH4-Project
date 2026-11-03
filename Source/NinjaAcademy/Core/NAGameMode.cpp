@@ -27,7 +27,7 @@ void ANAGameMode::BeginPlay()
 		TEXT("NAGameState is invalid."));
 
 	// NAGameState 초기 설정
-	NAGameState->SetGamePhase(EGamePhase::Lobby);
+	NAGameState->SetGamePhase(EGamePhase::Preparation);
 
 	// GameEventManager 초기화
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
