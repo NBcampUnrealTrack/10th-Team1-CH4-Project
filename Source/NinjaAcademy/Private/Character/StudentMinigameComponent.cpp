@@ -4,8 +4,12 @@
 #include "Character/StudentMinigameComponent.h"
 
 #include "NinjaAcademy.h"
+#include "Character/StudentCharacter.h"
+#include "Core/NAPlayerController.h"
 
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
@@ -19,8 +23,8 @@ void UStudentMinigameComponent::BeginPlay()
 	Super::BeginPlay();
 
 	// TODO: 학생 캐릭터로 교체
-	OwnerCharacter = Cast<ACharacter>(GetOwner());
-	OwnerController = OwnerCharacter ? OwnerCharacter->GetController() : nullptr;
+	OwnerCharacter = Cast<AStudentCharacter>(GetOwner());
+	OwnerController = OwnerCharacter ? Cast<ANAPlayerController>(OwnerCharacter->GetController()) : nullptr;
 }
 
 void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -28,6 +32,37 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, TargetMiniGameCommand);
+}
+
+void UStudentMinigameComponent::ConvertInputToMiniGame()
+{
+	// 미니게임이 끝나고 캐릭터가 계속 달리는 것을 방지하기 위해 강제로 달리기를 멈춤
+	OwnerCharacter->ForceStopRunning();
+
+	// 미니게임 IMC로 전환
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
+	{
+		Sub->RemoveMappingContext(OwnerController->MoveMappingContext);
+		Sub->AddMappingContext(OwnerController->StudentMiniGameMappingContext, 0);
+	}
+
+	// 미니게임 시작 시 캐릭터 이동을 멈추고 이동 입력을 무시하도록 설정
+	OwnerCharacter->GetCharacterMovement()->StopMovementImmediately();
+	OwnerController->SetIgnoreMoveInput(true);
+
+}
+
+void UStudentMinigameComponent::ConvertInputToMainGame()
+{
+	// 메인게임 IMC로 전환
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
+	{
+		Sub->RemoveMappingContext(OwnerController->StudentMiniGameMappingContext);
+		Sub->AddMappingContext(OwnerController->MoveMappingContext, 0);
+	}
+
+	// 미니게임 종료 시 캐릭터 이동 입력을 다시 허용하도록 설정
+	OwnerController->SetIgnoreMoveInput(false);
 }
 
 void UStudentMinigameComponent::TryDisguise()
@@ -44,6 +79,8 @@ void UStudentMinigameComponent::TryDisguise()
 	}
 
 	bInMiniGame = true;
+
+	ConvertInputToMiniGame();
 
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();

@@ -5,6 +5,9 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 
+#include "NinjaAcademy.h"
+
+#include "Character/StudentMinigameComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Manager/DisguiseManager.h"
@@ -12,6 +15,7 @@
 AStudentCharacter::AStudentCharacter()
 {
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
+	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 }
 
 void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -21,7 +25,11 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
 	if (IsValid(EnhancedInput))
 	{
-		EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AStudentCharacter::HandleDisguiseInput);
+		EnhancedInput->BindAction(DisguiseAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleDisguiseInput);
+		EnhancedInput->BindAction(MiniGameUpAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameUpInput);
+		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
+		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
+		EnhancedInput->BindAction(MiniGameRightAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameRightInput);
 	}
 }
 
@@ -39,7 +47,7 @@ void AStudentCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
+void AStudentCharacter::TryToDisguise()
 {
 	if (!IsValid(Controller) || !IsValid(InteractionComponent))
 	{
@@ -67,4 +75,29 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	}
 
 	DisguiseManager->Disguise(PlayerController, TargetActor);
+}
+
+void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TryDisguise();
+}
+
+void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TypeMiniGameCommand(EMiniGameCommand::ArrowUp);
+}
+
+void AStudentCharacter::HandleMiniGameDownInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TypeMiniGameCommand(EMiniGameCommand::ArrowDown);
+}
+
+void AStudentCharacter::HandleMiniGameLeftInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TypeMiniGameCommand(EMiniGameCommand::ArrowLeft);
+}
+
+void AStudentCharacter::HandleMiniGameRightInput(const FInputActionValue& InValue)
+{
+	StudentMinigameComponent->TypeMiniGameCommand(EMiniGameCommand::ArrowRight);
 }
