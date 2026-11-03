@@ -78,7 +78,20 @@ void UNAMainMenuWidget::HandleFindClicked()
 // JOIN 버튼
 void UNAMainMenuWidget::HandleJoinClicked()
 {
-	UE_LOG(LogTemp, Warning, TEXT("JOIN Clicked"));
+	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager =
+		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+	if (IsValid(UIManager) && JoinPopupClass)
+	{
+		UIManager->ShowPopup(JoinPopupClass);
+	}
 }
 
 // QUIT 버튼
