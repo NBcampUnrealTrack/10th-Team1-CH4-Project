@@ -29,10 +29,6 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> Btn_Back;
 
-	// 돌아갈 메인 메뉴 위젯 클래스
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> MainMenuClass;
-
 	// 게임 참가 버튼 클릭 이벤트
 	UFUNCTION()
 	void HandleJoinGameClicked();
@@ -40,4 +36,5 @@ protected:
 	// 뒤로 가기 버튼 클릭 이벤트
 	UFUNCTION()
 	void HandleBackClicked();
+
 };

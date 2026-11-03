@@ -49,7 +49,7 @@ void UNAJoinMenuWidget::HandleJoinGameClicked()
 	UE_LOG(LogTemp, Log, TEXT("Join Game Requested"));
 }
 
-// 뒤로 가기 버튼 클릭
+// JOIN 팝업 닫기
 void UNAJoinMenuWidget::HandleBackClicked()
 {
 	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
@@ -62,8 +62,8 @@ void UNAJoinMenuWidget::HandleBackClicked()
 	UNAUIManagerSubsystem* UIManager =
 		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) && MainMenuClass)
+	if (IsValid(UIManager))
 	{
-		UIManager->ShowScreen(MainMenuClass);
+		UIManager->ClosePopup();
 	}
 }
