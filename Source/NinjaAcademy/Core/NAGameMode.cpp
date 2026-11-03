@@ -8,6 +8,8 @@
 
 ANAGameMode::ANAGameMode()
 {
+	bUseSeamlessTravel = true;
+
 	GameStateClass = ANAGameState::StaticClass();
 	PlayerStateClass = ANAPlayerState::StaticClass();
 }

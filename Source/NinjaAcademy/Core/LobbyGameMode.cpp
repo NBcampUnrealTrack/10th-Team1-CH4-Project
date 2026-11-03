@@ -8,6 +8,8 @@
 
 ALobbyGameMode::ALobbyGameMode()
 {
+	bUseSeamlessTravel = true;
+
 	GameStateClass = ANAGameState::StaticClass();
 	PlayerStateClass = ANAPlayerState::StaticClass();
 }

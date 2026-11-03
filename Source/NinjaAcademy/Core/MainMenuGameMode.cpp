@@ -7,6 +7,8 @@
 
 AMainMenuGameMode::AMainMenuGameMode()
 {
+	bUseSeamlessTravel = true;
+
 	GameStateClass = ANAGameState::StaticClass();
 	PlayerStateClass = ANAPlayerState::StaticClass();
 }
