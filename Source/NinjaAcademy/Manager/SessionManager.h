@@ -10,15 +10,48 @@
 
 #include "SessionManager.generated.h"
 
-/* 세션 작업 유형 */
+class IOnlineSession;
+
+UENUM()
 enum class ESessionOperation : uint8
 {
-	None,   // 진행 중인 작업 없음
-	Create, // 세션 생성
-	Find,   // 세션 검색
-	Join,   // 세션 참가
-	Destroy // 세션 종료 및 제거
+	None,
+	Create,
+	Find,
+	Join,
+	Destroy
 };
+
+// 세션 생성 완료
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnCreateSessionComplete,
+	FName,
+	bool);
+
+// 세션 검색 완료
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnFindSessionsComplete,
+	bool);
+
+// 세션 참가 완료
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnJoinSessionComplete,
+	FName,
+	EOnJoinSessionCompleteResult::Type);
+
+// 세션 제거 완료
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnDestroySessionComplete,
+	FName,
+	bool);
+
+// 세션 초대 수락
+DECLARE_MULTICAST_DELEGATE_FourParams(
+	FOnSessionInviteAccepted,
+	bool,
+	int32,
+	FUniqueNetIdPtr,
+	const FOnlineSessionSearchResult&);
 
 UCLASS()
 class NINJAACADEMY_API USessionManager : public UGameInstanceSubsystem
@@ -26,80 +59,99 @@ class NINJAACADEMY_API USessionManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	// 세션 작업 완료 델리게이트
-	FOnCreateSessionComplete OnCreateSessionComplete;
-	FOnFindSessionsComplete OnFindSessionsComplete;
-	FOnJoinSessionComplete OnJoinSessionComplete;
-	FOnDestroySessionComplete OnDestroySessionComplete;
-
-protected:
-	// OnlineSubsystem 세션 인터페이스
-	IOnlineSessionPtr SessionInterface;
-
-	// 세션 검색 데이터
-	TSharedPtr<FOnlineSessionSearch> SessionSearch;
-
-	// 현재 진행 중인 세션 작업
-	ESessionOperation CurrentOperation = ESessionOperation::None;
-
-	// OnlineSubsystem 콜백 델리게이트 핸들
-	FDelegateHandle CreateSessionCompleteHandle;
-	FDelegateHandle FindSessionsCompleteHandle;
-	FDelegateHandle JoinSessionCompleteHandle;
-	FDelegateHandle DestroySessionCompleteHandle;
-
-protected:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
 public:
 	// 세션 생성
-	void CreateSession(
-		int32 MaxPlayers,
-		bool bIsPrivate = false);
+	bool CreateSession(int32 MaxPlayers, bool bIsPrivate);
 
 	// 세션 검색
-	void FindSessions();
+	bool FindSessions();
 
 	// 세션 참가
-	void JoinSession(
+	bool JoinSession(
 		const FOnlineSessionSearchResult& SearchResult,
 		int32 ControllerId = 0);
 
-	// 세션 파괴
-	void DestroySession();
+	// 세션 제거
+	bool DestroySession();
 
-	// 검색 결과 반환
+	// 세션 접속 주소 획득
+	bool GetResolvedConnectString(
+		FName SessionName,
+		FString& OutConnectString) const;
+
+	// 검색된 세션 목록 반환
 	const TArray<FOnlineSessionSearchResult>& GetSearchResults() const;
 
-protected:
-	// OnlineSubsystem 초기화
-	void InitializeSessionInterface();
+	// 현재 세션 존재 여부
+	bool HasNamedSession() const;
 
-	// 세션 작업 시작
+	// 현재 세션 작업 진행 여부
+	bool IsBusy() const;
+
+public:
+	// 세션 작업 완료 이벤트
+	FOnCreateSessionComplete OnCreateSessionComplete;
+	FOnFindSessionsComplete OnFindSessionsComplete;
+	FOnJoinSessionComplete OnJoinSessionComplete;
+	FOnDestroySessionComplete OnDestroySessionComplete;
+
+	// Steam 초대 수락 이벤트
+	FOnSessionInviteAccepted OnSessionInviteAccepted;
+
+private:
+	// Online Subsystem 및 Session Interface 초기화
+	bool InitializeSessionInterface();
+
+	// 세션 작업 시작 및 종료
 	bool StartSessionOperation(ESessionOperation Operation);
-
-	// 세션 작업 종료
 	void FinishSessionOperation();
 
-	// 등록된 엔진 델리게이트 해제
-	void ClearSessionDelegates();
-
-	// 세션 생성 완료 콜백
+private:
+	// 세션 생성 완료
 	void HandleCreateSessionComplete(
 		FName SessionName,
 		bool bWasSuccessful);
 
-	// 세션 검색 완료 콜백
-	void HandleFindSessionsComplete(bool bWasSuccessful);
+	// 세션 검색 완료
+	void HandleFindSessionsComplete(
+		bool bWasSuccessful);
 
-	// 세션 참가 완료 콜백
+	// 세션 참가 완료
 	void HandleJoinSessionComplete(
 		FName SessionName,
 		EOnJoinSessionCompleteResult::Type Result);
 
-	// 세션 파괴 완료 콜백
+	// 세션 제거 완료
 	void HandleDestroySessionComplete(
 		FName SessionName,
 		bool bWasSuccessful);
+
+	// 세션 초대 수락
+	void HandleSessionUserInviteAccepted(
+		const bool bWasSuccessful,
+		const int32 ControllerId,
+		FUniqueNetIdPtr UserId,
+		const FOnlineSessionSearchResult& InviteResult);
+
+private:
+	// Online Subsystem 세션 인터페이스
+	IOnlineSessionPtr SessionInterface;
+
+	// 세션 검색 결과
+	TSharedPtr<FOnlineSessionSearch> SessionSearch;
+
+	// 현재 진행 중인 세션 작업
+	ESessionOperation CurrentOperation = ESessionOperation::None;
+
+	// 세션 작업 델리게이트 핸들
+	FDelegateHandle CreateSessionDelegateHandle;
+	FDelegateHandle FindSessionsDelegateHandle;
+	FDelegateHandle JoinSessionDelegateHandle;
+	FDelegateHandle DestroySessionDelegateHandle;
+
+	// 초대 수락 델리게이트 핸들
+	FDelegateHandle InviteAcceptedDelegateHandle;
 };

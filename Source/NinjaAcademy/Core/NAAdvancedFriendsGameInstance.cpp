@@ -1,21 +1,17 @@
-﻿
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
-#include "Core/NAAdvancedFriendsGameInstance.h"
+#include "NAAdvancedFriendsGameInstance.h"
 
-#include "OnlineSubsystem.h"
-
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/SessionManager.h"
-#include "Online/OnlineSessionNames.h"
 
-UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(
-	const FObjectInitializer& ObjectInitializer)
+UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	// 부모 클래스의 자동 초대 참가 및 맵 이동 비활성화
+	// 초대 수락 시 부모 클래스의 자동 참가 및 자동 이동 방지
 	bAutoJoinSessionOnAcceptedUserInviteReceived = false;
 	bAutoTravelOnAcceptedUserInviteReceived = false;
 }
@@ -24,81 +20,52 @@ void UNAAdvancedFriendsGameInstance::Init()
 {
 	Super::Init();
 
-	// SessionManager 가져오기
 	SessionManager = GetSubsystem<USessionManager>();
 
 	if (IsValid(SessionManager) == false)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
 		return;
 	}
 
-	// 세션 작업 완료 이벤트 바인딩
+	// 세션 생성 완료 이벤트
 	SessionManager->OnCreateSessionComplete.AddUObject(
 		this,
-		&ThisClass::HandleCreateSessionComplete);
+		&UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete);
 
+	// 세션 검색 완료 이벤트
 	SessionManager->OnFindSessionsComplete.AddUObject(
-		this, &ThisClass::HandleFindSessionsComplete);
+		this,
+		&UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete);
 
+	// 세션 참가 완료 이벤트
 	SessionManager->OnJoinSessionComplete.AddUObject(
 		this,
-		&ThisClass::HandleJoinSessionComplete);
+		&UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete);
 
+	// 세션 제거 완료 이벤트
 	SessionManager->OnDestroySessionComplete.AddUObject(
 		this,
-		&ThisClass::HandleDestroySessionComplete);
+		&UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete);
 
-	// OnlineSubsystem 가져오기
-	IOnlineSubsystem* OnlineSubsystem = IOnlineSubsystem::Get();
-
-	if (OnlineSubsystem == nullptr)
-	{
-		UE_LOG(LogTemp, Error, TEXT("OnlineSubsystem is invalid."));
-		return;
-	}
-
-	SessionInterface = OnlineSubsystem->GetSessionInterface();
-
-	if (SessionInterface.IsValid() == false)
-	{
-		UE_LOG(LogTemp, Error, TEXT("SessionInterface is invalid."));
-		return;
-	}
-
-	// Steam 초대 수락 델리게이트 등록
-	SessionInviteAcceptedDelegate =
-		FOnSessionUserInviteAcceptedDelegate::CreateUObject(
-			this,
-			&ThisClass::HandleSessionInviteAccepted);
-
-	SessionInviteAcceptedDelegateHandle =
-		SessionInterface->AddOnSessionUserInviteAcceptedDelegate_Handle(
-			SessionInviteAcceptedDelegate);
+	// Steam 초대 수락 이벤트
+	SessionManager->OnSessionInviteAccepted.AddUObject(
+		this,
+		&UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted);
 }
 
 void UNAAdvancedFriendsGameInstance::Shutdown()
 {
-	// Steam 초대 수락 델리게이트 해제
-	if (SessionInterface.IsValid() == true &&
-		SessionInviteAcceptedDelegateHandle.IsValid() == true)
-	{
-		SessionInterface->ClearOnSessionUserInviteAcceptedDelegate_Handle(
-			SessionInviteAcceptedDelegateHandle);
-
-		SessionInviteAcceptedDelegateHandle.Reset();
-	}
-
-	// 세션 작업 완료 이벤트 해제
-	if (IsValid(SessionManager) == true)
+	if (IsValid(SessionManager))
 	{
 		SessionManager->OnCreateSessionComplete.RemoveAll(this);
 		SessionManager->OnFindSessionsComplete.RemoveAll(this);
 		SessionManager->OnJoinSessionComplete.RemoveAll(this);
 		SessionManager->OnDestroySessionComplete.RemoveAll(this);
+		SessionManager->OnSessionInviteAccepted.RemoveAll(this);
 	}
 
-	SessionInterface.Reset();
+	ClearPendingInvite();
+
 	SessionManager = nullptr;
 
 	Super::Shutdown();
@@ -110,69 +77,117 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 {
 	if (IsValid(SessionManager) == false)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
 		return;
 	}
 
-	if (LobbyMap.IsNull() == true)
+	if (LobbyMap.IsNull())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Lobby map is not assigned."));
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] LobbyMap is not assigned."));
+		}
+
 		return;
 	}
 
-	SessionManager->CreateSession(MaxPlayers, bIsPrivate);
+	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate) == false)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] CreateSession request failed."));
+		}
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::FindGameSessions()
 {
 	if (IsValid(SessionManager) == false)
 	{
-		GEngine->AddOnScreenDebugMessage(
-			-1, 5.0f, FColor::Red,
-			TEXT("[GameInstance] 세션 검색 실패 - SessionManager가 유효하지 않습니다."));
 		return;
 	}
 
-	SessionManager->FindSessions();
+	if (SessionManager->FindSessions() == false)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] FindSessions request failed."));
+		}
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::JoinGameSession(
-	const FOnlineSessionSearchResult& SearchResult)
+	const FOnlineSessionSearchResult& SearchResult,
+	int32 ControllerId)
 {
 	if (IsValid(SessionManager) == false)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
 		return;
 	}
 
-	if (SearchResult.IsValid() == false)
+	if (SessionManager->JoinSession(SearchResult, ControllerId) == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Search result is invalid."));
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] JoinSession request failed."));
+		}
+	}
+}
+
+void UNAAdvancedFriendsGameInstance::DestroyGameSession()
+{
+	if (IsValid(SessionManager) == false)
+	{
 		return;
 	}
 
-	SessionManager->JoinSession(SearchResult);
+	if (SessionManager->DestroySession() == false)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] DestroySession request failed."));
+		}
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
-	GEngine->AddOnScreenDebugMessage(
-		-1,
-		5.0f,
-		bWasSuccessful ? FColor::Green : FColor::Red,
-		bWasSuccessful
-			? TEXT("[GameInstance] 세션 생성 성공!")
-			: TEXT("[GameInstance] 세션 생성 실패!"));
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			bWasSuccessful ? FColor::Green : FColor::Red,
+			bWasSuccessful
+				? TEXT("[Session] CreateSession succeeded.")
+				: TEXT("[Session] CreateSession failed."));
+	}
 
 	if (bWasSuccessful == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to create session."));
 		return;
 	}
-
-	UE_LOG(LogTemp, Log, TEXT("Session created successfully."));
 
 	TravelToLobby();
 }
@@ -180,14 +195,23 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 	bool bWasSuccessful)
 {
-	GEngine->AddOnScreenDebugMessage(
-		-1, 5.0f,
-		bWasSuccessful ? FColor::Green : FColor::Red,
-		bWasSuccessful
-			? TEXT("[GameInstance] 세션 검색 완료")
-			: TEXT("[GameInstance] 세션 검색 실패"));
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			bWasSuccessful ? FColor::Green : FColor::Red,
+			bWasSuccessful
+				? TEXT("[Session] FindSessions completed.")
+				: TEXT("[Session] FindSessions failed."));
+	}
 
 	if (bWasSuccessful == false)
+	{
+		return;
+	}
+
+	if (IsValid(SessionManager) == false)
 	{
 		return;
 	}
@@ -195,20 +219,23 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 	const TArray<FOnlineSessionSearchResult>& SearchResults =
 		SessionManager->GetSearchResults();
 
-	GEngine->AddOnScreenDebugMessage(
-		-1, 5.0f, FColor::Cyan,
-		FString::Printf(
-			TEXT("[GameInstance] 검색된 세션 수: %d"),
-			SearchResults.Num()));
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Cyan,
+			FString::Printf(
+				TEXT("[Session] Search Results: %d"),
+				SearchResults.Num()));
+	}
 
 	if (SearchResults.IsEmpty())
 	{
-		GEngine->AddOnScreenDebugMessage(
-			-1, 5.0f, FColor::Yellow,
-			TEXT("[GameInstance] 참가 가능한 세션이 없습니다."));
 		return;
 	}
 
+	// 테스트 목적: 첫 번째 검색 결과에 참가
 	JoinGameSession(SearchResults[0]);
 }
 
@@ -218,62 +245,55 @@ void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
 {
 	if (Result != EOnJoinSessionCompleteResult::Success)
 	{
-		UE_LOG(
-			LogTemp,
-			Warning,
-			TEXT("Failed to join session. Result: %d"),
-			static_cast<int32>(Result));
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] JoinSession failed."));
+		}
+
+		if (bPendingInviteJoin)
+		{
+			ClearPendingInvite();
+		}
 
 		return;
 	}
 
-	if (SessionInterface.IsValid() == false)
+	if (GEngine)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionInterface is invalid."));
-		return;
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Green,
+			TEXT("[Session] JoinSession succeeded."));
 	}
 
-	// 호스트 접속 주소 가져오기
-	FString ConnectString;
+	TravelToSession(SessionName);
 
-	const bool bHasConnectString =
-		SessionInterface->GetResolvedConnectString(
-			SessionName,
-			ConnectString);
-
-	if (bHasConnectString == false || ConnectString.IsEmpty())
+	if (bPendingInviteJoin)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to resolve connect string."));
-		return;
+		ClearPendingInvite();
 	}
-
-	// 로컬 플레이어 컨트롤러 가져오기
-	APlayerController* PlayerController =
-		GetFirstLocalPlayerController();
-
-	if (IsValid(PlayerController) == false)
-	{
-		UE_LOG(LogTemp, Error, TEXT("PlayerController is invalid."));
-		return;
-	}
-
-	UE_LOG(
-		LogTemp,
-		Log,
-		TEXT("Joining session. Connect String: %s"),
-		*ConnectString);
-
-	// 호스트에게 이동
-	PlayerController->ClientTravel(
-		ConnectString,
-		TRAVEL_Absolute);
 }
 
 void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
-	// 초대 수락으로 인한 세션 제거가 아니라면 무시
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			bWasSuccessful ? FColor::Green : FColor::Red,
+			bWasSuccessful
+				? TEXT("[Session] DestroySession succeeded.")
+				: TEXT("[Session] DestroySession failed."));
+	}
+
 	if (bPendingInviteJoin == false)
 	{
 		return;
@@ -281,16 +301,10 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 
 	if (bWasSuccessful == false)
 	{
-		UE_LOG(
-			LogTemp,
-			Warning,
-			TEXT("Failed to destroy existing session before joining invite."));
-
 		ClearPendingInvite();
 		return;
 	}
 
-	// 기존 세션 제거 완료 후 초대받은 세션 참가
 	JoinPendingInviteSession();
 }
 
@@ -300,50 +314,49 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	FUniqueNetIdPtr UserId,
 	const FOnlineSessionSearchResult& InviteResult)
 {
-	UE_LOG(
-		LogTemp,
-		Log,
-		TEXT("Session Invite Accepted: Success=%d, ControllerId=%d, Valid=%d"),
-		bWasSuccessful,
-		ControllerId,
-		InviteResult.IsValid());
-
 	if (bWasSuccessful == false || InviteResult.IsValid() == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Invalid or failed session invite."));
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] Invite acceptance failed."));
+		}
+
 		return;
 	}
 
-	if (IsValid(SessionManager) == false ||
-		SessionInterface.IsValid() == false)
+	if (IsValid(SessionManager) == false)
 	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager or SessionInterface is invalid."));
 		return;
 	}
 
-	if (bPendingInviteJoin == true)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("An invite join is already pending."));
-		return;
-	}
+	// 이전에 대기 중인 초대 정보 초기화
+	ClearPendingInvite();
 
-	// 초대받은 세션 정보 보관
 	PendingInviteResult = InviteResult;
 	PendingInviteControllerId = ControllerId;
 	bPendingInviteJoin = true;
 
-	UE_LOG(LogTemp, Log, TEXT("Session invite accepted."));
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Green,
+			TEXT("[Session] Invite accepted."));
+	}
 
-	// 기존 세션이 있다면 제거 후 참가
-	if (SessionInterface->GetNamedSession(NAME_GameSession) != nullptr)
+	// 기존 세션이 있다면 제거한 후 초대받은 세션 참가
+	if (SessionManager->HasNamedSession())
 	{
-		SessionManager->DestroySession();
+		DestroyGameSession();
+		return;
 	}
-	else
-	{
-		// 기존 세션이 없다면 바로 참가
-		JoinPendingInviteSession();
-	}
+
+	JoinPendingInviteSession();
 }
 
 void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
@@ -353,68 +366,75 @@ void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
 		return;
 	}
 
-	if (PendingInviteResult.IsValid() == false)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Pending invite result is invalid."));
-
-		ClearPendingInvite();
-		return;
-	}
-
-	if (IsValid(SessionManager) == false)
-	{
-		UE_LOG(LogTemp, Error, TEXT("SessionManager is invalid."));
-
-		ClearPendingInvite();
-		return;
-	}
-
-	// 보관한 초대 정보 복사
-	const FOnlineSessionSearchResult InviteResult = PendingInviteResult;
-	const int32 ControllerId = PendingInviteControllerId;
-
-	// 대기 상태 초기화
-	ClearPendingInvite();
-
-	// 초대받은 세션 참가
-	SessionManager->JoinSession(
-		InviteResult,
-		ControllerId);
+	JoinGameSession(
+		PendingInviteResult,
+		PendingInviteControllerId);
 }
 
 void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 {
-	bPendingInviteJoin = false;
 	PendingInviteResult = FOnlineSessionSearchResult();
 	PendingInviteControllerId = 0;
+	bPendingInviteJoin = false;
 }
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()
 {
-	if (LobbyMap.IsNull() == true)
+	if (LobbyMap.IsNull())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Lobby map is not assigned."));
 		return;
 	}
 
 	const FString MapPath =
 		LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
-	if (MapPath.IsEmpty() == true)
+	if (MapPath.IsEmpty())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Lobby map path is invalid."));
 		return;
 	}
-
-	UE_LOG(
-		LogTemp,
-		Log,
-		TEXT("Traveling to lobby map: %s"),
-		*MapPath);
 
 	UGameplayStatics::OpenLevel(
 		this,
 		FName(*MapPath),
 		true,
 		TEXT("listen"));
+}
+
+void UNAAdvancedFriendsGameInstance::TravelToSession(
+	FName SessionName)
+{
+	if (IsValid(SessionManager) == false)
+	{
+		return;
+	}
+
+	FString ConnectString;
+
+	if (SessionManager->GetResolvedConnectString(
+			SessionName,
+			ConnectString) == false)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				-1,
+				5.0f,
+				FColor::Red,
+				TEXT("[Session] Failed to resolve connect string."));
+		}
+
+		return;
+	}
+
+	APlayerController* PlayerController =
+		GetFirstLocalPlayerController();
+
+	if (IsValid(PlayerController) == false)
+	{
+		return;
+	}
+
+	PlayerController->ClientTravel(
+		ConnectString,
+		TRAVEL_Absolute);
 }
