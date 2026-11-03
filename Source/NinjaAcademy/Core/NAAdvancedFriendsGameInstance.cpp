@@ -55,7 +55,7 @@ void UNAAdvancedFriendsGameInstance::Init()
 
 void UNAAdvancedFriendsGameInstance::Shutdown()
 {
-	if (IsValid(SessionManager))
+	if (IsValid(SessionManager) == true)
 	{
 		SessionManager->OnCreateSessionComplete.RemoveAll(this);
 		SessionManager->OnFindSessionsComplete.RemoveAll(this);
@@ -80,7 +80,7 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 		return;
 	}
 
-	if (LobbyMap.IsNull())
+	if (LobbyMap.IsNull() == true)
 	{
 		if (GEngine)
 		{
@@ -95,7 +95,7 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 	}
 
 	// 기존 세션이 남아 있는지 확인
-	if (SessionManager->HasNamedSession())
+	if (SessionManager->HasNamedSession() == true)
 	{
 		if (GEngine)
 		{
@@ -258,7 +258,7 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 				SearchResults.Num()));
 	}
 
-	if (SearchResults.IsEmpty())
+	if (SearchResults.IsEmpty() == true)
 	{
 		return;
 	}
@@ -281,7 +281,7 @@ void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
 				TEXT("[Session] JoinSession failed."));
 		}
 
-		if (bPendingInviteJoin)
+		if (bPendingInviteJoin == true)
 		{
 			ClearPendingInvite();
 		}
@@ -300,7 +300,7 @@ void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
 
 	TravelToSession(SessionName);
 
-	if (bPendingInviteJoin)
+	if (bPendingInviteJoin == true)
 	{
 		ClearPendingInvite();
 	}
@@ -315,9 +315,9 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 		   bWasSuccessful ? TEXT("Success") : TEXT("Failed"));
 
 	// 초대받은 세션 참가 처리
-	if (bPendingInviteJoin)
+	if (bPendingInviteJoin == true)
 	{
-		if (bWasSuccessful)
+		if (bWasSuccessful == true)
 		{
 			JoinPendingInviteSession();
 		}
@@ -330,12 +330,12 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 	}
 
 	// 일반적인 세션 나가기 처리
-	if (bShouldTravelToMainMenu)
+	if (bShouldTravelToMainMenu == true)
 	{
 		bShouldTravelToMainMenu = false;
 		bIsLeavingSession = false;
 
-		if (bWasSuccessful)
+		if (bWasSuccessful == true)
 		{
 			TravelToMainMenu();
 		}
@@ -384,7 +384,7 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	}
 
 	// 기존 세션이 있다면 제거한 후 초대받은 세션 참가
-	if (SessionManager->HasNamedSession())
+	if (SessionManager->HasNamedSession() == true)
 	{
 		if (SessionManager->DestroySession() == false)
 		{
@@ -421,7 +421,7 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 
 void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 {
-	if (MainMenuMap.IsNull())
+	if (MainMenuMap.IsNull() == true)
 	{
 		UE_LOG(LogTemp, Error,
 			   TEXT("[Session] MainMenuMap is not assigned."));
@@ -432,7 +432,7 @@ void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 	const FString MapPath =
 		MainMenuMap.ToSoftObjectPath().GetLongPackageName();
 
-	if (MapPath.IsEmpty())
+	if (MapPath.IsEmpty() == true)
 	{
 		return;
 	}
@@ -444,7 +444,7 @@ void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()
 {
-	if (LobbyMap.IsNull())
+	if (LobbyMap.IsNull() == true)
 	{
 		return;
 	}
@@ -452,7 +452,7 @@ void UNAAdvancedFriendsGameInstance::TravelToLobby()
 	const FString MapPath =
 		LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
-	if (MapPath.IsEmpty())
+	if (MapPath.IsEmpty() == true)
 	{
 		return;
 	}
