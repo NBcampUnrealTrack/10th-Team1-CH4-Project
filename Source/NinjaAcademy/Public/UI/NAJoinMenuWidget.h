@@ -1,4 +1,4 @@
-﻿﻿ // Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
