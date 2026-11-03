@@ -25,7 +25,7 @@ class NINJAACADEMY_API IHighlightable
 public:
 	// TODO: 프로토타이핑 끝나면 BlueprintNativeEvent 제거하고 virtual 함수로 구현하도록 변경
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Highlightable")
-	void HighlightActor(const int32 StencilValue);
+	void HighlightActor();
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Highlightable")
 	void UnHighlightActor();
