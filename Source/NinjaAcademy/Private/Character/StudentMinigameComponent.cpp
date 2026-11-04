@@ -43,6 +43,7 @@ void UStudentMinigameComponent::ConvertInputToMiniGame()
 	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
 	{
 		Sub->RemoveMappingContext(OwnerController->MoveMappingContext);
+		Sub->RemoveMappingContext(OwnerController->LookMappingContext);
 		Sub->AddMappingContext(OwnerController->StudentMiniGameMappingContext, 0);
 	}
 
@@ -59,6 +60,7 @@ void UStudentMinigameComponent::ConvertInputToMainGame()
 	{
 		Sub->RemoveMappingContext(OwnerController->StudentMiniGameMappingContext);
 		Sub->AddMappingContext(OwnerController->MoveMappingContext, 0);
+		Sub->AddMappingContext(OwnerController->LookMappingContext, 0);
 	}
 
 	// 미니게임 종료 시 캐릭터 이동 입력을 다시 허용하도록 설정
