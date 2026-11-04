@@ -19,10 +19,10 @@ public:
 	UProfessorByakuganComponent();
 
 	UFUNCTION(BlueprintCallable)
-	void ActivateHighlight();
+	void ActivateActorXRay();
 
 	UFUNCTION(BlueprintCallable)
-	void DeactivateHighlight();
+	void DeactivateActorXRay();
 
 protected:
 	virtual void BeginPlay() override;

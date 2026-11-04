@@ -27,8 +27,8 @@ private:
 	void HandleXRaySightInput(const FInputActionValue& InValue);
 
 	// 임시 하이라이트 On/Off 테스트용
-	void ActivateHighlight(const FInputActionValue& InValue);
-	void DeactivateHighlight(const FInputActionValue& InValue);
+	void ActivateXRay(const FInputActionValue& InValue);
+	void DeactivateXRay(const FInputActionValue& InValue);
 
 	void ResetAttackCooldown();
 	void ResetXRaySightCooldown();

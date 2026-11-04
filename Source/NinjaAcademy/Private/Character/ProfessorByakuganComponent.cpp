@@ -4,7 +4,7 @@
 #include "Character/ProfessorByakuganComponent.h"
 
 #include "NinjaAcademy.h"
-#include "Character/Highlightable.h"
+#include "Character/XRay.h"
 #include "Character/ProfessorCharacter.h"
 #include "Core/NAPlayerController.h"
 
@@ -15,7 +15,7 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 
 }
 
-void UProfessorByakuganComponent::ActivateHighlight()
+void UProfessorByakuganComponent::ActivateActorXRay()
 {
 	if (OwnerController->IsLocalController() == false)
 	{
@@ -43,11 +43,18 @@ void UProfessorByakuganComponent::ActivateHighlight()
 	}
 
 	TArray<AActor*> Candidates;
-	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UHighlightable::StaticClass(), Candidates);
+	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UXRay::StaticClass(), Candidates);
 
 	for (AActor* Candidate : Candidates)
 	{
-		if (Candidate->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == false)
+		// 혹시 모르니 자기 자신은 제외
+		if (Candidate == ProfessorCharacter)
+		{
+			continue;
+		}
+
+		IXRay* Target = Cast<IXRay>(Candidate);
+		if (!Target)
 		{
 			continue;
 		}
@@ -60,13 +67,13 @@ void UProfessorByakuganComponent::ActivateHighlight()
 
 		if (View->ViewFrustum.IntersectBox(Box.GetCenter(), Box.GetExtent()))
 		{
-			IHighlightable::Execute_HighlightActor(Candidate);
+			Target->ActivateXRay();
 			HighlightedActors.Add(Candidate);
 		}
 	}
 }
 
-void UProfessorByakuganComponent::DeactivateHighlight()
+void UProfessorByakuganComponent::DeactivateActorXRay()
 {
 	if (HighlightedActors.Num() == 0)
 	{
@@ -82,7 +89,8 @@ void UProfessorByakuganComponent::DeactivateHighlight()
 
 		if (AActor* Actor = Target.Get())
 		{
-			IHighlightable::Execute_UnHighlightActor(Actor);
+			IXRay* XRayActor = Cast<IXRay>(Actor);
+			XRayActor->DeactivateXRay();
 		}
 	}
 	HighlightedActors.Reset();
