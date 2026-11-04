@@ -30,6 +30,7 @@ public:
 	bool IsEating() const { return bIsEating; }
 
 	UAnimMontage* GetMontage() const { return EatMontage; }
+	void SetMontage(UAnimMontage* MontageData) { EatMontage = MontageData; }
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating")

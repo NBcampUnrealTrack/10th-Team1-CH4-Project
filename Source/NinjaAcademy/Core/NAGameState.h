@@ -9,6 +9,8 @@
 
 #include "NAGameState.generated.h"
 
+class UGameEventManager;
+
 UCLASS()
 class NINJAACADEMY_API ANAGameState : public AGameStateBase
 {
@@ -16,14 +18,19 @@ class NINJAACADEMY_API ANAGameState : public AGameStateBase
 
 protected:
 	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
 
 public:
 	ANAGameState();
 
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void AddPlayerState(APlayerState* PlayerState) override;
+	virtual void RemovePlayerState(APlayerState* PlayerState) override;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 

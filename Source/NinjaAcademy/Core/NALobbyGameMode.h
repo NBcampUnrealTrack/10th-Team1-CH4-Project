@@ -6,22 +6,25 @@
 
 #include "GameFramework/GameModeBase.h"
 
-#include "LobbyGameMode.generated.h"
+#include "NALobbyGameMode.generated.h"
 
+class UGameEventManager;
 class UGameEventManager;
 class ANAGameState;
 enum class EGamePhase : uint8;
 
 UCLASS()
-class NINJAACADEMY_API ALobbyGameMode : public AGameModeBase
+class NINJAACADEMY_API ANALobbyGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 
 protected:
 	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
 
 	// NAGameState
+	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
 protected:
@@ -32,7 +35,7 @@ protected:
 	TSoftObjectPtr<UWorld> GameMap;
 
 public:
-	ALobbyGameMode();
+	ANALobbyGameMode();
 
 protected:
 	virtual void BeginPlay() override;
@@ -68,7 +71,16 @@ protected:
 
 	/* Event Handlers */
 protected:
+	// 현재 플레이어 수 변경 이벤트 핸들러
+	UFUNCTION()
+	void HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount);
+
 	// 준비된 플레이어 수 변경 이벤트 핸들러
 	UFUNCTION()
 	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
+
+	/* Debug */
+protected:
+	// 플레이어 인원 현황 로그 출력
+	void PrintPlayerCountLog();
 };

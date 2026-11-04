@@ -51,6 +51,11 @@ void UNAAdvancedFriendsGameInstance::Init()
 	SessionManager->OnSessionInviteAccepted.AddUObject(
 		this,
 		&UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted);
+
+	// 네트워크 연결 실패 이벤트
+	GEngine->OnNetworkFailure().AddUObject(
+		this,
+		&UNAAdvancedFriendsGameInstance::HandleNetworkFailure);
 }
 
 void UNAAdvancedFriendsGameInstance::Shutdown()
@@ -63,6 +68,8 @@ void UNAAdvancedFriendsGameInstance::Shutdown()
 		SessionManager->OnDestroySessionComplete.RemoveAll(this);
 		SessionManager->OnSessionInviteAccepted.RemoveAll(this);
 	}
+
+	GEngine->OnNetworkFailure().RemoveAll(this);
 
 	ClearPendingInvite();
 
@@ -163,12 +170,12 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 		return;
 	}
 
-	bShouldTravelToMainMenu = true;
+	bIsLeavingSession = true;
 	bShouldTravelToMainMenu = true;
 
 	if (SessionManager->DestroySession() == false)
 	{
-		bShouldTravelToMainMenu = false;
+		bIsLeavingSession = false;
 		bShouldTravelToMainMenu = false;
 
 		GEngine->AddOnScreenDebugMessage(
@@ -277,9 +284,11 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
 {
-	UE_LOG(LogTemp, Warning,
-		   TEXT("[Session] DestroySession Completed: %s"),
-		   bWasSuccessful ? TEXT("Success") : TEXT("Failed"));
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("[Session] DestroySession Completed: %s"),
+		bWasSuccessful ? TEXT("Success") : TEXT("Failed"));
 
 	// 초대받은 세션 참가 처리
 	if (bPendingInviteJoin == true)
@@ -305,6 +314,13 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 		if (bWasSuccessful == true)
 		{
 			TravelToMainMenu();
+		}
+		else
+		{
+			UE_LOG(
+				LogTemp,
+				Error,
+				TEXT("[Session] Failed to destroy session."));
 		}
 	}
 }
@@ -359,6 +375,60 @@ void UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted(
 	}
 
 	JoinPendingInviteSession();
+}
+
+void UNAAdvancedFriendsGameInstance::HandleNetworkFailure(
+	UWorld* World,
+	UNetDriver* NetDriver,
+	ENetworkFailure::Type FailureType,
+	const FString& ErrorString)
+{
+	UE_LOG(
+		LogTemp,
+		Error,
+		TEXT("[Network] Failure Type: %d, Error: %s"),
+		static_cast<int32>(FailureType),
+		*ErrorString);
+
+	if (IsValid(SessionManager) == false)
+	{
+		return;
+	}
+
+	// 이미 세션 종료 처리가 진행 중이면 중복 요청하지 않음
+	if (bIsLeavingSession == true)
+	{
+		return;
+	}
+
+	bIsLeavingSession = true;
+	bShouldTravelToMainMenu = true;
+
+	// 로컬 세션이 없다면 바로 메인 메뉴로 이동
+	if (SessionManager->HasNamedSession() == false)
+	{
+		bIsLeavingSession = false;
+		bShouldTravelToMainMenu = false;
+
+		TravelToMainMenu();
+		return;
+	}
+
+	// 로컬 세션 정리
+	if (SessionManager->DestroySession() == false)
+	{
+		UE_LOG(
+			LogTemp,
+			Error,
+			TEXT("[Network] Failed to start DestroySession."));
+
+		bIsLeavingSession = false;
+		bShouldTravelToMainMenu = false;
+
+		// 세션 제거 요청 자체가 시작되지 못했으므로
+		// 우선 메인 메뉴로 이동하되, 로컬 세션이 남을 수 있음
+		TravelToMainMenu();
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
