@@ -6,6 +6,7 @@
 #include "Component/AnimalCryingComponent.h"
 #include "Component/AnimalEatingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
 
 ANAAnimalBase::ANAAnimalBase()
 {
@@ -39,13 +40,53 @@ void ANAAnimalBase::StartEating()
 	}
 }
 
-
 void ANAAnimalBase::StartCrying()
 {
 	if (HasAuthority() == true && CryingComponent)
 	{
 		CryingComponent->StartCrying();
 	}
+}
+
+void ANAAnimalBase::ApplyAnimalData()
+{
+	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
+
+	check(AnimalDataAsset);
+
+	if (EatingComponent)
+	{
+		UAnimMontage* Montage = AnimalDataAsset->EatMontage;
+		if (Montage)
+		{
+			EatingComponent->SetMontage(Montage);
+		}
+	}
+
+	if (CryingComponent)
+	{
+		UAnimMontage* Montage = AnimalDataAsset->CryMontage;
+		if (Montage)
+		{
+			CryingComponent->SetMontage(Montage);
+		}
+
+		USoundBase* Sound = AnimalDataAsset->CrySound;
+		if (Sound)
+		{
+			CryingComponent->SetSound(Sound);
+		}
+	}
+}
+
+bool ANAAnimalBase::CanDisguise_Implementation() const
+{
+	return true;
+}
+
+UDisguiseDataAsset* ANAAnimalBase::GetDisguiseDataAsset_Implementation() const
+{
+	return DisguiseDataAsset;
 }
 
 
