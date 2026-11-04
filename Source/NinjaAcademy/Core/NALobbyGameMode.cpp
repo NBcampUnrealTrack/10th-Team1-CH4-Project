@@ -13,17 +13,6 @@ ANALobbyGameMode::ANALobbyGameMode()
 void ANALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩
-		GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
-		GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
-	}
 }
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -42,6 +31,17 @@ void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ANALobbyGameMode::InitGameState()
 {
 	Super::InitGameState();
+
+	// GameEventManager 초기화
+	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩
+		GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
+		GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+	}
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
@@ -152,28 +152,21 @@ void ANALobbyGameMode::TravelToGame()
 
 void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)
 {
-	PrintPlayerCountDebugMessage();
+	PrintPlayerCountLog();
 
 	CheckLobbyCountdownStart();
 }
 
 void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
 {
-	PrintPlayerCountDebugMessage();
+	PrintPlayerCountLog();
 
 	CheckLobbyCountdownStart();
 }
 
-void ANALobbyGameMode::PrintPlayerCountDebugMessage()
+void ANALobbyGameMode::PrintPlayerCountLog()
 {
-	const FString DebugMessage = FString::Printf(
-		TEXT("Ready Players: %d / %d"),
-		NAGameState->GetReadyPlayerCount(),
-		NAGameState->GetMaxPlayerCount());
-
-	GEngine->AddOnScreenDebugMessage(
-		100,  // 고정 Key
-		-1.f, // 무제한 표시
-		FColor::Green,
-		DebugMessage);
+	UE_LOG(LogTemp, Warning, TEXT("Ready Players: %d / %d"),
+		   NAGameState->GetReadyPlayerCount(),
+		   NAGameState->GetCurrentPlayerCount());
 }

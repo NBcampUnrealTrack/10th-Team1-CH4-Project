@@ -124,11 +124,6 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 
 	GamePhase = NewGamePhase;
 
-	// if (IsValid(GameEventManager) == false)
-	//{
-	//	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-	// }
-
 	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
 

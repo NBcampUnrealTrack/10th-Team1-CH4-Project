@@ -81,6 +81,6 @@ protected:
 
 	/* Debug */
 protected:
-	// 플레이어 인원 현황 디버그 메시지 출력
-	void PrintPlayerCountDebugMessage();
+	// 플레이어 인원 현황 로그 출력
+	void PrintPlayerCountLog();
 };

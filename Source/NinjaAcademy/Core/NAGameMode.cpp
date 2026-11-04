@@ -13,15 +13,6 @@ ANAGameMode::ANAGameMode()
 void ANAGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩
-	}
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -38,6 +29,15 @@ void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ANAGameMode::InitGameState()
 {
 	Super::InitGameState();
+
+	// GameEventManager 초기화
+	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩
+	}
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
