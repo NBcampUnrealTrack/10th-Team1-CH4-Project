@@ -21,6 +21,7 @@ void ANALobbyGameMode::BeginPlay()
 	if (IsValid(GameEventManager) == true)
 	{
 		// GameEventManager 이벤트 바인딩
+		GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
 		GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
 	}
 }
@@ -31,6 +32,7 @@ void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (IsValid(GameEventManager) == true)
 	{
 		// GameEventManager 이벤트 바인딩 해제
+		GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
 		GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
 	}
 
@@ -146,6 +148,11 @@ void ANALobbyGameMode::TravelToGame()
 	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath();
 
 	GetWorld()->ServerTravel(MapPath.ToString());
+}
+
+void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)
+{
+	CheckLobbyCountdownStart();
 }
 
 void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)

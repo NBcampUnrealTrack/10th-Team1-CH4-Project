@@ -71,6 +71,10 @@ protected:
 
 	/* Event Handlers */
 protected:
+	// 현재 플레이어 수 변경 이벤트 핸들러
+	UFUNCTION()
+	void HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount);
+
 	// 준비된 플레이어 수 변경 이벤트 핸들러
 	UFUNCTION()
 	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
