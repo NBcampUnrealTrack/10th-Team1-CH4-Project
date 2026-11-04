@@ -9,12 +9,9 @@ ANAMainMenuGameMode::ANAMainMenuGameMode()
 	bUseSeamlessTravel = true;
 }
 
-void ANAMainMenuGameMode::InitGameState()
+void ANAMainMenuGameMode::BeginPlay()
 {
-	Super::InitGameState();
-
-	// NAGameState 초기화
-	NAGameState = GetGameState<ANAGameState>();
+	Super::BeginPlay();
 
 	// NAGameState 유효성 검증
 	if (IsValid(NAGameState) == true)
@@ -22,4 +19,12 @@ void ANAMainMenuGameMode::InitGameState()
 		// NAGameState 초기 설정
 		NAGameState->SetGamePhase(EGamePhase::MainMenu);
 	}
+}
+
+void ANAMainMenuGameMode::InitGameState()
+{
+	Super::InitGameState();
+
+	// NAGameState 초기화
+	NAGameState = GetGameState<ANAGameState>();
 }

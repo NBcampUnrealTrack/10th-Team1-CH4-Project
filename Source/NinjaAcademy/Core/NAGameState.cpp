@@ -13,8 +13,6 @@ ANAGameState::ANAGameState()
 
 void ANAGameState::PostInitializeComponents()
 {
-	Super::PostInitializeComponents();
-
 	// GameInstance 초기화
 	UGameInstance* GameInstance = GetGameInstance();
 
@@ -22,7 +20,7 @@ void ANAGameState::PostInitializeComponents()
 	if (IsValid(GameInstance) == true)
 	{
 		// GameEventManager 초기화
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
 
 		// GameEventManager 유효성 검증
 		if (IsValid(GameEventManager) == true)
@@ -31,6 +29,8 @@ void ANAGameState::PostInitializeComponents()
 			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
 		}
 	}
+
+	Super::PostInitializeComponents();
 }
 
 void ANAGameState::BeginPlay()

@@ -13,6 +13,14 @@ ANALobbyGameMode::ANALobbyGameMode()
 void ANALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// NAGameState 유효성 검증
+	if (IsValid(NAGameState) == true)
+	{
+		// NAGameState 초기 설정
+		NAGameState->SetGamePhase(EGamePhase::Lobby);
+		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+	}
 }
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -32,27 +40,26 @@ void ANALobbyGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	// GameInstance 초기화
+	UGameInstance* GameInstance = GetGameInstance();
 
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
+	// GameInstance 유효성 검증
+	if (IsValid(GameInstance) == true)
 	{
-		// GameEventManager 이벤트 바인딩
-		GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
-		GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+		// GameEventManager 초기화
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		// GameEventManager 유효성 검증
+		if (IsValid(GameEventManager) == true)
+		{
+			// GameEventManager 이벤트 바인딩
+			GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
+			GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+		}
 	}
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
-
-	// NAGameState 유효성 검증
-	if (IsValid(NAGameState) == true)
-	{
-		// NAGameState 초기 설정
-		NAGameState->SetGamePhase(EGamePhase::Lobby);
-		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
-	}
 }
 
 bool ANALobbyGameMode::CanStartLobbyCountdown() const
