@@ -34,4 +34,48 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual void InitGameState() override;
+
+	/* Preparation 단계 */
+protected:
+	// 준비 시간
+	UPROPERTY(EditDefaultsOnly, Category = "Game", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float PreparationTime = 30.f;
+
+	// 준비 시간 업데이트 간격
+	float PreparationTimeUpdateInterval = 1.f;
+
+	// 준비 타이머
+	FTimerHandle PreparationTimeTimerHandle;
+
+protected:
+	// 준비 단계 시작
+	void StartPreparation();
+
+	// 준비 시간 업데이트
+	void UpdatePreparationTime();
+
+	// 준비 단계 종료 이벤트 핸들러
+	void OnPreparationFinished();
+
+	/* InProgress 단계 */
+protected:
+	// 게임 시간
+	UPROPERTY(EditDefaultsOnly, Category = "Game", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float GameTime = 200.f;
+
+	// 게임  시간 업데이트 간격
+	float GameTimeUpdateInterval = 1.f;
+
+	// 게임 타이머
+	FTimerHandle GameTimeTimerHandle;
+
+protected:
+	// 게임 단계 시작
+	void StartGame();
+
+	// 게임 시간 업데이트
+	void UpdateGameTime();
+
+	// 게임 단계 종료 이벤트 핸들러
+	void OnGameFinished();
 };
