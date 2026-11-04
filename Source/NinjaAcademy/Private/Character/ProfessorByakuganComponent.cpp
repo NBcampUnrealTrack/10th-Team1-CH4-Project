@@ -15,10 +15,12 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 
 void UProfessorByakuganComponent::ActivateHighlight()
 {
+	HighlightedActors.Reset();
 	TArray<AActor*> Targets;
 	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UHighlightable::StaticClass(), Targets);
+	HighlightedActors = Targets;
 
-	for (AActor* Actor : Targets)
+	for (AActor* Actor : HighlightedActors)
 	{
 		IHighlightable::Execute_HighlightActor(Actor);
 	}
@@ -26,12 +28,19 @@ void UProfessorByakuganComponent::ActivateHighlight()
 
 void UProfessorByakuganComponent::DeactivateHighlight()
 {
-	TArray<AActor*> Targets;
-	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UHighlightable::StaticClass(), Targets);
-	for (AActor* Actor : Targets)
+	if (HighlightedActors.Num() == 0)
 	{
-		IHighlightable::Execute_UnHighlightActor(Actor);
+		return;
 	}
+
+	for (AActor* Actor : HighlightedActors)
+	{
+		if (IsValid(Actor))
+		{
+			IHighlightable::Execute_UnHighlightActor(Actor);
+		}
+	}
+	HighlightedActors.Reset();
 }
 
 void UProfessorByakuganComponent::BeginPlay()

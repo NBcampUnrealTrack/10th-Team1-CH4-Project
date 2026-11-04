@@ -24,4 +24,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+private:
+	TArray<AActor*> HighlightedActors;
+
 };
