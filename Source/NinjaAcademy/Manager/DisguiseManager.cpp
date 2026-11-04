@@ -4,9 +4,11 @@
 
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 void UDisguiseManager::Disguise(APlayerController* InPlayerController, AActor* TargetActor)
 {
+	UKismetSystemLibrary::PrintString(this, FString(TEXT("Entered Disguise")));
 	ANAPlayerController* PlayerController = Cast<ANAPlayerController>(InPlayerController);
 	if (!IsValid(PlayerController))
 	{

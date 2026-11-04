@@ -54,7 +54,9 @@ void UInteractionComponent::FindinteractiveActor()
 
 	if (!IsValid(TracedActor))
 	{
-		CurrentFocusActor = nullptr; // case 1
+		// case 1
+		CurrentFocusActor = nullptr;
+		InteractiveActor = nullptr;
 		return;
 	}
 
@@ -62,9 +64,14 @@ void UInteractionComponent::FindinteractiveActor()
 	//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
 	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == false)
 	{
-		return; // case 2
+		// case 2
+		CurrentFocusActor = nullptr;
+		InteractiveActor = nullptr;
+		return;
 	}
-	CurrentFocusActor = TracedActor; // case 3
+	// case 3
+	CurrentFocusActor = TracedActor;
+	InteractiveActor = TracedActor;
 
 	// if the owner is a student, activate disguise button
 }
