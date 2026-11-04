@@ -223,7 +223,7 @@ void ANAGameState::OnRep_LobbyCountdownTimeRemaining()
 	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
 }
 
-void ANAGameState::SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining)
+void ANAGameState::SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
