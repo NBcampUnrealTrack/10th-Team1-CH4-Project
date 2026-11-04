@@ -54,6 +54,11 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	}
 
 	DisguiseComponent->HandleDisguiseInput();
+	// 상호작용 가능한 오브젝트를 포커스 하고 있을 때만 둔갑 시도(미니게임 시작)
+	if (IsValid(InteractionComponent->GetInteractiveActor()))
+	{
+		StudentMinigameComponent->TryDisguise();
+	}
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)

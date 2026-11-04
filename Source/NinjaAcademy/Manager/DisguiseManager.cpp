@@ -5,6 +5,7 @@
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor)
 {
