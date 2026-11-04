@@ -15,15 +15,16 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 
 }
 
+// TODO: GetController로 사용하는 부분을 캐싱된 OwnerController로 변경. 현재는 BeginPlay()에서 크래시 남.
 void UProfessorByakuganComponent::ActivateActorXRay()
 {
-	if (OwnerController->IsLocalController() == false)
+	if (ProfessorCharacter->GetController()->IsLocalController() == false)
 	{
 		return;
 	}
 	HighlightedActors.Reset();
 
-	ULocalPlayer* LP = OwnerController->GetLocalPlayer();
+	ULocalPlayer* LP = Cast<ANAPlayerController>(ProfessorCharacter->GetController())->GetLocalPlayer();
 	if (!LP || !LP->ViewportClient || !LP->ViewportClient->Viewport)
 	{
 		return;
@@ -109,5 +110,5 @@ void UProfessorByakuganComponent::BeginPlay()
 	Super::BeginPlay();
 
 	ProfessorCharacter = CastChecked<AProfessorCharacter>(GetOwner());
-	OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
+	//OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
 }
