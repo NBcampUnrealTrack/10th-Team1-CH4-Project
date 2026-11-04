@@ -16,8 +16,17 @@ void ANAPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(GetPawn());
+	FInputModeGameOnly GameModeInput;
+	SetInputMode(GameModeInput);
+
 	SetInputMappingContext();
+}
+
+void ANAPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+
+	NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(GetPawn());
 }
 
 void ANAPlayerController::SetInputMappingContext()
