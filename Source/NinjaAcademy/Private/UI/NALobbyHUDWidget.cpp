@@ -22,6 +22,7 @@ void UNALobbyHUDWidget::NativeConstruct()
 		}
 	}
 
+	// HUD가 먼저 생성된 경우 GameState 설정 시 초기 표시
 	if (UWorld* World = GetWorld())
 	{
 		World->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);

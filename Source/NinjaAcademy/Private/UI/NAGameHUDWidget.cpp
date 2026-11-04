@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 
 #include "UI/NAGameHUDWidget.h"
@@ -13,7 +13,7 @@ void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
 {
 	if (WS_ActionPanels)
 	{
-		// Designer의 학생, 교수, 동물, 사물 패널 순서에 대응한다.
+		// 상태 열거형과 Designer 패널 순서 대응
 		WS_ActionPanels->SetActiveWidgetIndex(static_cast<int32>(ActionState));
 	}
 }
