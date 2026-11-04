@@ -1,11 +1,11 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-#include "Core/MainMenuGameMode.h"
+#include "Core/NAMainMenuGameMode.h"
 
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
 
-AMainMenuGameMode::AMainMenuGameMode()
+ANAMainMenuGameMode::ANAMainMenuGameMode()
 {
 	bUseSeamlessTravel = true;
 
@@ -13,17 +13,17 @@ AMainMenuGameMode::AMainMenuGameMode()
 	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
-void AMainMenuGameMode::BeginPlay()
+void ANAMainMenuGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 }
 
-void AMainMenuGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void ANAMainMenuGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 }
 
-void AMainMenuGameMode::InitGameState()
+void ANAMainMenuGameMode::InitGameState()
 {
 	Super::InitGameState();
 
