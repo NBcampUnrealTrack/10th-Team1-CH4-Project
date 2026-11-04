@@ -96,6 +96,14 @@ void UProfessorByakuganComponent::DeactivateActorXRay()
 	HighlightedActors.Reset();
 }
 
+void UProfessorByakuganComponent::ActivateByakuganSkill()
+{
+	ActivateActorXRay();
+
+	FTimerHandle ByakuganDurationTimer;
+	GetWorld()->GetTimerManager().SetTimer(ByakuganDurationTimer, this, &UProfessorByakuganComponent::DeactivateActorXRay, 1.0f, false);
+}
+
 void UProfessorByakuganComponent::BeginPlay()
 {
 	Super::BeginPlay();

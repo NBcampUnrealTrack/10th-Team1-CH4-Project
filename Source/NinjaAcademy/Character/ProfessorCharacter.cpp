@@ -66,6 +66,7 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 	GetWorld()->GetTimerManager().SetTimer(XRaySightTimer, this, &AProfessorCharacter::ResetXRaySightCooldown, XRaySightCooldown, false);
 
 	// connect X-ray sight component
+	ProfessorByakuganComponent->ActivateByakuganSkill();
 }
 
 void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)

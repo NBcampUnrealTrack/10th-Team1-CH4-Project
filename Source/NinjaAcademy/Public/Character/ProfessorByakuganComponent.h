@@ -24,6 +24,8 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void DeactivateActorXRay();
 
+	void ActivateByakuganSkill();
+
 protected:
 	virtual void BeginPlay() override;
 
