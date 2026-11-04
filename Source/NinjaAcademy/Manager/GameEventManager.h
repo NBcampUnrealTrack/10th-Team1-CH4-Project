@@ -65,6 +65,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
+// 모든 학생 제압 완료 이벤트
+DECLARE_MULTICAST_DELEGATE(
+	FOnAllStudentsEliminated);
+
 /* NAPlayerState */
 
 /* 플레이어 Ready 상태 변경 이벤트 */
@@ -106,6 +110,7 @@ public:
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
