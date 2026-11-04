@@ -31,7 +31,7 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 
 void ANAPlayerController::SetInputMappingContext()
 {
-	if (!IsLocalController() || !IsValid(NAPlayerCharacter))
+	if (!IsLocalController())
 	{
 		return;
 	}
