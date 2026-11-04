@@ -14,12 +14,8 @@ void ANAGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// NAGameState 유효성 검증
-	if (IsValid(NAGameState) == true)
-	{
-		// NAGameState 초기 설정
-		NAGameState->SetGamePhase(EGamePhase::Preparation);
-	}
+	// Preparation 시작
+	StartPreparation();
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -55,4 +51,84 @@ void ANAGameMode::InitGameState()
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+}
+
+void ANAGameMode::StartPreparation()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Preparation Started"));
+
+	// Preparation 단계 설정
+	NAGameState->SetGamePhase(EGamePhase::Preparation);
+
+	// 준비 시간 설정
+	NAGameState->SetPreparationTimeRemaining(PreparationTime);
+
+	// Preparation 타이머 업데이트
+	GetWorldTimerManager().SetTimer(
+		PreparationTimeTimerHandle,
+		this,
+		&ThisClass::UpdatePreparationTime,
+		PreparationTimeUpdateInterval,
+		true);
+}
+
+void ANAGameMode::UpdatePreparationTime()
+{
+	const float PreparationTimeRemaining = NAGameState->GetPreparationTimeRemaining();
+
+	// Preparation 단계 종료
+	if (PreparationTimeRemaining <= 0.f)
+	{
+		GetWorldTimerManager().ClearTimer(PreparationTimeTimerHandle);
+
+		OnPreparationFinished();
+	}
+
+	NAGameState->SetPreparationTimeRemaining(PreparationTimeRemaining - PreparationTimeUpdateInterval);
+}
+
+void ANAGameMode::OnPreparationFinished()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Preparation Finished"));
+
+	StartGame();
+}
+
+void ANAGameMode::StartGame()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Game Started"));
+
+	// InProgress 단계 설정
+	NAGameState->SetGamePhase(EGamePhase::InProgress);
+
+	// 게임 시간 설정
+	NAGameState->SetGameTimeRemaining(GameTime);
+
+	// InProgress 타이머 업데이트
+	GetWorldTimerManager().SetTimer(
+		GameTimeTimerHandle,
+		this,
+		&ThisClass::UpdateGameTime,
+		GameTimeUpdateInterval,
+		true);
+}
+
+void ANAGameMode::UpdateGameTime()
+{
+	const float GameTimeRemaining = NAGameState->GetGameTimeRemaining();
+
+	// Preparation 단계 종료
+	if (GameTimeRemaining <= 0.f)
+	{
+		GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
+
+		OnGameFinished();
+	}
+
+	NAGameState->SetGameTimeRemaining(GameTimeRemaining - GameTimeUpdateInterval);
+}
+
+void ANAGameMode::OnGameFinished()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
 }
