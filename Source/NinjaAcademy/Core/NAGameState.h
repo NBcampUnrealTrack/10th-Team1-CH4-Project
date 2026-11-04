@@ -129,4 +129,30 @@ public:
 	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
 
 	void SetGameTimeRemaining(float NewGameTimeRemaining);
+
+	/* Preparation & InProgress - Professor Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ProfessorCount)
+	int32 ProfessorCount = 0;
+
+	UFUNCTION()
+	void OnRep_ProfessorCount();
+
+public:
+	FORCEINLINE int32 GetProfessorCount() const { return ProfessorCount; }
+
+	void SetProfessorCount(int32 NewProfessorCount);
+
+	/* Preparation & InProgress - Student Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_StudentCount)
+	int32 StudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_StudentCount();
+
+public:
+	FORCEINLINE int32 GetStudentCount() const { return StudentCount; }
+
+	void SetStudentCount(int32 NewStudentCount);
 };

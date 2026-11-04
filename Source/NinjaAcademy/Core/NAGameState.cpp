@@ -101,6 +101,8 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, LobbyCountdownTimeRemaining);
 	DOREPLIFETIME(ThisClass, PreparationTimeRemaining);
 	DOREPLIFETIME(ThisClass, GameTimeRemaining);
+	DOREPLIFETIME(ThisClass, ProfessorCount);
+	DOREPLIFETIME(ThisClass, StudentCount);
 }
 
 void ANAGameState::OnRep_GamePhase()
@@ -288,4 +290,52 @@ void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 	GameTimeRemaining = FMath::Max(0.f, NewGameTimeRemaining);
 
 	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
+}
+
+void ANAGameState::OnRep_ProfessorCount()
+{
+	GameEventManager->OnProfessorCountUpdated.Broadcast(ProfessorCount);
+}
+
+void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (ProfessorCount == NewProfessorCount)
+	{
+		return;
+	}
+
+	ProfessorCount = NewProfessorCount;
+
+	GameEventManager->OnProfessorCountUpdated.Broadcast(ProfessorCount);
+}
+
+void ANAGameState::OnRep_StudentCount()
+{
+	GameEventManager->OnStudentCountUpdated.Broadcast(StudentCount);
+}
+
+void ANAGameState::SetStudentCount(int32 NewStudentCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (StudentCount == NewStudentCount)
+	{
+		return;
+	}
+
+	StudentCount = NewStudentCount;
+
+	GameEventManager->OnStudentCountUpdated.Broadcast(StudentCount);
 }
