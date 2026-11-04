@@ -7,7 +7,7 @@
 #include "Character/NAPlayerCharacter.h"
 
 UInteractionComponent::UInteractionComponent()
-	: InteractionDistance(300.f)
+	: InteractionDistance(400.f)
 	, InteractiveActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -97,7 +97,7 @@ AActor* UInteractionComponent::CheckInteractiveActor()
 
 	FHitResult HitResult;
 
-	DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
+	//DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, ECC_Visibility);
 	if (bHit)
