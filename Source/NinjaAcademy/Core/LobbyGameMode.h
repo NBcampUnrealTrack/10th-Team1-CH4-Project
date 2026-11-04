@@ -9,6 +9,7 @@
 #include "LobbyGameMode.generated.h"
 
 class UGameEventManager;
+class UGameEventManager;
 class ANAGameState;
 enum class EGamePhase : uint8;
 
@@ -19,9 +20,11 @@ class NINJAACADEMY_API ALobbyGameMode : public AGameModeBase
 
 protected:
 	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
 
 	// NAGameState
+	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
 protected:

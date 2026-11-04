@@ -9,6 +9,8 @@
 
 #include "NAGameState.generated.h"
 
+class UGameEventManager;
+
 UCLASS()
 class NINJAACADEMY_API ANAGameState : public AGameStateBase
 {
@@ -16,7 +18,8 @@ class NINJAACADEMY_API ANAGameState : public AGameStateBase
 
 protected:
 	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
 
 public:
 	ANAGameState();

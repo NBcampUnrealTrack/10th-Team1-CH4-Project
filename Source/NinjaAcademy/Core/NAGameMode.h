@@ -9,6 +9,7 @@
 #include "NAGameMode.generated.h"
 
 class UGameEventManager;
+class UGameEventManager;
 class ANAGameState;
 
 UCLASS()
@@ -18,9 +19,11 @@ class NINJAACADEMY_API ANAGameMode : public AGameModeBase
 
 protected:
 	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
 
 	// NAGameState
+	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
 public:

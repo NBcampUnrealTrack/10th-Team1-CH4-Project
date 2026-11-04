@@ -17,6 +17,7 @@ class NINJAACADEMY_API AMainMenuGameMode : public AGameModeBase
 
 protected:
 	// NAGameState
+	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
 public:
