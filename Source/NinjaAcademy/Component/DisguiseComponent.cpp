@@ -12,6 +12,7 @@
 
 UDisguiseComponent::UDisguiseComponent()
 	: DisguiseCooldown(10.f)
+	, TargetActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
@@ -108,7 +109,8 @@ void UDisguiseComponent::TryToDisguiseInLobby()
 
 void UDisguiseComponent::TryToDisguiseInPlay()
 {
-	AActor* TargetActor = InteractionComponent->GetInteractiveActor();
+	// 상호작용 가능한 오브젝트를 포커스 하고 있을 때만 둔갑 시도(미니게임 시작)
+	TargetActor = InteractionComponent->GetInteractiveActor();
 	if (!IsValid(TargetActor))
 	{
 		return;
@@ -117,7 +119,7 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 	StudentMinigameComponent->TryDisguise();
 }
 
-void UDisguiseComponent::Disguise(AActor* TargetActor)
+void UDisguiseComponent::Disguise()
 {
 	if (!IsValid(DisguiseManager) || !bCanDisguise)
 	{

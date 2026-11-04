@@ -27,6 +27,7 @@ protected:
 public:
 	void EnablePawn();
 	void DisablePawn();
+	void Disguise();
 
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };

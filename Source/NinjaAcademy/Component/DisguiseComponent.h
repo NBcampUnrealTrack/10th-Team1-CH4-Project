@@ -32,7 +32,7 @@ public:
 	void HandleDisguiseInput();
 	void TryToDisguiseInLobby();
 	void TryToDisguiseInPlay();
-	void Disguise(AActor* TargetActor);
+	void Disguise();
 	void Undisguise();
 
 	FORCEINLINE USkeletalMesh* GetDefaultSkeletalMesh() const { return DefaultSkeletalMesh; };
@@ -69,6 +69,8 @@ protected:
 private:
 	TObjectPtr<USkeletalMesh> DefaultSkeletalMesh;
 	TSubclassOf<UAnimInstance> DefaultAnimClass;
+
+	AActor* TargetActor;
 
 	bool bCanDisguise;
 
