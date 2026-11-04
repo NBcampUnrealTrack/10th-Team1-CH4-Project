@@ -5,8 +5,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 
-#include "Character/StudentCharacter.h"
 #include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -31,7 +31,7 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 
 void ANAPlayerController::SetInputMappingContext()
 {
-	if (!IsLocalController())
+	if (!IsLocalController() || !IsValid(NAPlayerCharacter))
 	{
 		return;
 	}

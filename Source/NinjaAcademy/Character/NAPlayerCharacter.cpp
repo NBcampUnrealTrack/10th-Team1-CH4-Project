@@ -15,6 +15,8 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
+	SetNetUpdateFrequency(300.f);
+
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
@@ -24,11 +26,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	Camera->bUsePawnControlRotation = false;
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 
-	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
-	if (IsValid(GetCharacterMovement()))
-	{
-		MovementComponent->MaxWalkSpeed = WalkSpeed;
-	}
+	SetMaxWalkSpeed(WalkSpeed);
 }
 
 void ANAPlayerCharacter::BeginPlay()
@@ -45,7 +43,8 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
-	if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (IsValid(EnhancedInput))
 	{
 		EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleMoveInput);
 
@@ -61,8 +60,17 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 void ANAPlayerCharacter::ForceStopRunning()
 {
-	FInputActionValue IAValue;
-	HandleStopRunningInput(IAValue);
+	SetMaxWalkSpeed(WalkSpeed);
+}
+
+void ANAPlayerCharacter::SetMaxWalkSpeed(float InMaxWalkSpeed)
+{
+	if (!IsValid(GetCharacterMovement()))
+	{
+		return;
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
@@ -91,13 +99,7 @@ void ANAPlayerCharacter::HandleRunInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
-	if (!IsValid(GetCharacterMovement()))
-	{
-		return;
-	}
-
-	MovementComponent->MaxWalkSpeed = RunSpeed;
+	SetMaxWalkSpeed(RunSpeed);
 }
 
 void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue)
@@ -107,13 +109,7 @@ void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue
 		return;
 	}
 
-	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
-	if (!IsValid(GetCharacterMovement()))
-	{
-		return;
-	}
-
-	MovementComponent->MaxWalkSpeed = WalkSpeed;
+	SetMaxWalkSpeed(WalkSpeed);
 }
 
 void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)

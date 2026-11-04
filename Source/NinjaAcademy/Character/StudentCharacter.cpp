@@ -4,7 +4,6 @@
 
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-
 #include "NinjaAcademy.h"
 
 #include "Character/StudentMinigameComponent.h"
@@ -60,7 +59,7 @@ void AStudentCharacter::TryToDisguise()
 		return;
 	}
 
-	// return if diguise button is not activated
+	// return if disguise button is not activated
 
 	AActor* TargetActor = InteractionComponent->GetInteractiveActor();
 	if (!IsValid(TargetActor))

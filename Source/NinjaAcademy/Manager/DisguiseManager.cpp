@@ -13,7 +13,13 @@ void UDisguiseManager::Disguise(APlayerController* InPlayerController, AActor* T
 		return;
 	}
 
-	AStudentCharacter* Student = PlayerController->GetStudentPawn();
+	ANAPlayerCharacter* PossessingCharacter = PlayerController->GetPossessingCharacter();
+	if (!IsValid(PossessingCharacter))
+	{
+		return;
+	}
+
+	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
 	if (!IsValid(Student))
 	{
 		return;
@@ -44,7 +50,13 @@ void UDisguiseManager::Undisguise(APlayerController* InPlayerController)
 		return;
 	}
 
-	AStudentCharacter* Student = PlayerController->GetStudentPawn();
+	ANAPlayerCharacter* PossessingCharacter = PlayerController->GetPossessingCharacter();
+	if (!IsValid(PossessingCharacter))
+	{
+		return;
+	}
+
+	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
 	if (!IsValid(Student))
 	{
 		return;
