@@ -7,6 +7,9 @@
 #include "ProfessorByakuganComponent.generated.h"
 
 
+class ANAPlayerController;
+class AProfessorCharacter;
+
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class NINJAACADEMY_API UProfessorByakuganComponent : public UActorComponent
 {
@@ -25,6 +28,12 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	TArray<AActor*> HighlightedActors;
+	UPROPERTY()
+	TObjectPtr<AProfessorCharacter> ProfessorCharacter;
+
+	UPROPERTY()
+	TObjectPtr<ANAPlayerController> OwnerController;
+
+	TArray<TWeakObjectPtr<AActor>> HighlightedActors;
 
 };
