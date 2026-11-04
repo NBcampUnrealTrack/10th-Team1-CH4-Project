@@ -34,8 +34,8 @@ void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	{
 		EnhancedInput->BindAction(AttackAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleAttackInput);
 		EnhancedInput->BindAction(XRaySightAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleXRaySightInput);
-		EnhancedInput->BindAction(ActivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::ActivateHighlight);
-		EnhancedInput->BindAction(DeactivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::DeactivateHighlight);
+		EnhancedInput->BindAction(ActivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::ActivateXRay);
+		EnhancedInput->BindAction(DeactivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::DeactivateXRay);
 	}
 }
 
@@ -66,16 +66,17 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 	GetWorld()->GetTimerManager().SetTimer(XRaySightTimer, this, &AProfessorCharacter::ResetXRaySightCooldown, XRaySightCooldown, false);
 
 	// connect X-ray sight component
+	ProfessorByakuganComponent->ActivateByakuganSkill();
 }
 
-void AProfessorCharacter::ActivateHighlight(const FInputActionValue& InValue)
+void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)
 {
-	ProfessorByakuganComponent->ActivateHighlight();
+	ProfessorByakuganComponent->ActivateActorXRay();
 }
 
-void AProfessorCharacter::DeactivateHighlight(const FInputActionValue& InValue)
+void AProfessorCharacter::DeactivateXRay(const FInputActionValue& InValue)
 {
-	ProfessorByakuganComponent->DeactivateHighlight();
+	ProfessorByakuganComponent->DeactivateActorXRay();
 }
 
 void AProfessorCharacter::ResetAttackCooldown()

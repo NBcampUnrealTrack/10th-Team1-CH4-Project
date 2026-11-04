@@ -4,7 +4,9 @@
 #include "Character/ProfessorByakuganComponent.h"
 
 #include "NinjaAcademy.h"
-#include "Character/Highlightable.h"
+#include "Character/XRay.h"
+#include "Character/ProfessorCharacter.h"
+#include "Core/NAPlayerController.h"
 
 #include "Kismet/GameplayStatics.h"
 
@@ -13,29 +15,100 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 
 }
 
-void UProfessorByakuganComponent::ActivateHighlight()
+// TODO: GetController로 사용하는 부분을 캐싱된 OwnerController로 변경. 현재는 BeginPlay()에서 크래시 남.
+void UProfessorByakuganComponent::ActivateActorXRay()
 {
-	TArray<AActor*> Targets;
-	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UHighlightable::StaticClass(), Targets);
-
-	for (AActor* Actor : Targets)
+	if (ProfessorCharacter->GetController()->IsLocalController() == false)
 	{
-		IHighlightable::Execute_HighlightActor(Actor);
+		return;
+	}
+	HighlightedActors.Reset();
+
+	ULocalPlayer* LP = Cast<ANAPlayerController>(ProfessorCharacter->GetController())->GetLocalPlayer();
+	if (!LP || !LP->ViewportClient || !LP->ViewportClient->Viewport)
+	{
+		return;
+	}
+
+	FSceneViewFamilyContext ViewFamily(FSceneViewFamily::ConstructionValues(
+		LP->ViewportClient->Viewport,
+		GetWorld()->Scene,
+		LP->ViewportClient->EngineShowFlags).SetRealtimeUpdate(true));
+
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	FSceneView* View = LP->CalcSceneView(&ViewFamily, ViewLocation, ViewRotation, LP->ViewportClient->Viewport);
+	if (!View)
+	{
+		return;
+	}
+
+	TArray<AActor*> Candidates;
+	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UXRay::StaticClass(), Candidates);
+
+	for (AActor* Candidate : Candidates)
+	{
+		// 혹시 모르니 자기 자신은 제외
+		if (Candidate == ProfessorCharacter)
+		{
+			continue;
+		}
+
+		IXRay* Target = Cast<IXRay>(Candidate);
+		if (!Target)
+		{
+			continue;
+		}
+
+		const FBox Box = Candidate->GetComponentsBoundingBox();
+		if (!Box.IsValid)
+		{
+			continue;
+		}
+
+		if (View->ViewFrustum.IntersectBox(Box.GetCenter(), Box.GetExtent()))
+		{
+			Target->ActivateXRay();
+			HighlightedActors.Add(Candidate);
+		}
 	}
 }
 
-void UProfessorByakuganComponent::DeactivateHighlight()
+void UProfessorByakuganComponent::DeactivateActorXRay()
 {
-	TArray<AActor*> Targets;
-	UGameplayStatics::GetAllActorsWithInterface(GetWorld(), UHighlightable::StaticClass(), Targets);
-	for (AActor* Actor : Targets)
+	if (HighlightedActors.Num() == 0)
 	{
-		IHighlightable::Execute_UnHighlightActor(Actor);
+		return;
 	}
+
+	for (const TWeakObjectPtr<AActor>& Target : HighlightedActors)
+	{
+		if (Target.IsValid() == false)
+		{
+			continue;
+		}
+
+		if (AActor* Actor = Target.Get())
+		{
+			IXRay* XRayActor = Cast<IXRay>(Actor);
+			XRayActor->DeactivateXRay();
+		}
+	}
+	HighlightedActors.Reset();
+}
+
+void UProfessorByakuganComponent::ActivateByakuganSkill()
+{
+	ActivateActorXRay();
+
+	FTimerHandle ByakuganDurationTimer;
+	GetWorld()->GetTimerManager().SetTimer(ByakuganDurationTimer, this, &UProfessorByakuganComponent::DeactivateActorXRay, 1.0f, false);
 }
 
 void UProfessorByakuganComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	ProfessorCharacter = CastChecked<AProfessorCharacter>(GetOwner());
+	//OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
 }

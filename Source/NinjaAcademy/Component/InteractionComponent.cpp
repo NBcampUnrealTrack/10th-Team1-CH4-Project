@@ -3,10 +3,11 @@
 #include "Component/InteractionComponent.h"
 
 #include "Camera/CameraComponent.h"
+#include "Character/Highlightable.h"
 #include "Character/NAPlayerCharacter.h"
 
 UInteractionComponent::UInteractionComponent()
-	: InteractionDistance(300.f)
+	: InteractionDistance(400.f)
 	, InteractiveActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -16,20 +17,61 @@ void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	LastFocusActor = CurrentFocusActor;
 	FindinteractiveActor();
+
+	/**
+	 * case 1: CurrentFocusActor == nullptr && LastFocusActor == nullptr => 아무것도 안 함.
+	 * case 2: CurrentFocusActor == nullptr && LastFocusActor != nullptr => LastFocusActor 하이라이트 해제.
+	 * case 3: CurrentFocusActor != nullptr && LastFocusActor == nullptr => CurrentFocusActor 하이라이트.
+	 * case 4: 둘 다 valid && CurrentFocusActor != LastFocusActor => LastFocusActor 하이라이트 해제, CurrentFocusActor 하이라이트.
+	 * case 5: 둘 다 valid && CurrentFocusActor == LastFocusActor => 아무것도 안 함.
+	 */
+	if (CurrentFocusActor == nullptr && LastFocusActor != nullptr) // case 2
+	{
+		LastFocusActor->UnHighlightActor();
+	}
+	else if (CurrentFocusActor != nullptr && LastFocusActor == nullptr) // case 3
+	{
+		CurrentFocusActor->HighlightActor();
+	}
+	else if (CurrentFocusActor != nullptr && LastFocusActor != nullptr && CurrentFocusActor != LastFocusActor) // case 4
+	{
+		LastFocusActor->UnHighlightActor();
+		CurrentFocusActor->HighlightActor();
+	}
+	
 }
 
 void UInteractionComponent::FindinteractiveActor()
 {
-	InteractiveActor = CheckInteractiveActor();
+	/**
+	 * case 1: nullptr 반환
+	 * case 2: 하이라이트 불가능한 액터 반환
+	 * case 3: 하이라이트 가능한 액터 반환
+	 */
+	AActor* TracedActor = CheckInteractiveActor();
 
-	if (!IsValid(InteractiveActor))
+	if (!IsValid(TracedActor))
 	{
+		// case 1
+		CurrentFocusActor = nullptr;
+		InteractiveActor = nullptr;
 		return;
 	}
 
 	// debug message. change it to use an outline.
-	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
+	//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
+	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == false)
+	{
+		// case 2
+		CurrentFocusActor = nullptr;
+		InteractiveActor = nullptr;
+		return;
+	}
+	// case 3
+	CurrentFocusActor = TracedActor;
+	InteractiveActor = TracedActor;
 
 	// if the owner is a student, activate disguise button
 }
@@ -62,7 +104,7 @@ AActor* UInteractionComponent::CheckInteractiveActor()
 
 	FHitResult HitResult;
 
-	DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
+	//DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, ECC_Visibility);
 	if (bHit)
