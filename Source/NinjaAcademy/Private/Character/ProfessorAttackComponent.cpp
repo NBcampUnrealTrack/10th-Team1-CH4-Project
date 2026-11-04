@@ -1,0 +1,118 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+
+#include "Character/ProfessorAttackComponent.h"
+
+#include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
+#include "Kismet/KismetSystemLibrary.h"
+
+
+UProfessorAttackComponent::UProfessorAttackComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+
+}
+
+void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
+{
+	// 카메라가 폰에서 터무니없이 멀리 있으면 거부 (스프링암 길이 + 여유)
+	constexpr float MaxCamDist = 600.f;
+	if (FVector::DistSquared(CamLocation, OwnerCharacter->GetActorLocation()) > FMath::Square(MaxCamDist))
+	{
+		return;
+	}
+
+	// 서버가 아는 컨트롤 회전과 방향이 크게 다르면 거부
+	if (OwnerController)
+	{
+		const FVector ServerDirection = OwnerController->GetControlRotation().Vector();
+		if (FVector::DotProduct(ServerDirection, CamDirection) < 0.9f) // 약 25도, 지연 감안해서 느슨하게
+		{
+			return;
+		}
+	}
+
+	DoShot(CamLocation, CamDirection);
+}
+
+void UProfessorAttackComponent::MulticastDrawLine_Implementation(const FVector& Start, const FVector& End) const
+{
+	UKismetSystemLibrary::DrawDebugLine(this, Start, End, FLinearColor::Red, 1.0f, 5.0f);
+}
+
+void UProfessorAttackComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// TODO: 교수 캐릭터로 교체
+	OwnerCharacter = Cast<ACharacter>(GetOwner());
+	OwnerController = OwnerCharacter ? OwnerCharacter->GetController() : nullptr;
+}
+
+void UProfessorAttackComponent::Fire()
+{
+	// 로컬에서만 실행
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
+	if (IsValid(OwnerController) == false)
+	{
+		return;
+	}
+
+	FVector CamLocation;
+	FRotator CamRotator;
+	OwnerController->GetPlayerViewPoint(CamLocation, CamRotator);
+	const FVector CamDirection = CamRotator.Vector();
+
+	if (OwnerCharacter->HasAuthority() == true)
+	{
+		// 리슨서버 호스트는 RPC없이 바로 로컬에서 처리
+		DoShot(CamLocation, CamDirection);
+	}
+	else
+	{
+		// 클라이언트는 서버에 요청
+		ServerTryAttack(CamLocation, CamDirection);
+	}
+}
+
+void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
+{
+	AttackRange = InAttackRange;
+}
+
+void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
+{
+	constexpr float CameraTraceRange = 10000.f;
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponTrace), /*bTraceComplex*/ false, OwnerCharacter);
+	Params.AddIgnoredActor(OwnerCharacter);
+
+	// 1. camera trace(카메라와 캐릭터 사이의 물체가 맞지 않도록 trace 시작점을 캐릭터 앞으로 당김)
+	const float DistToCharacter = FVector::DotProduct(OwnerCharacter->GetActorLocation() - CamLocation, CamDirection);
+	const FVector CamTraceStart = CamLocation + (CamDirection * FMath::Max(DistToCharacter, 0.f));
+	const FVector CamTraceEnd = CamTraceStart + (CamDirection * CameraTraceRange);
+
+	FVector CameraHitPoint = CamTraceEnd;
+	FHitResult CamHitResult;
+	if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Visibility, Params))
+	{
+		CameraHitPoint = CamHitResult.ImpactPoint;
+	}
+
+	// 2. 수리검 trace
+	const FVector ShurikenStart = OwnerCharacter->GetActorLocation(); // TODO: 필요하다면 수리검 던지는 위치를 소켓/컴포넌트/액터 등으로 정교하게 수정
+	const FVector ShurikenDirection = (CameraHitPoint - ShurikenStart).GetSafeNormal();
+	const FVector ShurikenEnd = ShurikenStart + (ShurikenDirection * AttackRange);
+
+	FVector TargetPoint = ShurikenEnd;
+	FHitResult ShotResult;
+	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_Visibility, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	{
+		TargetPoint = ShotResult.ImpactPoint;
+	}
+	MulticastDrawLine(ShurikenStart, TargetPoint);
+}
