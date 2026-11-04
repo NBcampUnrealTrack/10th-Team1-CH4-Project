@@ -8,6 +8,8 @@
 
 #include "InteractionComponent.generated.h"
 
+class IHighlightable;
+
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UInteractionComponent : public UActorComponent
 {
@@ -32,4 +34,7 @@ protected:
 
 private:
 	AActor* InteractiveActor;
+
+	TScriptInterface<IHighlightable> CurrentFocusActor;
+	TScriptInterface<IHighlightable> LastFocusActor;
 };

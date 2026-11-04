@@ -6,7 +6,7 @@
 
 #define CUSTOM_STENCIL_HIGHLIGHT 250
 #define CUSTOM_STENCIL_EXTRA 251
-#define CUSTOM_STENCIL_CLAIRVOYANT 252
+#define CUSTOM_STENCIL_XRAY 252
 
 UENUM(BlueprintType)
 enum class EMiniGameCommand : uint8
