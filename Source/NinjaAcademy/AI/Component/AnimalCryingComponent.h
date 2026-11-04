@@ -30,6 +30,8 @@ public:
 	bool IsCrying() const { return bIsCrying; }
 
 	UAnimMontage* GetMontage() const { return CryMontage; }
+	void SetMontage(UAnimMontage* MontageData) { CryMontage = MontageData; }
+	void SetSound(USoundBase* SoundData) { CrySound = SoundData; }
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
