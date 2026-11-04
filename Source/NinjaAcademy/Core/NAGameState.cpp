@@ -15,16 +15,22 @@ void ANAGameState::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	// GameInstance 초기화
+	UGameInstance* GameInstance = GetGameInstance();
 
-	// GameEventManager 유효성 검증
-	checkf(
-		IsValid(GameEventManager),
-		TEXT("GameEventManager is invalid."));
+	// GameInstance 유효성 검증
+	if (IsValid(GameInstance) == true)
+	{
+		// GameEventManager 초기화
+		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 
-	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+		// GameEventManager 유효성 검증
+		if (IsValid(GameEventManager) == true)
+		{
+			// GameEventManager 이벤트 바인딩
+			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+		}
+	}
 }
 
 void ANAGameState::BeginPlay()
@@ -34,8 +40,12 @@ void ANAGameState::BeginPlay()
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager의 모든 이벤트 바인딩 해제
-	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩 해제
+		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	}
 
 	Super::EndPlay(EndPlayReason);
 }

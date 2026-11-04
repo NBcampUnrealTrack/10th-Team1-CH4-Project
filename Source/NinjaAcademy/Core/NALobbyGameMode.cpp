@@ -3,15 +3,11 @@
 #include "Core/NALobbyGameMode.h"
 
 #include "Core/NAGameState.h"
-#include "Core/NAPlayerState.h"
 #include "Manager/GameEventManager.h"
 
 ANALobbyGameMode::ANALobbyGameMode()
 {
 	bUseSeamlessTravel = true;
-
-	GameStateClass = ANAGameState::StaticClass();
-	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
 void ANALobbyGameMode::BeginPlay()
@@ -22,18 +18,21 @@ void ANALobbyGameMode::BeginPlay()
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 
 	// GameEventManager 유효성 검증
-	checkf(
-		IsValid(GameEventManager),
-		TEXT("GameEventManager is invalid."));
-
-	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩
+		GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+	}
 }
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager의 모든 이벤트 바인딩 해제
-	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩 해제
+		GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
+	}
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -46,13 +45,12 @@ void ANALobbyGameMode::InitGameState()
 	NAGameState = GetGameState<ANAGameState>();
 
 	// NAGameState 유효성 검증
-	checkf(
-		IsValid(NAGameState),
-		TEXT("NAGameState is invalid."));
-
-	// NAGameState 초기 설정
-	NAGameState->SetGamePhase(EGamePhase::Lobby);
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+	if (IsValid(NAGameState) == true)
+	{
+		// NAGameState 초기 설정
+		NAGameState->SetGamePhase(EGamePhase::Lobby);
+		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+	}
 }
 
 bool ANALobbyGameMode::CanStartLobbyCountdown() const

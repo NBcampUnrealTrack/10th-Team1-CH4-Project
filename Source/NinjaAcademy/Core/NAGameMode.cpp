@@ -3,15 +3,11 @@
 #include "Core/NAGameMode.h"
 
 #include "Core/NAGameState.h"
-#include "Core/NAPlayerState.h"
 #include "Manager/GameEventManager.h"
 
 ANAGameMode::ANAGameMode()
 {
 	bUseSeamlessTravel = true;
-
-	GameStateClass = ANAGameState::StaticClass();
-	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
 void ANAGameMode::BeginPlay()
@@ -22,13 +18,20 @@ void ANAGameMode::BeginPlay()
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 
 	// GameEventManager 유효성 검증
-	checkf(
-		IsValid(GameEventManager),
-		TEXT("GameEventManager is invalid."));
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩
+	}
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩 해제
+	}
+
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -40,10 +43,9 @@ void ANAGameMode::InitGameState()
 	NAGameState = GetGameState<ANAGameState>();
 
 	// NAGameState 유효성 검증
-	checkf(
-		IsValid(NAGameState),
-		TEXT("NAGameState is invalid."));
-
-	// NAGameState 초기 설정
-	NAGameState->SetGamePhase(EGamePhase::Preparation);
+	if (IsValid(NAGameState) == true)
+	{
+		// NAGameState 초기 설정
+		NAGameState->SetGamePhase(EGamePhase::Preparation);
+	}
 }
