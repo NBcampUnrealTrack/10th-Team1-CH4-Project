@@ -8,7 +8,9 @@
 
 #include "StudentCharacter.generated.h"
 
+class ANAPlayerState;
 class UInteractionComponent;
+class UDisguiseComponent;
 class UStudentMinigameComponent;
 
 UCLASS()
@@ -26,9 +28,9 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
-	void TryToDisguise();
-
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
+	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
+	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
 
 private:
 	void HandleDisguiseInput(const FInputActionValue& InValue);
@@ -38,10 +40,13 @@ private:
 	void HandleMiniGameRightInput(const FInputActionValue& InValue);
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Components")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UInteractionComponent> InteractionComponent;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Components")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
+	TObjectPtr<UDisguiseComponent> DisguiseComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UStudentMinigameComponent> StudentMinigameComponent;
 
 protected:

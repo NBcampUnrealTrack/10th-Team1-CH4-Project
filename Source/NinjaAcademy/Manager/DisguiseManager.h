@@ -8,12 +8,17 @@
 
 #include "DisguiseManager.generated.h"
 
+class ANAPlayerController;
+class USkeletalMesh;
+class UAnimInstance;
+
 UCLASS()
 class NINJAACADEMY_API UDisguiseManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	void Disguise(APlayerController* PlayerController, AActor* TargetActor);
-	void Undisguise(APlayerController* PlayerController);
+	void Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor);
+	void Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass);
+	void Undisguise(ANAPlayerController* NAPlayerController);
 };

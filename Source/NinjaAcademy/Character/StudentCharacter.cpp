@@ -7,13 +7,13 @@
 #include "NinjaAcademy.h"
 
 #include "Character/StudentMinigameComponent.h"
+#include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
-#include "Core/NAPlayerController.h"
-#include "Manager/DisguiseManager.h"
 
 AStudentCharacter::AStudentCharacter()
 {
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
+	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 }
 
@@ -46,39 +46,14 @@ void AStudentCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-void AStudentCharacter::TryToDisguise()
-{
-	if (!IsValid(Controller) || !IsValid(InteractionComponent))
-	{
-		return;
-	}
-
-	APlayerController* PlayerController = Cast<APlayerController>(Controller);
-	if (!IsValid(PlayerController))
-	{
-		return;
-	}
-
-	// return if disguise button is not activated
-
-	AActor* TargetActor = InteractionComponent->GetInteractiveActor();
-	if (!IsValid(TargetActor))
-	{
-		return;
-	}
-
-	UDisguiseManager* DisguiseManager = GetGameInstance()->GetSubsystem<UDisguiseManager>();
-	if (!IsValid(DisguiseManager))
-	{
-		return;
-	}
-
-	DisguiseManager->Disguise(PlayerController, TargetActor);
-}
-
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 {
-	StudentMinigameComponent->TryDisguise();
+	if (!IsValid(Controller) || !IsValid(DisguiseComponent))
+	{
+		return;
+	}
+
+	DisguiseComponent->HandleDisguiseInput();
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)
