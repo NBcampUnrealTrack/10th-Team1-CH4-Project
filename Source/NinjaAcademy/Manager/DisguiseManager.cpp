@@ -2,9 +2,13 @@
 
 #include "Manager/DisguiseManager.h"
 
+#include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
+#include "Disguise/DataAsset/DisguiseObjectDataAsset.h"
+#include "Disguise/NADisguiseObject.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor)
@@ -27,6 +31,35 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 	}
 
 	// change mesh and anim instance
+	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
+	if (IsValid(Animal))
+	{
+		UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(Animal->GetDisguiseDataAsset_Implementation());
+		if (!IsValid(AnimalDataAsset))
+		{
+			return;
+		}
+
+		Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
+		Student->GetMesh()->SetAnimInstanceClass(AnimalDataAsset->AnimClass);
+
+		return;
+	}
+
+	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
+	if (IsValid(Object))
+	{
+		UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(Object->GetDisguiseDataAsset_Implementation());
+		if (!IsValid(ObjectDataAsset))
+		{
+			return;
+		}
+
+		Student->GetMesh()->SetSkeletalMesh(nullptr);
+		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
+
+		return;
+	}
 }
 
 void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass)

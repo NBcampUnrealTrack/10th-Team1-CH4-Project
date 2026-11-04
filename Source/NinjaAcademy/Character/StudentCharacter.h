@@ -9,6 +9,7 @@
 #include "StudentCharacter.generated.h"
 
 class ANAPlayerState;
+class UStaticMeshComponent;
 class UInteractionComponent;
 class UDisguiseComponent;
 class UStudentMinigameComponent;
@@ -29,6 +30,8 @@ public:
 	void DisablePawn();
 	void Disguise();
 
+	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
+
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
@@ -41,6 +44,9 @@ private:
 	void HandleMiniGameRightInput(const FInputActionValue& InValue);
 
 protected:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Mesh")
+	TObjectPtr<UStaticMeshComponent> DisguiseStaticMeshComponent;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UInteractionComponent> InteractionComponent;
 

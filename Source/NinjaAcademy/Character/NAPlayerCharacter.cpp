@@ -16,6 +16,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 
 	SetNetUpdateFrequency(300.f);
+	SetMinNetUpdateFrequency(60.f);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;

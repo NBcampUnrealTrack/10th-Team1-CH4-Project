@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "Character/Highlightable.h"
 #include "Character/NAPlayerCharacter.h"
+#include "Disguise/Interface/DisguisableInterface.h"
 
 UInteractionComponent::UInteractionComponent()
 	: InteractionDistance(400.f)
@@ -40,7 +41,6 @@ void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		LastFocusActor->UnHighlightActor();
 		CurrentFocusActor->HighlightActor();
 	}
-	
 }
 
 void UInteractionComponent::FindinteractiveActor()
@@ -61,8 +61,8 @@ void UInteractionComponent::FindinteractiveActor()
 	}
 
 	// debug message. change it to use an outline.
-	//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
-	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == false)
+	// GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
+	if (TracedActor->GetClass()->ImplementsInterface(UDisguisableInterface::StaticClass()) == false)
 	{
 		// case 2
 		CurrentFocusActor = nullptr;
@@ -104,7 +104,7 @@ AActor* UInteractionComponent::CheckInteractiveActor()
 
 	FHitResult HitResult;
 
-	//DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
+	// DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, ECC_Visibility);
 	if (bHit)

@@ -172,17 +172,13 @@ void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguiseScore)
 
 void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, TEXT("SetDisguising"));
-
 	if (!HasAuthority())
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, TEXT("No HasAuthority"));
 		return;
 	}
 
 	if (bIsDisguising == bNewDisguisingState)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, TEXT("Same Value"));
 		return;
 	}
 

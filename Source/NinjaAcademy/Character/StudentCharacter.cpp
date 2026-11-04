@@ -9,9 +9,13 @@
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
+#include "Components/StaticMeshComponent.h"
 
 AStudentCharacter::AStudentCharacter()
 {
+	DisguiseStaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Static Mesh"));
+	DisguiseStaticMeshComponent->SetupAttachment(GetRootComponent());
+
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
@@ -54,6 +58,11 @@ void AStudentCharacter::Disguise()
 	}
 
 	DisguiseComponent->Disguise();
+}
+
+void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
+{
+	DisguiseStaticMeshComponent->SetStaticMesh(StaticMesh);
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
