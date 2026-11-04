@@ -119,4 +119,5 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 
 	Student->GetMesh()->SetSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh());
 	Student->GetMesh()->SetAnimInstanceClass(DisguiseComponent->GetDefaultAnimClass());
+	Student->SetDisguiseStaticMesh(nullptr);
 }
