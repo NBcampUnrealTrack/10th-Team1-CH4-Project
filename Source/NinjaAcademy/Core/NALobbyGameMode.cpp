@@ -152,10 +152,28 @@ void ANALobbyGameMode::TravelToGame()
 
 void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)
 {
+	PrintPlayerCountDebugMessage();
+
 	CheckLobbyCountdownStart();
 }
 
 void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
 {
+	PrintPlayerCountDebugMessage();
+
 	CheckLobbyCountdownStart();
+}
+
+void ANALobbyGameMode::PrintPlayerCountDebugMessage()
+{
+	const FString DebugMessage = FString::Printf(
+		TEXT("Ready Players: %d / %d"),
+		NAGameState->GetReadyPlayerCount(),
+		NAGameState->GetMaxPlayerCount());
+
+	GEngine->AddOnScreenDebugMessage(
+		100,  // 고정 Key
+		-1.f, // 무제한 표시
+		FColor::Green,
+		DebugMessage);
 }

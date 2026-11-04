@@ -78,4 +78,9 @@ protected:
 	// 준비된 플레이어 수 변경 이벤트 핸들러
 	UFUNCTION()
 	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
+
+	/* Debug */
+protected:
+	// 플레이어 인원 현황 디버그 메시지 출력
+	void PrintPlayerCountDebugMessage();
 };
