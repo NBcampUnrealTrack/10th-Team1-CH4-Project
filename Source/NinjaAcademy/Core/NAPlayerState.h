@@ -39,5 +39,18 @@ public:
 
 	void SetReady(bool bNewReadyState);
 
+	/* InProgress - Is Dead */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_IsDead)
+	bool bIsDead = false;
+
+	UFUNCTION()
+	void OnRep_IsDead();
+
+public:
+	FORCEINLINE bool IsDead() const { return bIsDead; }
+
+	void SetDead(bool bNewDeadState);
+
 	/* TODO: 추가 데이터 */
 };
