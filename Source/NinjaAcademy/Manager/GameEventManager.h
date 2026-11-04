@@ -79,6 +79,13 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	bool                   // bNewDeadState
 );
 
+/* NAPlayerState - Score 변경 이벤트 */
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerScoreUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	int32                  // NewScore
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -101,4 +108,5 @@ public:
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
 	FOnPlayerDeadStateUpdated OnPlayerDeadStateUpdated;
+	FOnPlayerScoreUpdated OnPlayerScoreUpdated;
 };
