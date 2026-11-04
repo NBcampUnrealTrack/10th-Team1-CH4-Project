@@ -6,7 +6,7 @@
 
 #include "GameFramework/GameModeBase.h"
 
-#include "LobbyGameMode.generated.h"
+#include "NALobbyGameMode.generated.h"
 
 class UGameEventManager;
 class UGameEventManager;
@@ -14,7 +14,7 @@ class ANAGameState;
 enum class EGamePhase : uint8;
 
 UCLASS()
-class NINJAACADEMY_API ALobbyGameMode : public AGameModeBase
+class NINJAACADEMY_API ANALobbyGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 
@@ -35,7 +35,7 @@ protected:
 	TSoftObjectPtr<UWorld> GameMap;
 
 public:
-	ALobbyGameMode();
+	ANALobbyGameMode();
 
 protected:
 	virtual void BeginPlay() override;

@@ -1,12 +1,12 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-#include "Core/LobbyGameMode.h"
+#include "Core/NALobbyGameMode.h"
 
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
 #include "Manager/GameEventManager.h"
 
-ALobbyGameMode::ALobbyGameMode()
+ANALobbyGameMode::ANALobbyGameMode()
 {
 	bUseSeamlessTravel = true;
 
@@ -14,7 +14,7 @@ ALobbyGameMode::ALobbyGameMode()
 	PlayerStateClass = ANAPlayerState::StaticClass();
 }
 
-void ALobbyGameMode::BeginPlay()
+void ANALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -30,7 +30,7 @@ void ALobbyGameMode::BeginPlay()
 	GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
 }
 
-void ALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	// GameEventManager의 모든 이벤트 바인딩 해제
 	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
@@ -38,7 +38,7 @@ void ALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void ALobbyGameMode::InitGameState()
+void ANALobbyGameMode::InitGameState()
 {
 	Super::InitGameState();
 
@@ -55,7 +55,7 @@ void ALobbyGameMode::InitGameState()
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
 }
 
-bool ALobbyGameMode::CanStartLobbyCountdown() const
+bool ANALobbyGameMode::CanStartLobbyCountdown() const
 {
 	const int32 ReadyPlayerCount = NAGameState->GetReadyPlayerCount();
 	const int32 CurrentPlayerCount = NAGameState->GetCurrentPlayerCount();
@@ -75,7 +75,7 @@ bool ALobbyGameMode::CanStartLobbyCountdown() const
 	return true;
 }
 
-void ALobbyGameMode::CheckLobbyCountdownStart()
+void ANALobbyGameMode::CheckLobbyCountdownStart()
 {
 	// 로비 카운트다운 시작 조건 확인
 	if (CanStartLobbyCountdown() == false)
@@ -96,7 +96,7 @@ void ALobbyGameMode::CheckLobbyCountdownStart()
 	StartLobbyCountdown();
 }
 
-void ALobbyGameMode::StartLobbyCountdown()
+void ANALobbyGameMode::StartLobbyCountdown()
 {
 	// OnLobbyCountdownStarted 이벤트 송출
 	GameEventManager->OnLobbyCountdownStarted.Broadcast();
@@ -110,7 +110,7 @@ void ALobbyGameMode::StartLobbyCountdown()
 		true);
 }
 
-void ALobbyGameMode::UpdateLobbyCountdown()
+void ANALobbyGameMode::UpdateLobbyCountdown()
 {
 	const float LobbyCountdownTimeRemaining = NAGameState->GetLobbyCountdownTimeRemaining();
 
@@ -125,7 +125,7 @@ void ALobbyGameMode::UpdateLobbyCountdown()
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
 }
 
-void ALobbyGameMode::StopLobbyCountdown()
+void ANALobbyGameMode::StopLobbyCountdown()
 {
 	// 카운트다운 진행 중인지 확인
 	if (GetWorldTimerManager().IsTimerActive(LobbyCountdownTimerHandle) == false)
@@ -143,14 +143,14 @@ void ALobbyGameMode::StopLobbyCountdown()
 	GameEventManager->OnLobbyCountdownStopped.Broadcast();
 }
 
-void ALobbyGameMode::TravelToGame()
+void ANALobbyGameMode::TravelToGame()
 {
 	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath();
 
 	GetWorld()->ServerTravel(MapPath.ToString());
 }
 
-void ALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
+void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
 {
 	CheckLobbyCountdownStart();
 }
