@@ -102,7 +102,7 @@ protected:
 public:
 	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
 
-	void SetLobbyCountdownTimeRemaining(int32 NewLobbyCountdownTimeRemaining);
+	void SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining);
 
 	/* Preparation - Timer */
 protected:
