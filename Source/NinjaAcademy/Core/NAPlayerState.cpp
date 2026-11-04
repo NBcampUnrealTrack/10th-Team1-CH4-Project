@@ -38,6 +38,7 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 
 	DOREPLIFETIME(ThisClass, bIsReady);
 	DOREPLIFETIME(ThisClass, bIsDead);
+	DOREPLIFETIME(ThisClass, TotalScore);
 }
 
 void ANAPlayerState::OnRep_IsReady()
@@ -86,4 +87,28 @@ void ANAPlayerState::SetDead(bool bNewDeadState)
 	bIsDead = bNewDeadState;
 
 	GameEventManager->OnPlayerDeadStateUpdated.Broadcast(this, bIsDead);
+}
+
+void ANAPlayerState::OnRep_TotalScore()
+{
+	GameEventManager->OnPlayerScoreUpdated.Broadcast(this, TotalScore);
+}
+
+void ANAPlayerState::SetTotalScore(int NewTotalScore)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (TotalScore == NewTotalScore)
+	{
+		return;
+	}
+
+	TotalScore = NewTotalScore;
+
+	GameEventManager->OnPlayerScoreUpdated.Broadcast(this, TotalScore);
 }

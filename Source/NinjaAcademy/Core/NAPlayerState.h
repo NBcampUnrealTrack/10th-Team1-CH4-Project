@@ -39,7 +39,7 @@ public:
 
 	void SetReady(bool bNewReadyState);
 
-	/* InProgress - Is Dead */
+	/* Game - Is Dead */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_IsDead)
 	bool bIsDead = false;
@@ -52,5 +52,16 @@ public:
 
 	void SetDead(bool bNewDeadState);
 
-	/* TODO: 추가 데이터 */
+	/* Game - Total Score */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_TotalScore)
+	int32 TotalScore = 0;
+
+	UFUNCTION()
+	void OnRep_TotalScore();
+
+public:
+	FORCEINLINE int32 GetTotalScore() const { return TotalScore; }
+
+	void SetTotalScore(int32 NewTotalScore);
 };
