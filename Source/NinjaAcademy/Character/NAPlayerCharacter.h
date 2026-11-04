@@ -30,7 +30,6 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
-	FORCEINLINE UInputMappingContext* GetInputMappingContext() const { return InputMappingContext; };
 	FORCEINLINE USpringArmComponent* GetSpringArmComponent() const { return SpringArm; };
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
@@ -39,15 +38,14 @@ public:
 	void ForceStopRunning();
 
 private:
+	void SetMaxWalkSpeed(float InMaxWalkSpeed);
+
 	void HandleMoveInput(const FInputActionValue& InValue);
 	void HandleRunInput(const FInputActionValue& InValue);
 	void HandleStopRunningInput(const FInputActionValue& InValue);
 	void HandleLookInput(const FInputActionValue& InValue);
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
-	TObjectPtr<UInputMappingContext> InputMappingContext;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> MoveAction;
 

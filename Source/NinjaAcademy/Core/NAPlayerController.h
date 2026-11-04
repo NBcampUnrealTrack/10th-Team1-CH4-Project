@@ -30,8 +30,6 @@ protected:
 public:
 	void SetInputMappingContext();
 
-	FORCEINLINE AStudentCharacter* GetStudentPawn() { return StudentPawn; }
-
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 
 public:
@@ -53,6 +51,4 @@ public:
 private:
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
-
-	AStudentCharacter* StudentPawn;
 };

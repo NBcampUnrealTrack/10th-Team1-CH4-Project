@@ -5,12 +5,12 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 
-#include "Core/NAPlayerController.h"
 #include "Character/ProfessorAttackComponent.h"
 #include "Character/ProfessorByakuganComponent.h"
+#include "Core/NAPlayerController.h"
 
 AProfessorCharacter::AProfessorCharacter()
-	: AttackCooldown(2.f)
+	: AttackCooldown(1.f)
 	, XRaySightCooldown(30.f)
 	, bCanAttack(true)
 	, bCanXRaySight(true)

@@ -1,13 +1,12 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "Character/StudentMinigameComponent.h"
 
+#include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
+
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
-
-#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -50,7 +49,6 @@ void UStudentMinigameComponent::ConvertInputToMiniGame()
 	// 미니게임 시작 시 캐릭터 이동을 멈추고 이동 입력을 무시하도록 설정
 	OwnerCharacter->GetCharacterMovement()->StopMovementImmediately();
 	OwnerController->SetIgnoreMoveInput(true);
-
 }
 
 void UStudentMinigameComponent::ConvertInputToMainGame()
@@ -161,7 +159,7 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("Command: ")) + LogText, true, true, FColor::Red, 5.f);
-	//UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
+	// UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
 
 	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
 }
@@ -195,7 +193,7 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	// TODO: 캐릭터 쪽으로 bClear 보내기
 	if (bClear)
 	{
-		OwnerCharacter->TryToDisguise();
+		OwnerCharacter->Disguise();
 	}
 }
 
