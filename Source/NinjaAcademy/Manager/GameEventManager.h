@@ -65,11 +65,18 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
-/* NAPlayerState */
+/* NAPlayerState - Ready 상태 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	bool                   // NewReadyState
+	bool                   // bNewReadyState
+);
+
+/* NAPlayerState - Dead 상태 변경 이벤트 */
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerDeadStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // bNewDeadState
 );
 
 UCLASS()
@@ -93,4 +100,5 @@ public:
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
+	FOnPlayerDeadStateUpdated OnPlayerDeadStateUpdated;
 };
