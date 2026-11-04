@@ -166,6 +166,11 @@ void UStudentMinigameComponent::StartMiniGame()
 
 void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 {
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
 	// 미니게임 타이머가 활성화되어 있으면(제한시간 안에 성공/실패한 경우) 타이머를 정리
 	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
 
@@ -186,6 +191,10 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	InputMiniGameCommand.Reset();
 
 	// TODO: 캐릭터 쪽으로 bClear 보내기
+	if (bClear)
+	{
+		OwnerCharacter->TryToDisguise();
+	}
 }
 
 void UStudentMinigameComponent::MiniGameFailed()
