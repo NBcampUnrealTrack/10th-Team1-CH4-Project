@@ -11,9 +11,9 @@ ANAGameState::ANAGameState()
 	bReplicates = true;
 }
 
-void ANAGameState::BeginPlay()
+void ANAGameState::PostInitializeComponents()
 {
-	Super::BeginPlay();
+	Super::PostInitializeComponents();
 
 	// GameEventManager 초기화
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
@@ -25,6 +25,11 @@ void ANAGameState::BeginPlay()
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+}
+
+void ANAGameState::BeginPlay()
+{
+	Super::BeginPlay();
 }
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -69,10 +74,10 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 
 	GamePhase = NewGamePhase;
 
-	if (IsValid(GameEventManager) == false)
-	{
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-	}
+	// if (IsValid(GameEventManager) == false)
+	//{
+	//	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	// }
 
 	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
