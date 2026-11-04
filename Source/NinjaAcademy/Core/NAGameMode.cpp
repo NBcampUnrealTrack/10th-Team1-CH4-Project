@@ -13,6 +13,13 @@ ANAGameMode::ANAGameMode()
 void ANAGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// NAGameState 유효성 검증
+	if (IsValid(NAGameState) == true)
+	{
+		// NAGameState 초기 설정
+		NAGameState->SetGamePhase(EGamePhase::Preparation);
+	}
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -48,11 +55,4 @@ void ANAGameMode::InitGameState()
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
-
-	// NAGameState 유효성 검증
-	if (IsValid(NAGameState) == true)
-	{
-		// NAGameState 초기 설정
-		NAGameState->SetGamePhase(EGamePhase::Preparation);
-	}
 }
