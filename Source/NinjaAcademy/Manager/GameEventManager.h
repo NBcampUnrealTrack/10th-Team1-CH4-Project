@@ -65,21 +65,23 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
-/* NAPlayerState - Ready 상태 변경 이벤트 */
+/* NAPlayerState */
+
+/* 플레이어 Ready 상태 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	bool                   // bNewReadyState
 );
 
-/* NAPlayerState - Dead 상태 변경 이벤트 */
+/* 플레이어 Dead 상태 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerDeadStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	bool                   // bNewDeadState
 );
 
-/* NAPlayerState - Total Score 변경 이벤트 */
+/* 플레이어 Total Score 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerTotalScoreUpdated,
 	const ANAPlayerState*, // NAPlayerState
