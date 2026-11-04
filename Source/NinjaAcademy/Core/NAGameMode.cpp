@@ -79,8 +79,6 @@ void ANAGameMode::UpdatePreparationTime()
 	// Preparation 단계 종료
 	if (PreparationTimeRemaining <= 0.f)
 	{
-		GetWorldTimerManager().ClearTimer(PreparationTimeTimerHandle);
-
 		OnPreparationFinished();
 	}
 
@@ -90,6 +88,8 @@ void ANAGameMode::UpdatePreparationTime()
 void ANAGameMode::OnPreparationFinished()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Preparation Finished"));
+
+	GetWorldTimerManager().ClearTimer(PreparationTimeTimerHandle);
 
 	StartGame();
 }
@@ -120,8 +120,6 @@ void ANAGameMode::UpdateGameTime()
 	// Preparation 단계 종료
 	if (GameTimeRemaining <= 0.f)
 	{
-		GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
-
 		OnGameFinished();
 	}
 
@@ -131,4 +129,8 @@ void ANAGameMode::UpdateGameTime()
 void ANAGameMode::OnGameFinished()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
+
+	GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
+
+	// TODO
 }
