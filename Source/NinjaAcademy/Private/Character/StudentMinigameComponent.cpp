@@ -43,6 +43,7 @@ void UStudentMinigameComponent::ConvertInputToMiniGame()
 	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
 	{
 		Sub->RemoveMappingContext(OwnerController->MoveMappingContext);
+		Sub->RemoveMappingContext(OwnerController->LookMappingContext);
 		Sub->AddMappingContext(OwnerController->StudentMiniGameMappingContext, 0);
 	}
 
@@ -59,6 +60,7 @@ void UStudentMinigameComponent::ConvertInputToMainGame()
 	{
 		Sub->RemoveMappingContext(OwnerController->StudentMiniGameMappingContext);
 		Sub->AddMappingContext(OwnerController->MoveMappingContext, 0);
+		Sub->AddMappingContext(OwnerController->LookMappingContext, 0);
 	}
 
 	// 미니게임 종료 시 캐릭터 이동 입력을 다시 허용하도록 설정
@@ -166,6 +168,11 @@ void UStudentMinigameComponent::StartMiniGame()
 
 void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 {
+	if (OwnerCharacter->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
 	// 미니게임 타이머가 활성화되어 있으면(제한시간 안에 성공/실패한 경우) 타이머를 정리
 	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
 
@@ -186,6 +193,10 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	InputMiniGameCommand.Reset();
 
 	// TODO: 캐릭터 쪽으로 bClear 보내기
+	if (bClear)
+	{
+		OwnerCharacter->TryToDisguise();
+	}
 }
 
 void UStudentMinigameComponent::MiniGameFailed()
