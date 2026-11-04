@@ -91,7 +91,7 @@ void ANAPlayerState::SetDead(bool bNewDeadState)
 
 void ANAPlayerState::OnRep_TotalScore()
 {
-	GameEventManager->OnPlayerScoreUpdated.Broadcast(this, TotalScore);
+	GameEventManager->OnPlayerTotalScoreUpdated.Broadcast(this, TotalScore);
 }
 
 void ANAPlayerState::SetTotalScore(int NewTotalScore)
@@ -110,5 +110,5 @@ void ANAPlayerState::SetTotalScore(int NewTotalScore)
 
 	TotalScore = NewTotalScore;
 
-	GameEventManager->OnPlayerScoreUpdated.Broadcast(this, TotalScore);
+	GameEventManager->OnPlayerTotalScoreUpdated.Broadcast(this, TotalScore);
 }

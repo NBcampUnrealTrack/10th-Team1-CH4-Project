@@ -79,9 +79,9 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	bool                   // bNewDeadState
 );
 
-/* NAPlayerState - Score 변경 이벤트 */
+/* NAPlayerState - Total Score 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
-	FOnPlayerScoreUpdated,
+	FOnPlayerTotalScoreUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	int32                  // NewScore
 );
@@ -108,5 +108,5 @@ public:
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
 	FOnPlayerDeadStateUpdated OnPlayerDeadStateUpdated;
-	FOnPlayerScoreUpdated OnPlayerScoreUpdated;
+	FOnPlayerTotalScoreUpdated OnPlayerTotalScoreUpdated;
 };
