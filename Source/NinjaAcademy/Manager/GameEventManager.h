@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/RoleType.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 
 #include "GameEventManager.generated.h"
@@ -67,9 +68,39 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 
 /* NAPlayerState */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerNicknameUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	const FString&         // NewNickname
+);
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleTypeUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	ERoleType              // NewRoleType
+);
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	bool                   // NewReadyState
+);
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerStudentScoreUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	int32                  // NewStudentScore
+);
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerDisguisingStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewDisguisingState
+);
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerAliveStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewAliveState
 );
 
 UCLASS()
@@ -92,5 +123,11 @@ public:
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
 
 	/* NAPlayerState 변경 이벤트 */
+	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;
+	FOnPlayerRoleTypeUpdated OnPlayerRoleTypeUpdated;
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
+
+	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
+	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
+	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
 };
