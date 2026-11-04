@@ -20,10 +20,6 @@ UStudentMinigameComponent::UStudentMinigameComponent()
 void UStudentMinigameComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// TODO: 학생 캐릭터로 교체
-	OwnerCharacter = Cast<AStudentCharacter>(GetOwner());
-	OwnerController = OwnerCharacter ? Cast<ANAPlayerController>(OwnerCharacter->GetController()) : nullptr;
 }
 
 void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -31,6 +27,24 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, TargetMiniGameCommand);
+}
+
+void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
+{
+	if (!IsValid(Owner))
+	{
+		return;
+	}
+
+	OwnerCharacter = Owner;
+
+	SetSetting();
+}
+
+void UStudentMinigameComponent::SetSetting()
+{
+	// TODO: 학생 캐릭터로 교체
+	OwnerController = OwnerCharacter && OwnerCharacter->GetController() ? Cast<ANAPlayerController>(OwnerCharacter->GetController()) : nullptr;
 }
 
 void UStudentMinigameComponent::ConvertInputToMiniGame()

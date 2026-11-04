@@ -13,6 +13,7 @@
 UDisguiseComponent::UDisguiseComponent()
 	: DisguiseCooldown(10.f)
 	, TargetActor(nullptr)
+	, bCanDisguise(true)
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
@@ -26,25 +27,16 @@ UDisguiseComponent::UDisguiseComponent()
 void UDisguiseComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
-	OwnerCharacter = CastChecked<AStudentCharacter>(GetOwner());
-	OwnerController = OwnerCharacter ? CastChecked<ANAPlayerController>(OwnerCharacter->GetController()) : nullptr;
-
-	InteractionComponent = OwnerCharacter ? OwnerCharacter->GetInteractionComponent() : nullptr;
-	StudentMinigameComponent = OwnerCharacter ? OwnerCharacter->GetStudentMinigameComponent() : nullptr;
-
-	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameInstance()))
-	{
-		DisguiseManager = GetWorld()->GetGameInstance()->GetSubsystem<UDisguiseManager>();
-	}
-
-	DefaultSkeletalMesh = OwnerCharacter ? OwnerCharacter->GetMesh()->GetSkeletalMeshAsset() : nullptr;
-	DefaultAnimClass = OwnerCharacter ? OwnerCharacter->GetMesh()->GetAnimClass() : nullptr;
 }
 
 void UDisguiseComponent::HandleDisguiseInput()
 {
-	if (!IsValid(OwnerCharacter) || !IsValid(OwnerController))
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
+	if (!IsValid(OwnerController))
 	{
 		return;
 	}
@@ -121,7 +113,12 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 
 void UDisguiseComponent::Disguise()
 {
-	if (!IsValid(DisguiseManager) || !bCanDisguise)
+	if (!IsValid(DisguiseManager))
+	{
+		return;
+	}
+
+	if (!bCanDisguise)
 	{
 		return;
 	}
@@ -155,6 +152,44 @@ void UDisguiseComponent::Undisguise()
 
 	NAPlayerState->SetDisguising(false);
 	DisguiseManager->Undisguise(OwnerController);
+}
+
+void UDisguiseComponent::SetOwner(AStudentCharacter* Owner)
+{
+	if (!IsValid(Owner))
+	{
+		return;
+	}
+
+	OwnerCharacter = Owner;
+
+	SetSetting();
+}
+
+void UDisguiseComponent::SetSetting()
+{
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
+	if (!IsValid(OwnerCharacter->GetController()))
+	{
+		return;
+	}
+
+	OwnerController = Cast<ANAPlayerController>(OwnerCharacter->GetController());
+
+	InteractionComponent = OwnerCharacter->GetInteractionComponent();
+	StudentMinigameComponent = OwnerCharacter->GetStudentMinigameComponent();
+
+	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameInstance()))
+	{
+		DisguiseManager = GetWorld()->GetGameInstance()->GetSubsystem<UDisguiseManager>();
+	}
+
+	DefaultSkeletalMesh = OwnerCharacter->GetMesh()->GetSkeletalMeshAsset();
+	DefaultAnimClass = OwnerCharacter->GetMesh()->GetAnimClass();
 }
 
 void UDisguiseComponent::ResetDisguiseCooldown()

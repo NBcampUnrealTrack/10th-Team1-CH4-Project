@@ -35,6 +35,9 @@ public:
 	void Disguise();
 	void Undisguise();
 
+	void SetOwner(AStudentCharacter* Owner);
+	void SetSetting();
+
 	FORCEINLINE USkeletalMesh* GetDefaultSkeletalMesh() const { return DefaultSkeletalMesh; };
 	FORCEINLINE TSubclassOf<UAnimInstance> GetDefaultAnimClass() const { return DefaultAnimClass; };
 

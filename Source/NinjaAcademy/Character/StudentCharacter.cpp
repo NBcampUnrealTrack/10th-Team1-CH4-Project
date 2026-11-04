@@ -21,6 +21,15 @@ AStudentCharacter::AStudentCharacter()
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 }
 
+void AStudentCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+
+	SetActorComponentSetting();
+}
+
 void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -33,6 +42,19 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
 		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
 		EnhancedInput->BindAction(MiniGameRightAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameRightInput);
+	}
+}
+
+void AStudentCharacter::SetActorComponentSetting()
+{
+	if (IsValid(DisguiseComponent))
+	{
+		DisguiseComponent->SetOwner(this);
+	}
+
+	if (IsValid(StudentMinigameComponent))
+	{
+		StudentMinigameComponent->SetOwner(this);
 	}
 }
 
@@ -62,6 +84,11 @@ void AStudentCharacter::Disguise()
 
 void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 {
+	if (!IsValid(DisguiseStaticMeshComponent))
+	{
+		return;
+	}
+
 	DisguiseStaticMeshComponent->SetStaticMesh(StaticMesh);
 }
 
