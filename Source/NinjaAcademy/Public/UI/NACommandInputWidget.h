@@ -7,7 +7,7 @@
 #include "NACommandInputWidget.generated.h"
 
 class UTextBlock;
-enum class EMiniGameCommand : unit8;
+enum class EMiniGameCommand : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UNACommandInputWidget : public UUserWidget
