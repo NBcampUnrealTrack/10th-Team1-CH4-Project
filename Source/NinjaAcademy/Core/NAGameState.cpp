@@ -50,6 +50,46 @@ void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+void ANAGameState::AddPlayerState(APlayerState* PlayerState)
+{
+	Super::AddPlayerState(PlayerState);
+
+	// NAPlayerState 초기화
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
+
+	if (IsValid(NAPlayerState) == true)
+	{
+		// 현재 플레이어 수 업데이트
+		SetCurrentPlayerCount(CurrentPlayerCount + 1);
+
+		// 준비한 플레이어 수 업데이트
+		if (NAPlayerState->IsReady() == true)
+		{
+			SetReadyPlayerCount(ReadyPlayerCount + 1);
+		}
+	}
+}
+
+void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
+{
+	// NAPlayerState 초기화
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
+
+	if (IsValid(NAPlayerState) == true)
+	{
+		// 현재 플레이어 수 업데이트
+		SetCurrentPlayerCount(CurrentPlayerCount - 1);
+
+		// 준비한 플레이어 수 업데이트
+		if (NAPlayerState->IsReady() == true)
+		{
+			SetReadyPlayerCount(ReadyPlayerCount - 1);
+		}
+	}
+
+	Super::RemovePlayerState(PlayerState);
+}
+
 void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
