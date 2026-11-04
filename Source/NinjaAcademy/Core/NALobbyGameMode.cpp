@@ -123,6 +123,9 @@ void ANALobbyGameMode::UpdateLobbyCountdown()
 	}
 
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
+
+	UE_LOG(LogTemp, Warning, TEXT("Lobby Countdown: %.1f"),
+		   NAGameState->GetLobbyCountdownTimeRemaining());
 }
 
 void ANALobbyGameMode::StopLobbyCountdown()
