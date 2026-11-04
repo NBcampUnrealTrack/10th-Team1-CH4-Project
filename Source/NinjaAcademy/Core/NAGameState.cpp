@@ -247,7 +247,7 @@ void ANAGameState::OnRep_PreparationTimeRemaining()
 	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
 }
 
-void ANAGameState::SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining)
+void ANAGameState::SetPreparationTimeRemaining(float NewPreparationTimeRemaining)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -271,7 +271,7 @@ void ANAGameState::OnRep_GameTimeRemaining()
 	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
 }
 
-void ANAGameState::SetGameTimeRemaining(int32 NewGameTimeRemaining)
+void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)

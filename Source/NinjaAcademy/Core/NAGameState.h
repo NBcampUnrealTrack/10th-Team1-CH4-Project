@@ -115,7 +115,7 @@ protected:
 public:
 	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
 
-	void SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining);
+	void SetPreparationTimeRemaining(float NewPreparationTimeRemaining);
 
 	/* InProgress - Timer */
 protected:
@@ -128,5 +128,5 @@ protected:
 public:
 	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
 
-	void SetGameTimeRemaining(int32 NewGameTimeRemaining);
+	void SetGameTimeRemaining(float NewGameTimeRemaining);
 };
