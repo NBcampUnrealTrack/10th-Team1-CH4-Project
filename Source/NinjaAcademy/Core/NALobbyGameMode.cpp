@@ -152,7 +152,7 @@ void ANALobbyGameMode::StopLobbyCountdown()
 
 void ANALobbyGameMode::TravelToGame()
 {
-	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath();
+	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath().GetLongPackageName();
 
 	GetWorld()->ServerTravel(MapPath.ToString());
 }
