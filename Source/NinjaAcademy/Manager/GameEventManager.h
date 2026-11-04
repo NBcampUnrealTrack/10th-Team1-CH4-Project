@@ -73,7 +73,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 
 // 학생 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnStudentCountChanged,
+	FOnStudentCountUpdated,
 	int32 //
 );
 
@@ -123,7 +123,7 @@ public:
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
 	FOnProfessorCountUpdated OnProfessorCountUpdated;
-	FOnStudentCountChanged OnStudentCountChanged;
+	FOnStudentCountUpdated OnStudentCountUpdated;
 	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
