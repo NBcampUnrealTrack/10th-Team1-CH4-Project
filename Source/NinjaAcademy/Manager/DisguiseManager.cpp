@@ -55,6 +55,8 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
+		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *ObjectDataAsset->Mesh->GetName());
+
 		Student->GetMesh()->SetSkeletalMesh(nullptr);
 		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
 

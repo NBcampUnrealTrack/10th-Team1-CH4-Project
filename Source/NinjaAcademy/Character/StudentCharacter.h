@@ -23,9 +23,12 @@ public:
 	AStudentCharacter();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
+	void SetActorComponentSetting();
+
 	void EnablePawn();
 	void DisablePawn();
 	void Disguise();
