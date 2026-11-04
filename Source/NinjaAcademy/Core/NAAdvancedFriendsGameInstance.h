@@ -21,6 +21,7 @@ class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsG
 public:
 	UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer);
 
+protected:
 	virtual void Init() override;
 	virtual void Shutdown() override;
 
@@ -68,6 +69,15 @@ private:
 		const int32 ControllerId,
 		FUniqueNetIdPtr UserId,
 		const FOnlineSessionSearchResult& InviteResult);
+
+	/* Event Handlers */
+protected:
+	UFUNCTION()
+	void HandleNetworkFailure(
+		UWorld* World,
+		UNetDriver* NetDriver,
+		ENetworkFailure::Type FailureType,
+		const FString& ErrorString);
 
 private:
 	// 초대받은 세션 참가 처리
