@@ -26,7 +26,7 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(GetPawn());
+	NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(InPawn);
 }
 
 void ANAPlayerController::SetInputMappingContext()
