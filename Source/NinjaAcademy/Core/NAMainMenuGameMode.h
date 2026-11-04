@@ -6,25 +6,23 @@
 
 #include "GameFramework/GameModeBase.h"
 
-#include "MainMenuGameMode.generated.h"
+#include "NAMainMenuGameMode.generated.h"
 
 class ANAGameState;
 
 UCLASS()
-class NINJAACADEMY_API AMainMenuGameMode : public AGameModeBase
+class NINJAACADEMY_API ANAMainMenuGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 
 protected:
 	// NAGameState
+	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
 public:
-	AMainMenuGameMode();
+	ANAMainMenuGameMode();
 
 protected:
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
 	virtual void InitGameState() override;
 };

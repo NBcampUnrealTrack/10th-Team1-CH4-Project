@@ -11,28 +11,83 @@ ANAGameState::ANAGameState()
 	bReplicates = true;
 }
 
+void ANAGameState::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	// GameInstance 초기화
+	UGameInstance* GameInstance = GetGameInstance();
+
+	// GameInstance 유효성 검증
+	if (IsValid(GameInstance) == true)
+	{
+		// GameEventManager 초기화
+		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+
+		// GameEventManager 유효성 검증
+		if (IsValid(GameEventManager) == true)
+		{
+			// GameEventManager 이벤트 바인딩
+			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+		}
+	}
+}
+
 void ANAGameState::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-
-	// GameEventManager 유효성 검증
-	checkf(
-		IsValid(GameEventManager),
-		TEXT("GameEventManager is invalid."));
-
-	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
 }
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager의 모든 이벤트 바인딩 해제
-	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == true)
+	{
+		// GameEventManager 이벤트 바인딩 해제
+		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	}
 
 	Super::EndPlay(EndPlayReason);
+}
+
+void ANAGameState::AddPlayerState(APlayerState* PlayerState)
+{
+	Super::AddPlayerState(PlayerState);
+
+	// NAPlayerState 초기화
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
+
+	if (IsValid(NAPlayerState) == true)
+	{
+		// 현재 플레이어 수 업데이트
+		SetCurrentPlayerCount(CurrentPlayerCount + 1);
+
+		// 준비한 플레이어 수 업데이트
+		if (NAPlayerState->IsReady() == true)
+		{
+			SetReadyPlayerCount(ReadyPlayerCount + 1);
+		}
+	}
+}
+
+void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
+{
+	// NAPlayerState 초기화
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
+
+	if (IsValid(NAPlayerState) == true)
+	{
+		// 현재 플레이어 수 업데이트
+		SetCurrentPlayerCount(CurrentPlayerCount - 1);
+
+		// 준비한 플레이어 수 업데이트
+		if (NAPlayerState->IsReady() == true)
+		{
+			SetReadyPlayerCount(ReadyPlayerCount - 1);
+		}
+	}
+
+	Super::RemovePlayerState(PlayerState);
 }
 
 void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -69,10 +124,10 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 
 	GamePhase = NewGamePhase;
 
-	if (IsValid(GameEventManager) == false)
-	{
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-	}
+	// if (IsValid(GameEventManager) == false)
+	//{
+	//	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	// }
 
 	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
