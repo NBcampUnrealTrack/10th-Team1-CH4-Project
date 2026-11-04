@@ -15,8 +15,8 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// SetNetUpdateFrequency(300.f);
-	// SetMinNetUpdateFrequency(60.f);
+	SetNetUpdateFrequency(300.f);
+	SetMinNetUpdateFrequency(100.f);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -49,8 +49,9 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	{
 		EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleMoveInput);
 
-		EnhancedInput->BindAction(RunAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleRunInput);
+		EnhancedInput->BindAction(RunAction, ETriggerEvent::Started, this, &ANAPlayerCharacter::HandleRunInput);
 		EnhancedInput->BindAction(RunAction, ETriggerEvent::Completed, this, &ANAPlayerCharacter::HandleStopRunningInput);
+		EnhancedInput->BindAction(RunAction, ETriggerEvent::Canceled, this, &ANAPlayerCharacter::HandleStopRunningInput);
 
 		EnhancedInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleLookInput);
 
@@ -61,10 +62,15 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 void ANAPlayerCharacter::ForceStopRunning()
 {
-	SetMaxWalkSpeed(WalkSpeed);
+	if (!HasAuthority())
+	{
+		SetMaxWalkSpeed(WalkSpeed);
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
-void ANAPlayerCharacter::SetMaxWalkSpeed(float InMaxWalkSpeed)
+void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 {
 	if (!IsValid(GetCharacterMovement()))
 	{
@@ -95,22 +101,22 @@ void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 
 void ANAPlayerCharacter::HandleRunInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(Controller))
+	if (!HasAuthority()) // RPC call if client
 	{
-		return;
+		SetMaxWalkSpeed(RunSpeed);
 	}
 
-	SetMaxWalkSpeed(RunSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = RunSpeed; // apply to client
 }
 
 void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(Controller))
+	if (!HasAuthority())
 	{
-		return;
+		SetMaxWalkSpeed(WalkSpeed);
 	}
 
-	SetMaxWalkSpeed(WalkSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)

@@ -38,6 +38,7 @@ public:
 	void ForceStopRunning();
 
 private:
+	UFUNCTION(Server, Reliable)
 	void SetMaxWalkSpeed(float InMaxWalkSpeed);
 
 	void HandleMoveInput(const FInputActionValue& InValue);

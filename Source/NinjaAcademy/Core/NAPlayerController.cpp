@@ -26,7 +26,7 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(InPawn);
+	// NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(InPawn);
 }
 
 void ANAPlayerController::SetInputMappingContext()
@@ -50,6 +50,8 @@ void ANAPlayerController::SetInputMappingContext()
 
 	Subsystem->AddMappingContext(MoveMappingContext, 0);
 	Subsystem->AddMappingContext(LookMappingContext, 0);
+
+	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
 
 	if (Cast<AStudentCharacter>(NAPlayerCharacter)) // 학생인 경우 학생 관련 IMC 추가
 	{
