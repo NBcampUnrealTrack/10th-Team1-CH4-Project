@@ -4,24 +4,24 @@ using UnrealBuildTool;
 
 public class NinjaAcademy : ModuleRules
 {
-	public NinjaAcademy(ReadOnlyTargetRules Target) : base(Target)
-	{
-		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+    public NinjaAcademy(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicIncludePaths.Add(ModuleDirectory);
+        PublicIncludePaths.Add(ModuleDirectory);
 
-		PublicDependencyModuleNames.AddRange(new string[] {
-			// Unreal default
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+        PublicDependencyModuleNames.AddRange(new string[] {
+        // Unreal default
+        "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
 
-			// UI
-			"UMG", "Slate", "SlateCore",
+        // UI
+        "UMG", "Slate", "SlateCore",
 
-			// Session
-			"OnlineSubsystem", "OnlineSubsystemUtils",
+        // Session
+        "OnlineSubsystem", "OnlineSubsystemUtils",
 
-			// AI
-			"AIModule", "NavigationSystem", "GameplayTasks",
+        // AI
+        "AIModule", "NavigationSystem", "GameplayTasks",
 
 		});
 

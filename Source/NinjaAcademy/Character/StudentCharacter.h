@@ -9,6 +9,7 @@
 #include "StudentCharacter.generated.h"
 
 class UInteractionComponent;
+class UStudentMinigameComponent;
 
 UCLASS()
 class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter
@@ -25,16 +26,37 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
+	void TryToDisguise();
+
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 
 private:
 	void HandleDisguiseInput(const FInputActionValue& InValue);
+	void HandleMiniGameUpInput(const FInputActionValue& InValue);
+	void HandleMiniGameDownInput(const FInputActionValue& InValue);
+	void HandleMiniGameLeftInput(const FInputActionValue& InValue);
+	void HandleMiniGameRightInput(const FInputActionValue& InValue);
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Components")
 	TObjectPtr<UInteractionComponent> InteractionComponent;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Components")
+	TObjectPtr<UStudentMinigameComponent> StudentMinigameComponent;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
 	TObjectPtr<UInputAction> DisguiseAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
+	TObjectPtr<UInputAction> MiniGameUpAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
+	TObjectPtr<UInputAction> MiniGameDownAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
+	TObjectPtr<UInputAction> MiniGameLeftAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
+	TObjectPtr<UInputAction> MiniGameRightAction;
 };

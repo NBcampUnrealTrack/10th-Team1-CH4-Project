@@ -8,6 +8,9 @@
 
 #include "ProfessorCharacter.generated.h"
 
+class UProfessorAttackComponent;
+class UProfessorByakuganComponent;
+
 UCLASS()
 class NINJAACADEMY_API AProfessorCharacter : public ANAPlayerCharacter
 {
@@ -23,6 +26,10 @@ private:
 	void HandleAttackInput(const FInputActionValue& InValue);
 	void HandleXRaySightInput(const FInputActionValue& InValue);
 
+	// 임시 하이라이트 On/Off 테스트용
+	void ActivateHighlight(const FInputActionValue& InValue);
+	void DeactivateHighlight(const FInputActionValue& InValue);
+
 	void ResetAttackCooldown();
 	void ResetXRaySightCooldown();
 
@@ -33,12 +40,26 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
 	TObjectPtr<UInputAction> XRaySightAction;
 
+	// 임시 하이라이트 On/Off 테스트용
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
+	TObjectPtr<UInputAction> ActivateHighlightInput;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
+	TObjectPtr<UInputAction> DeactivateHighlightInput;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Value")
 	float AttackCooldown;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Value")
 	float XRaySightCooldown;
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ProfessorCharacter|Components")
+	TObjectPtr<UProfessorAttackComponent> ProfessorAttackComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ProfessorCharacter|Components")
+	TObjectPtr<UProfessorByakuganComponent> ProfessorByakuganComponent;
 
 private:
 	bool bCanAttack;

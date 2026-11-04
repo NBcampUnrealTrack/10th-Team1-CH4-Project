@@ -16,20 +16,25 @@ AMainMenuGameMode::AMainMenuGameMode()
 void AMainMenuGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+void AMainMenuGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+}
+
+void AMainMenuGameMode::InitGameState()
+{
+	Super::InitGameState();
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
 
 	// NAGameState 유효성 검증
 	checkf(
-		NAGameState,
+		IsValid(NAGameState),
 		TEXT("NAGameState is invalid."));
 
 	// NAGameState 초기 설정
 	NAGameState->SetGamePhase(EGamePhase::MainMenu);
-}
-
-void AMainMenuGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	Super::EndPlay(EndPlayReason);
 }

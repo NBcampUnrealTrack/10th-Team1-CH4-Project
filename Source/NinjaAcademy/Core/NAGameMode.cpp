@@ -18,17 +18,6 @@ void ANAGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// NAGameState 초기화
-	NAGameState = GetGameState<ANAGameState>();
-
-	// NAGameState 유효성 검증
-	checkf(
-		NAGameState,
-		TEXT("NAGameState is invalid."));
-
-	// NAGameState 초기 설정
-	NAGameState->SetGamePhase(EGamePhase::Preparation);
-
 	// GameEventManager 초기화
 	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 
@@ -41,4 +30,20 @@ void ANAGameMode::BeginPlay()
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
+}
+
+void ANAGameMode::InitGameState()
+{
+	Super::InitGameState();
+
+	// NAGameState 초기화
+	NAGameState = GetGameState<ANAGameState>();
+
+	// NAGameState 유효성 검증
+	checkf(
+		IsValid(NAGameState),
+		TEXT("NAGameState is invalid."));
+
+	// NAGameState 초기 설정
+	NAGameState->SetGamePhase(EGamePhase::Preparation);
 }
