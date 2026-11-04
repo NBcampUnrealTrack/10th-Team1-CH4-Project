@@ -20,7 +20,7 @@ void ANAGameState::PostInitializeComponents()
 	if (IsValid(GameInstance) == true)
 	{
 		// GameEventManager 초기화
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
 
 		// GameEventManager 유효성 검증
 		if (IsValid(GameEventManager) == true)

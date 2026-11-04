@@ -30,13 +30,20 @@ void ANAGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	// GameInstance 초기화
+	UGameInstance* GameInstance = GetGameInstance();
 
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
+	// GameInstance 유효성 검증
+	if (IsValid(GameInstance) == true)
 	{
-		// GameEventManager 이벤트 바인딩
+		// GameEventManager 초기화
+		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+
+		// GameEventManager 유효성 검증
+		if (IsValid(GameEventManager) == true)
+		{
+			// GameEventManager 이벤트 바인딩
+		}
 	}
 
 	// NAGameState 초기화
