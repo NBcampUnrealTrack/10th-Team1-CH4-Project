@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
 
+#include "Core/NAPlayerState.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
@@ -99,6 +100,12 @@ void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 void AStudentCharacter::OnHitByShuriken()
 {
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
+
+	if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	{
+		NAPS->SetAlive(false);
+	}
+	Destroy();
 }
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
