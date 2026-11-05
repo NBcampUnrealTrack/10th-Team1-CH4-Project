@@ -30,8 +30,25 @@ protected:
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Maps")
+	TSoftObjectPtr<UWorld> LobbyMap;
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Roles")
+	TSubclassOf<APawn> ProfessorCharacterClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Roles")
+	TSubclassOf<APawn> StudentCharacterClass;
+
+private:
+	bool bProfessorAssigned = false;
+
 public:
 	ANAGameMode();
+
+	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
+	virtual void PostLogin(APlayerController* NewPlayer) override;
 
 protected:
 	virtual void BeginPlay() override;
