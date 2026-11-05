@@ -3,6 +3,7 @@
 #include "Core/NAGameMode.h"
 
 #include "Algo/RandomShuffle.h"
+#include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/PlayerRole.h"
@@ -186,7 +187,19 @@ void ANAGameMode::OnGameFinished()
 
 	GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
 
-	// TODO
+	// Finished 단계 설정
+	NAGameState->SetGamePhase(EGamePhase::Finished);
+
+	// TODO: 모두 복귀 준비 완료 or 일정 시간 뒤 진행
+
+	ReturnToLobby();
+}
+
+void ANAGameMode::ReturnToLobby()
+{
+	const FSoftObjectPath MapPath = LobbyMap.ToSoftObjectPath().GetLongPackageName();
+
+	GetWorld()->ServerTravel(MapPath.ToString());
 }
 
 void ANAGameMode::HandleAllStudentsEliminated()

@@ -30,6 +30,10 @@ protected:
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Maps")
+	TSoftObjectPtr<UWorld> LobbyMap;
+
 public:
 	ANAGameMode();
 
@@ -86,6 +90,9 @@ protected:
 
 	// 게임 단계 종료 이벤트 핸들러
 	void OnGameFinished();
+
+protected:
+	void ReturnToLobby();
 
 	/* Event Handlers */
 protected:
