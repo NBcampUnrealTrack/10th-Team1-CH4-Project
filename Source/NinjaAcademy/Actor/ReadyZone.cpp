@@ -102,7 +102,7 @@ void AReadyZone::HandleBeginOverlap(
 	// 준비 활성화
 	if (OverlappingCountMap[PlayerId] == 0)
 	{
-		GameEventManager->OnPlayerReadyStateUpdated.Broadcast(NAPS, true);
+		NAPS->SetReady(true);
 	}
 
 	OverlappingCountMap[PlayerId]++;
@@ -146,7 +146,7 @@ void AReadyZone::HandleEndOverlap(
 	// 준비 비활성화
 	if (OverlappingCountMap[PlayerId] == 0)
 	{
-		GameEventManager->OnPlayerReadyStateUpdated.Broadcast(NAPS, false);
+		NAPS->SetReady(false);
 	}
 }
 
