@@ -6,6 +6,9 @@
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
+#include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
@@ -13,6 +16,40 @@
 ANAGameMode::ANAGameMode()
 {
 	bUseSeamlessTravel = true;
+}
+
+UClass* ANAGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
+{
+	if (const ANAPlayerState* NAPS = InController ? InController->GetPlayerState<ANAPlayerState>() : nullptr)
+	{
+		if (NAPS->GetRoleType() == ERoleType::Professor && ProfessorCharacterClass)
+			return ProfessorCharacterClass;
+		if (NAPS->GetRoleType() == ERoleType::Student && StudentCharacterClass)
+			return StudentCharacterClass;
+	}
+	return Super::GetDefaultPawnClassForController_Implementation(InController);
+}
+
+void ANAGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	// Super에서 스폰하기 때문에 Super전에 Role을 정해야 함.
+	if (ANAPlayerState* NAPS = NewPlayer->GetPlayerState<ANAPlayerState>())
+	{
+		bool bHasProfessor = false;
+		for (APlayerState* Other : GameState->PlayerArray)
+		{
+			const ANAPlayerState* O = Cast<ANAPlayerState>(Other);
+			if (O && O->GetRoleType() == ERoleType::Professor)
+			{
+				bHasProfessor = true;
+				break;
+			}
+		}
+		// 임시 규칙: 첫 플레이어(호스트)는 교수, 나머지는 학생
+		NAPS->SetRoleType(bHasProfessor ? ERoleType::Student : ERoleType::Professor);
+	}
+
+	Super::PostLogin(NewPlayer);
 }
 
 void ANAGameMode::BeginPlay()
@@ -74,7 +111,7 @@ void ANAGameMode::StartPreparation()
 	AssignPlayerRoles();
 
 	// 준비 시간 설정
-	NAGameState->SetPreparationTimeRemaining(PreparationTime);
+	NAGameState->SetPreparationTimeRemaining(GameSettingManager->PreparationDuration);
 
 	// Preparation 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
@@ -157,7 +194,7 @@ void ANAGameMode::StartGame()
 	NAGameState->SetGamePhase(EGamePhase::InProgress);
 
 	// 게임 시간 설정
-	NAGameState->SetGameTimeRemaining(GameTime);
+	NAGameState->SetGameTimeRemaining(GameSettingManager->GameDuration);
 
 	// InProgress 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
@@ -197,9 +234,10 @@ void ANAGameMode::OnGameFinished()
 
 void ANAGameMode::ReturnToLobby()
 {
-	const FSoftObjectPath MapPath = LobbyMap.ToSoftObjectPath().GetLongPackageName();
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
-	GetWorld()->ServerTravel(MapPath.ToString());
+	// 로비 맵 전환
+	NAAdvancedFriendsGameInstance->TravelToLobby();
 }
 
 void ANAGameMode::HandleAllStudentsEliminated()
