@@ -130,7 +130,13 @@ public:
 
 	void SetGameTimeRemaining(float NewGameTimeRemaining);
 
-	/* Preparation & InProgress - Professor Count */
+	/* Preparation & InProgress - Player Role */
+
+	// Player Role Map - PlayerId를 key로 가지는 플레이어 별 PlayerRole 관리 Map
+	UPROPERTY()
+	TMap<int32, EPlayerRole> PlayerRoleMap;
+
+	// Professor Count
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_ProfessorCount)
 	int32 ProfessorCount = 0;
@@ -143,7 +149,7 @@ public:
 
 	void SetProfessorCount(int32 NewProfessorCount);
 
-	/* Preparation & InProgress - Student Count */
+	// Student Count
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_StudentCount)
 	int32 StudentCount = 0;
@@ -155,4 +161,9 @@ public:
 	FORCEINLINE int32 GetStudentCount() const { return StudentCount; }
 
 	void SetStudentCount(int32 NewStudentCount);
+
+	// Event Handler
+protected:
+	UFUNCTION()
+	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole)
 };
