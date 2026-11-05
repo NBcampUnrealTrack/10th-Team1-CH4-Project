@@ -65,7 +65,7 @@ void ANAPlayerState::OnRep_SetReady()
 	UGameInstance* GI = GetGameInstance();
 	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
 	{
-		Mgr->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+		Mgr->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 	}
 	//GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 }
