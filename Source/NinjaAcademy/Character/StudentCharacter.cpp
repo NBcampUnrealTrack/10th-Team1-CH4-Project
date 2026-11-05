@@ -108,6 +108,17 @@ void AStudentCharacter::OnHitByShuriken()
 	Destroy();
 }
 
+void AStudentCharacter::ActivateXRay()
+{
+	GetMesh()->SetRenderCustomDepth(true);
+	GetMesh()->SetCustomDepthStencilValue(CUSTOM_STENCIL_XRAY);
+}
+
+void AStudentCharacter::DeactivateXRay()
+{
+	GetMesh()->SetRenderCustomDepth(false);
+}
+
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 {
 	if (!IsValid(DisguiseStaticMeshComponent))

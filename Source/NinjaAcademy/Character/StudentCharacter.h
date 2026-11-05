@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "Character/NAPlayerCharacter.h"
+#include "Character/XRay.h"
 
 #include "StudentCharacter.generated.h"
 
@@ -15,7 +16,7 @@ class UDisguiseComponent;
 class UStudentMinigameComponent;
 
 UCLASS()
-class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter
+class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter, public IXRay
 {
 	GENERATED_BODY()
 
@@ -37,6 +38,9 @@ public:
 	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
 
 	void OnHitByShuriken();
+
+	virtual void ActivateXRay() override;
+	virtual void DeactivateXRay() override;
 
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
