@@ -20,7 +20,7 @@ class NINJAACADEMY_API IDisguisableInterface
 
 public:
 	UFUNCTION(BlueprintNativeEvent, Category = "Disguise")
-	bool CanDisguise() const;
+	bool CanDisguise(AActor* Player) const;
 
 	UFUNCTION(BlueprintNativeEvent, Category = "Disguise")
 	UDisguiseDataAsset* GetDisguiseDataAsset() const;

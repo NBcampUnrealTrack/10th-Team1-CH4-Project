@@ -10,6 +10,7 @@
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Manager/DisguiseManager.h"
+#include "Disguise/NADisguiseObject.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: DisguiseCooldown(10.f)
@@ -106,6 +107,24 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 	// 상호작용 가능한 오브젝트를 포커스 하고 있을 때만 둔갑 시도(미니게임 시작)
 	TargetActor = InteractionComponent->GetInteractiveActor();
 	if (!IsValid(TargetActor))
+	{
+		return;
+	}
+
+	AActor* Owner = GetOwner();
+	if (Owner == nullptr)
+	{
+		return;
+	}
+
+	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
+	if (Animal != nullptr && Animal->CanDisguise_Implementation(Owner) == false)
+	{
+		return;
+	}
+
+	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
+	if (Object != nullptr && Object->CanDisguise_Implementation(Owner) == false)
 	{
 		return;
 	}
