@@ -74,7 +74,7 @@ void ANAGameMode::StartPreparation()
 	AssignPlayerRoles();
 
 	// 준비 시간 설정
-	NAGameState->SetPreparationTimeRemaining(PreparationTime);
+	NAGameState->SetPreparationTimeRemaining(GameSettingManager->PreparationDuration);
 
 	// Preparation 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
@@ -157,7 +157,7 @@ void ANAGameMode::StartGame()
 	NAGameState->SetGamePhase(EGamePhase::InProgress);
 
 	// 게임 시간 설정
-	NAGameState->SetGameTimeRemaining(GameTime);
+	NAGameState->SetGameTimeRemaining(GameSettingManager->GameDuration);
 
 	// InProgress 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
@@ -197,9 +197,10 @@ void ANAGameMode::OnGameFinished()
 
 void ANAGameMode::ReturnToLobby()
 {
-	const FSoftObjectPath MapPath = LobbyMap.ToSoftObjectPath().GetLongPackageName();
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
-	GetWorld()->ServerTravel(MapPath.ToString());
+	// 로비 맵 전환
+	NAAdvancedFriendsGameInstance->TravelToLobby();
 }
 
 void ANAGameMode::HandleAllStudentsEliminated()
