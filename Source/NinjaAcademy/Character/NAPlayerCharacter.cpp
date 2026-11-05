@@ -6,14 +6,17 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Net/UnrealNetwork.h"
 
 ANAPlayerCharacter::ANAPlayerCharacter()
 	: WalkSpeed(300.f)
 	, RunSpeed(600.f)
 {
 	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
 
 	SetNetUpdateFrequency(300.f);
 	SetMinNetUpdateFrequency(100.f);
@@ -60,6 +63,21 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	}
 }
 
+void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
+	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
+	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
+}
+
+void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("SetPlayerSkeletalMesh"));
+	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+}
+
 void ANAPlayerCharacter::ForceStopRunning()
 {
 	if (!HasAuthority())
@@ -68,6 +86,31 @@ void ANAPlayerCharacter::ForceStopRunning()
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("OnRep_SetPlayerSkeletalMesh"));
+
+	if (PlayerSkeletalMesh == nullptr)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("nullptr"));
+	}
+
+	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
+	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
+	// GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("ServerSetPlayerSkeletalMesh"));
+
+	PlayerSkeletalMesh = SkeletalMesh;
+	PlayerCapsuleHeight = FMath::Max(0.f, CollisionHeight);
+	PlayerCapsuleRadius = FMath::Max(0.f, CollisionRadius);
+
+	OnRep_SetPlayerSkeletalMesh();
 }
 
 void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)

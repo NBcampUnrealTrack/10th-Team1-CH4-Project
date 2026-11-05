@@ -40,7 +40,8 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
+		// Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
+		Student->SetPlayerSkeletalMesh(AnimalDataAsset->Mesh, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
 		Student->GetMesh()->SetAnimInstanceClass(AnimalDataAsset->AnimClass);
 
 		return;
@@ -55,23 +56,22 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *ObjectDataAsset->Mesh->GetName());
-
-		Student->GetMesh()->SetSkeletalMesh(nullptr);
+		// Student->GetMesh()->SetSkeletalMesh(nullptr);
+		Student->SetPlayerSkeletalMesh(nullptr, -1.f, -1.f);
 		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
 
 		return;
 	}
 }
 
-void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass)
+void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisguiseDataAsset* DisguiseDataAsset)
 {
 	if (!IsValid(NAPlayerController))
 	{
 		return;
 	}
 
-	if (!IsValid(SkeletalMesh))
+	if (!IsValid(DisguiseDataAsset))
 	{
 		return;
 	}
@@ -88,8 +88,25 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkelet
 		return;
 	}
 
-	Student->GetMesh()->SetSkeletalMesh(SkeletalMesh);
-	Student->GetMesh()->SetAnimInstanceClass(AnimClass);
+	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
+	if (IsValid(AnimalDataAsset))
+	{
+		// Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
+		Student->SetPlayerSkeletalMesh(AnimalDataAsset->Mesh, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
+		Student->GetMesh()->SetAnimInstanceClass(AnimalDataAsset->AnimClass);
+
+		return;
+	}
+
+	UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
+	if (IsValid(ObjectDataAsset))
+	{
+		// Student->GetMesh()->SetSkeletalMesh(nullptr);
+		Student->SetPlayerSkeletalMesh(nullptr, -1.f, -1.f);
+		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
+
+		return;
+	}
 }
 
 void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
@@ -117,7 +134,8 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 		return;
 	}
 
-	Student->GetMesh()->SetSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh());
+	// Student->GetMesh()->SetSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh());
+	Student->SetPlayerSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh(), DisguiseComponent->GetDefaultCapsuleHeight(), DisguiseComponent->GetDefaultCapsuleRadius());
 	Student->GetMesh()->SetAnimInstanceClass(DisguiseComponent->GetDefaultAnimClass());
 	Student->SetDisguiseStaticMesh(nullptr);
 }

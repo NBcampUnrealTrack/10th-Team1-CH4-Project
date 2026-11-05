@@ -8,7 +8,7 @@
 #include "Disguise/Interface/DisguisableInterface.h"
 
 UInteractionComponent::UInteractionComponent()
-	: InteractionDistance(400.f)
+	: InteractionDistance(600.f)
 	, InteractiveActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -104,16 +104,17 @@ AActor* UInteractionComponent::CheckInteractiveActor()
 
 	FHitResult HitResult;
 
-	DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
+	// DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 1.0f, 0, 1.0f);
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, ECC_Visibility);
 	if (bHit)
 	{
 		AActor* Result = HitResult.GetActor();
 
-		// check whether the result actor is disguisable or not
-
-		return Result; // change after
+		// if (Result->StaticClass()->ImplementsInterface(UDisguisableInterface::StaticClass()))
+		{
+			return Result;
+		}
 	}
 
 	return nullptr;

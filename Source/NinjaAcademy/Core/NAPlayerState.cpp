@@ -91,7 +91,7 @@ void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 
 	PlayerNickname = NewNickname;
 
-	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
+	OnRep_SetPlayerNickname();
 }
 
 void ANAPlayerState::SetRoleType(ERoleType& NewRoleType)
@@ -108,7 +108,7 @@ void ANAPlayerState::SetRoleType(ERoleType& NewRoleType)
 
 	RoleType = NewRoleType;
 
-	GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	OnRep_SetRoleType();
 }
 
 void ANAPlayerState::SetReady(bool bNewReadyState)
@@ -125,7 +125,7 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 
 	bIsReady = bNewReadyState;
 
-	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+	OnRep_IsReady();
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
@@ -137,7 +137,7 @@ void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 
 	StudentScore += ScoreChange;
 
-	GameEventManager->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
+	OnRep_SetStudentScore();
 }
 
 void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguiseScore)
@@ -184,7 +184,7 @@ void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 
 	bIsDisguising = bNewDisguisingState;
 
-	GameEventManager->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
+	OnRep_IsDisguising();
 }
 
 void ANAPlayerState::SetAlive(bool bNewAliveState)
@@ -201,5 +201,5 @@ void ANAPlayerState::SetAlive(bool bNewAliveState)
 
 	bIsAlive = bNewAliveState;
 
-	GameEventManager->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
+	OnRep_IsAlive();
 }

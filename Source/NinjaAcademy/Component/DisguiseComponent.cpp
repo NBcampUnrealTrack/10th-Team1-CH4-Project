@@ -5,6 +5,7 @@
 #include "Character/StudentCharacter.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/InteractionComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
@@ -79,15 +80,11 @@ void UDisguiseComponent::HandleDisguiseInput()
 
 void UDisguiseComponent::TryToDisguiseInLobby()
 {
-	/* TODO : update logic for when the player is in the lobby. */
 	if (!IsValid(DisguiseManager) || !IsValid(StudentMinigameComponent))
 	{
 		return;
 	}
 
-	// StudentMinigameComponent->TryDisguise();
-
-	// if succeed
 	ANAPlayerState* NAPlayerState = OwnerController->GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
 	{
@@ -96,7 +93,7 @@ void UDisguiseComponent::TryToDisguiseInLobby()
 
 	NAPlayerState->SetReady(true);
 	NAPlayerState->SetDisguising(true);
-	DisguiseManager->Disguise(OwnerController, ReadyDisguiseSkeletalMesh, ReadyDisguiseAnimClass);
+	DisguiseManager->Disguise(OwnerController, ReadyDisguiseDataAsset);
 }
 
 void UDisguiseComponent::TryToDisguiseInPlay()
@@ -190,6 +187,8 @@ void UDisguiseComponent::SetSetting()
 
 	DefaultSkeletalMesh = OwnerCharacter->GetMesh()->GetSkeletalMeshAsset();
 	DefaultAnimClass = OwnerCharacter->GetMesh()->GetAnimClass();
+	DefaultCapsuleHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	DefaultCapsuleRadius = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius();
 }
 
 void UDisguiseComponent::ResetDisguiseCooldown()

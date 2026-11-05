@@ -11,6 +11,7 @@
 class ANAPlayerController;
 class USkeletalMesh;
 class UAnimInstance;
+class UDisguiseDataAsset;
 
 UCLASS()
 class NINJAACADEMY_API UDisguiseManager : public UGameInstanceSubsystem
@@ -19,6 +20,6 @@ class NINJAACADEMY_API UDisguiseManager : public UGameInstanceSubsystem
 
 public:
 	void Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor);
-	void Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass);
+	void Disguise(ANAPlayerController* NAPlayerController, UDisguiseDataAsset* DisguiseDataAsset);
 	void Undisguise(ANAPlayerController* NAPlayerController);
 };
