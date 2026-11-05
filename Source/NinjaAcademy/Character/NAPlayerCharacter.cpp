@@ -18,10 +18,10 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 
 	bReplicates = true;
-	GetMesh()->SetIsReplicated(true);
+	// GetMesh()->SetIsReplicated(true);
 
-	SetNetUpdateFrequency(300.f);
-	SetMinNetUpdateFrequency(100.f);
+	/*SetNetUpdateFrequency(300.f);
+	SetMinNetUpdateFrequency(100.f);*/
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -70,14 +70,25 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
+	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
+	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 }
 
 void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("SetPlayerSkeletalMesh"));
 	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+}
+
+void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
+{
+	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
+}
+
+void ANAPlayerCharacter::SetPlayerAnimInstance(UClass* AnimInstance)
+{
+	ServerSetPlayerAnimInstance(AnimInstance);
 }
 
 void ANAPlayerCharacter::ForceStopRunning()
@@ -92,27 +103,40 @@ void ANAPlayerCharacter::ForceStopRunning()
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("OnRep_SetPlayerSkeletalMesh"));
-
-	if (PlayerSkeletalMesh == nullptr)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("nullptr"));
-	}
-
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
 	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
 	// GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
 }
 
+void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
+{
+	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
+{
+	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
+{
+	bIsSkeletalMeshVisible = bIsVisible;
+	OnRep_SetSkeletalMeshVisibility();
+}
+
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("ServerSetPlayerSkeletalMesh"));
-
 	PlayerSkeletalMesh = SkeletalMesh;
 	PlayerCapsuleHeight = FMath::Max(0.f, CollisionHeight);
 	PlayerCapsuleRadius = FMath::Max(0.f, CollisionRadius);
 
 	OnRep_SetPlayerSkeletalMesh();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
+{
+	PlayerAnimInstance = AnimInstance;
+	OnRep_SetPlayerAnimInstance();
 }
 
 void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)

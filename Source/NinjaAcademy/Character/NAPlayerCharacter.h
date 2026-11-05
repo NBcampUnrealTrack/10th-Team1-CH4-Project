@@ -9,6 +9,7 @@
 #include "NAPlayerCharacter.generated.h"
 
 class USkeletalMesh;
+class UAnimInstance;
 class USpringArmComponent;
 class UCameraComponent;
 class UInputMappingContext;
@@ -37,6 +38,8 @@ public:
 
 public:
 	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
+	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
+	void SetPlayerAnimInstance(UClass* AnimInstance);
 
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
@@ -45,8 +48,20 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
 
+	UFUNCTION()
+	void OnRep_SetSkeletalMeshVisibility();
+
+	UFUNCTION()
+	void OnRep_SetPlayerAnimInstance();
+
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerAnimInstance(UClass* AnimInstance);
 
 	UFUNCTION(Server, Reliable)
 	void SetMaxWalkSpeed(float InMaxWalkSpeed);
@@ -59,6 +74,12 @@ private:
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
 	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
+	bool bIsSkeletalMeshVisible = true;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerAnimInstance)
+	TObjectPtr<UClass> PlayerAnimInstance;
 
 	UPROPERTY(Replicated)
 	float PlayerCapsuleHeight;
