@@ -294,7 +294,7 @@ void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 
 void ANAGameState::OnRep_ProfessorCount()
 {
-	GameEventManager->OnProfessorCountUpdated.Broadcast(ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Professor, ProfessorCount);
 }
 
 void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
@@ -313,12 +313,12 @@ void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
 
 	ProfessorCount = NewProfessorCount;
 
-	GameEventManager->OnProfessorCountUpdated.Broadcast(ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Professor, ProfessorCount);
 }
 
 void ANAGameState::OnRep_StudentCount()
 {
-	GameEventManager->OnStudentCountUpdated.Broadcast(StudentCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, ProfessorCount);
 }
 
 void ANAGameState::SetStudentCount(int32 NewStudentCount)
@@ -337,5 +337,5 @@ void ANAGameState::SetStudentCount(int32 NewStudentCount)
 
 	StudentCount = NewStudentCount;
 
-	GameEventManager->OnStudentCountUpdated.Broadcast(StudentCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, ProfessorCount);
 }

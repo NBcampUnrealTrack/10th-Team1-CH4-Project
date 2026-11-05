@@ -66,16 +66,11 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
-// 교수 수 변경 이벤트
-DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnProfessorCountUpdated,
-	int32 //
-);
-
-// 학생 수 변경 이벤트
-DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnStudentCountUpdated,
-	int32 //
+// 플레이어 역할 수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleCountUpdated,
+	EPlayerRole, // PlayerRole
+	int32        // NewCount
 );
 
 // 모든 학생 제압 완료 이벤트
@@ -130,8 +125,7 @@ public:
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
-	FOnProfessorCountUpdated OnProfessorCountUpdated;
-	FOnStudentCountUpdated OnStudentCountUpdated;
+	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
