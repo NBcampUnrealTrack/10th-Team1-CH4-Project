@@ -45,6 +45,6 @@ void ANADisguiseObject::HighlightActor()
 
 void ANADisguiseObject::UnHighlightActor()
 {
-	StaticMesh->SetRenderCustomDepth(true);
+	StaticMesh->SetRenderCustomDepth(false);
 }
 
