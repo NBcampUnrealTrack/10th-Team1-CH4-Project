@@ -36,9 +36,34 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
+	DOREPLIFETIME(ThisClass, PlayerRole);
 	DOREPLIFETIME(ThisClass, bIsReady);
 	DOREPLIFETIME(ThisClass, bIsDead);
 	DOREPLIFETIME(ThisClass, TotalScore);
+}
+
+void ANAPlayerState::OnRep_PlayerRole()
+{
+	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, PlayerRole);
+}
+
+void ANAPlayerState::SetPlayerRole(EPlayerRole NewPlayerRole)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (PlayerRole == NewPlayerRole)
+	{
+		return;
+	}
+
+	PlayerRole = NewPlayerRole;
+
+	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, PlayerRole);
 }
 
 void ANAPlayerState::OnRep_IsReady()

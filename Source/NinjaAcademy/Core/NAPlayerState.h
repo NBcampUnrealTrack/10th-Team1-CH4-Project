@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/PlayerRole.h"
 #include "GameFramework/PlayerState.h"
 
 #include "NAPlayerState.generated.h"
@@ -25,6 +26,19 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
+	/* Player Role */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_PlayerRole)
+	EPlayerRole PlayerRole = EPlayerRole::None;
+
+	UFUNCTION()
+	void OnRep_PlayerRole();
+
+public:
+	FORCEINLINE EPlayerRole GetPlayerRole() const { return PlayerRole; }
+
+	void SetPlayerRole(EPlayerRole NewPlayerRole);
 
 	/* Lobby - Ready State */
 protected:
