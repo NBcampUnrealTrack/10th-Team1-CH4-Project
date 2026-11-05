@@ -10,8 +10,9 @@
 UBTServiceRandomState::UBTServiceRandomState()
 {
 	NodeName = TEXT("Random State");
-	Interval = 3.0f;
+	Interval = 1.0f;
 	RandomDeviation = 0.5f;
+	StateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBTServiceRandomState, StateKey), StaticEnum<EAIAnimalState>());
 }
 
 void UBTServiceRandomState::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
@@ -36,14 +37,14 @@ void UBTServiceRandomState::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 		return;
 	}
 
-	EAIAnimalState CurrentState = (EAIAnimalState)BBComponent->GetValueAsEnum(SelectedStateKey.SelectedKeyName);
-	if (CurrentState == EAIAnimalState::Cry || CurrentState == EAIAnimalState::Eat)
+	EAIAnimalState CurrentState = static_cast<EAIAnimalState>(BBComponent->GetValueAsEnum(StateKey.SelectedKeyName));
+	if (CurrentState != EAIAnimalState::Choose)
 	{
 		return;
 	}
 
 	float RandValue = FMath::FRandRange(0.0f, 100.0f);
-	EAIAnimalState NextState = EAIAnimalState::Idle;
+	EAIAnimalState NextState;
 
 	if (RandValue <= 30.0f)
 	{
@@ -54,5 +55,5 @@ void UBTServiceRandomState::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 		NextState = FMath::RandBool() ? EAIAnimalState::Idle : EAIAnimalState::Patrol;
 	}
 
-	BBComponent->SetValueAsEnum(SelectedStateKey.SelectedKeyName, (uint8)NextState);
+	BBComponent->SetValueAsEnum(StateKey.SelectedKeyName, static_cast<uint8>(NextState));
 }

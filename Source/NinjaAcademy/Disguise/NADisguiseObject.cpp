@@ -3,6 +3,7 @@
 
 #include "Disguise/NADisguiseObject.h"
 #include "Components/StaticMeshComponent.h"
+#include "NinjaAcademy.h"
 
 ANADisguiseObject::ANADisguiseObject()
 {
@@ -36,4 +37,14 @@ UDisguiseDataAsset* ANADisguiseObject::GetDisguiseDataAsset_Implementation() con
 	return DisguiseDataAsset;
 }
 
+void ANADisguiseObject::HighlightActor()
+{
+	StaticMesh->SetRenderCustomDepth(true);
+	StaticMesh->SetCustomDepthStencilValue(CUSTOM_STENCIL_HIGHLIGHT);
+}
+
+void ANADisguiseObject::UnHighlightActor()
+{
+	StaticMesh->SetRenderCustomDepth(true);
+}
 

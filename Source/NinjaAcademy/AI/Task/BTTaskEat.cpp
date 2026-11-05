@@ -11,7 +11,8 @@
 UBTTaskEat::UBTTaskEat()
 {
 	NodeName = TEXT("Eat");
-	bNotifyTick = true;
+	INIT_TASK_NODE_NOTIFY_FLAGS();
+	StateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBTTaskEat, StateKey), StaticEnum<EAIAnimalState>());
 }
 
 EBTNodeResult::Type UBTTaskEat::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -54,26 +55,23 @@ void UBTTaskEat::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, 
 		return;
 	}
 
-	UAnimMontage* EatMontage = EatingComponent->GetMontage();
-
-	if (EatMontage == nullptr)
+	if (EatingComponent->IsEating() == false)
 	{
-		FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
+		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
 		return;
 	}
+}
+
+void UBTTaskEat::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
+{
+	Super::OnTaskFinished(OwnerComp, NodeMemory, TaskResult);
 
 	UBlackboardComponent* BBComponent = OwnerComp.GetBlackboardComponent();
 	if (BBComponent == nullptr)
 	{
-		FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
 		return;
 	}
 
-	if (bool bStopped = AnimInstance->Montage_GetIsStopped(EatMontage))
-	{
-		BBComponent->SetValueAsEnum(TEXT("AIAnimalState"), (uint8)EAIAnimalState::Idle);
-		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
-		return;
-	}
+	BBComponent->SetValueAsEnum(StateKey.SelectedKeyName, static_cast<uint8>(EAIAnimalState::Choose));
 }
 
