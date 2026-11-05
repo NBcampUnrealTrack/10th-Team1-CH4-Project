@@ -2,6 +2,7 @@
 
 #include "NAAdvancedFriendsGameInstance.h"
 
+#include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -19,6 +20,9 @@ UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInit
 void UNAAdvancedFriendsGameInstance::Init()
 {
 	Super::Init();
+
+	// MapDataAsset 검증
+	checkf(MapDataAsset, TEXT("MapDataAsset is invalid"));
 
 	SessionManager = GetSubsystem<USessionManager>();
 
@@ -84,17 +88,6 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 {
 	if (IsValid(SessionManager) == false)
 	{
-		return;
-	}
-
-	if (LobbyMap.IsNull() == true)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			-1,
-			5.0f,
-			FColor::Red,
-			TEXT("[Session] LobbyMap is not assigned."));
-
 		return;
 	}
 
@@ -452,16 +445,9 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 
 void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 {
-	if (MainMenuMap.IsNull() == true)
-	{
-		UE_LOG(LogTemp, Error,
-			   TEXT("[Session] MainMenuMap is not assigned."));
+	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("MapDataAsset's MainMenuMap is null"));
 
-		return;
-	}
-
-	const FString MapPath =
-		MainMenuMap.ToSoftObjectPath().GetLongPackageName();
+	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
 	if (MapPath.IsEmpty() == true)
 	{
@@ -475,13 +461,9 @@ void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()
 {
-	if (LobbyMap.IsNull() == true)
-	{
-		return;
-	}
+	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("MapDataAsset's LobbyMap is null"));
 
-	const FString MapPath =
-		LobbyMap.ToSoftObjectPath().GetLongPackageName();
+	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
 	if (MapPath.IsEmpty() == true)
 	{

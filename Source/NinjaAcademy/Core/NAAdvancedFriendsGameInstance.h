@@ -10,6 +10,7 @@
 
 #include "NAAdvancedFriendsGameInstance.generated.h"
 
+class UMapDataAsset;
 class USessionManager;
 class UWorld;
 
@@ -17,6 +18,10 @@ UCLASS()
 class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsGameInstance
 {
 	GENERATED_BODY()
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Data")
+	TObjectPtr<UMapDataAsset> MapDataAsset;
 
 public:
 	UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer);
@@ -106,14 +111,6 @@ private:
 
 	// 세션 나가기 진행 여부
 	bool bIsLeavingSession = false;
-
-	// 메인 메뉴 맵
-	UPROPERTY(EditDefaultsOnly, Category = "Session")
-	TSoftObjectPtr<UWorld> MainMenuMap;
-
-	// 로비 맵
-	UPROPERTY(EditDefaultsOnly, Category = "Session")
-	TSoftObjectPtr<UWorld> LobbyMap;
 
 	// 초대받은 세션 정보
 	FOnlineSessionSearchResult PendingInviteResult;
