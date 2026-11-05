@@ -8,6 +8,8 @@
 
 #include "GameSettingManager.generated.h"
 
+enum class EGameMapType : uint8;
+
 UCLASS()
 class NINJAACADEMY_API UGameSettingManager : public UGameInstanceSubsystem
 {
@@ -25,4 +27,7 @@ public:
 
 	// 게임 진행 시간
 	float GameDuration = 300.f;
+
+	// 게임 맵 종류
+	EGameMapType GameMapType;
 };

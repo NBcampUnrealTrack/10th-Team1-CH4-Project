@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "Character/NAPlayerCharacter.h"
+#include "Character/XRay.h"
 
 #include "StudentCharacter.generated.h"
 
@@ -17,7 +18,7 @@ class UAnimalCryingComponent;
 class UAnimalEatingComponent;
 
 UCLASS()
-class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter
+class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter, public IXRay
 {
 	GENERATED_BODY()
 
@@ -37,6 +38,16 @@ public:
 	void Disguise();
 
 	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
+
+	void OnHitByShuriken();
+
+	// 테스트용. 수리검에 맞았을 때 기절 상태를 클라이언트에서 확인하기 위해 사용.
+	UFUNCTION(Client, Reliable)
+	void ClientGetFaint();
+	void RecoverFromFaint();
+
+	virtual void ActivateXRay() override;
+	virtual void DeactivateXRay() override;
 
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };

@@ -115,7 +115,7 @@ void ANAAnimalBase::HighlightActor()
 
 void ANAAnimalBase::UnHighlightActor()
 {
-	GetMesh()->SetRenderCustomDepth(true);
+	GetMesh()->SetRenderCustomDepth(false);
 }
 
 

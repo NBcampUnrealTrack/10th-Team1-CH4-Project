@@ -3,6 +3,8 @@
 
 #include "Character/ProfessorAttackComponent.h"
 
+#include "Character/StudentCharacter.h"
+
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -113,6 +115,17 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_Visibility, Params)) // TODO: trace channel을 공격 전용 채널로 변경
 	{
 		TargetPoint = ShotResult.ImpactPoint;
+
+		if (ANAPlayerCharacter* HitPlayer = Cast<ANAPlayerCharacter>(ShotResult.GetActor()))
+		{
+			// 테스트 재미용. 교수가 맞아도 이펙트 출력. 실제 게임에서는 교수 캐릭터는 공격 대상이 아니므로 제거 필요.
+			HitPlayer->MulticastPlayHitEffects(TargetPoint);
+
+			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
+			{
+				HitStudent->OnHitByShuriken();
+			}
+		}
 	}
 	MulticastDrawLine(ShurikenStart, TargetPoint);
 }
