@@ -70,7 +70,10 @@ void UInteractionComponent::FindinteractiveActor()
 		return;
 	}
 	// case 3
-	CurrentFocusActor = TracedActor;
+	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == true)
+	{
+		CurrentFocusActor = TracedActor;
+	}
 	InteractiveActor = TracedActor;
 
 	// if the owner is a student, activate disguise button
