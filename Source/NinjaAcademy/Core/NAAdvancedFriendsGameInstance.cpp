@@ -22,7 +22,7 @@ void UNAAdvancedFriendsGameInstance::Init()
 	Super::Init();
 
 	// MapDataAsset 검증
-	checkf(MapDataAsset, TEXT("[Map Data] MapDataAsset is invalid"));
+	checkf(IsValid(MapDataAsset) == true, TEXT("[Map Data] MapDataAsset is invalid"));
 
 	SessionManager = GetSubsystem<USessionManager>();
 
