@@ -164,6 +164,12 @@ void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
 	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
+	// TEMP: 임시 게임 설정
+	GameSettingManager->GameMapType = EGameMapType::Default;
+	GameSettingManager->TargetProfessorCount = 1;
+	GameSettingManager->PreparationDuration = 10.f;
+	GameSettingManager->GameDuration = 30.f;
+
 	// 설정된 게임 맵의 MapId
 	EGameMapType GameMapType = GameSettingManager->GameMapType;
 
