@@ -27,6 +27,8 @@ void ANAGameState::PostInitializeComponents()
 		{
 			// GameEventManager 이벤트 바인딩
 			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+			GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
+			GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
 		}
 	}
 
@@ -45,6 +47,8 @@ void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		// GameEventManager 이벤트 바인딩 해제
 		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+		GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+		GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -54,11 +58,25 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 {
 	Super::AddPlayerState(PlayerState);
 
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	// NAPlayerState 초기화
 	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
 
 	if (IsValid(NAPlayerState) == true)
 	{
+		// 플레이어 정보
+		const int32 PlayerId = NAPlayerState->GetPlayerId();
+		const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+		// 플레이어 등록
+		PlayerStateMap.Add(PlayerId, NAPlayerState);
+		PlayerRoleMap.Add(PlayerId, RoleType);
+
 		// 현재 플레이어 수 업데이트
 		SetCurrentPlayerCount(CurrentPlayerCount + 1);
 
@@ -67,16 +85,49 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 		{
 			SetReadyPlayerCount(ReadyPlayerCount + 1);
 		}
+
+		// 역할 수 업데이트
+		switch (RoleType)
+		{
+		case ERoleType::Professor:
+			SetProfessorCount(ProfessorCount + 1);
+			break;
+		case ERoleType::Student:
+			SetStudentCount(StudentCount + 1);
+			break;
+		}
+
+		// 남은 학생 수 업데이트
+		if (RoleType == ERoleType::Student &&
+			NAPlayerState->IsAlive() == true)
+		{
+			SetRemainingStudentCount(RemainingStudentCount + 1);
+		}
 	}
 }
 
 void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		Super::RemovePlayerState(PlayerState);
+		return;
+	}
+
 	// NAPlayerState 초기화
 	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
 
 	if (IsValid(NAPlayerState) == true)
 	{
+		// 플레이어 정보
+		const int32 PlayerId = NAPlayerState->GetPlayerId();
+		const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+		// 플레이어 제거
+		PlayerStateMap.Remove(PlayerId);
+		PlayerRoleMap.Remove(PlayerId);
+
 		// 현재 플레이어 수 업데이트
 		SetCurrentPlayerCount(CurrentPlayerCount - 1);
 
@@ -84,6 +135,24 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 		if (NAPlayerState->IsReady() == true)
 		{
 			SetReadyPlayerCount(ReadyPlayerCount - 1);
+		}
+
+		// 역할 수 업데이트
+		switch (RoleType)
+		{
+		case ERoleType::Professor:
+			SetProfessorCount(ProfessorCount - 1);
+			break;
+		case ERoleType::Student:
+			SetStudentCount(StudentCount - 1);
+			break;
+		}
+
+		// 남은 학생 수 업데이트
+		if (RoleType == ERoleType::Student &&
+			NAPlayerState->IsAlive() == true)
+		{
+			SetRemainingStudentCount(RemainingStudentCount - 1);
 		}
 	}
 
@@ -101,6 +170,9 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, LobbyCountdownTimeRemaining);
 	DOREPLIFETIME(ThisClass, PreparationTimeRemaining);
 	DOREPLIFETIME(ThisClass, GameTimeRemaining);
+	DOREPLIFETIME(ThisClass, ProfessorCount);
+	DOREPLIFETIME(ThisClass, StudentCount);
+	DOREPLIFETIME(ThisClass, RemainingStudentCount);
 }
 
 void ANAGameState::OnRep_GamePhase()
@@ -201,8 +273,23 @@ void ANAGameState::SetReadyPlayerCount(int32 NewReadyPlayerCount)
 
 void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewReadyState)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	// NAPlayerState 유효성 검증
 	if (IsValid(NAPlayerState) == false)
+	{
+		return;
+	}
+
+	// 플레이어 ID
+	const int32 PlayerId = NAPlayerState->GetPlayerId();
+
+	// 미등록 플레이어 제외
+	if (PlayerStateMap.Contains(PlayerId) == false)
 	{
 		return;
 	}
@@ -247,7 +334,7 @@ void ANAGameState::OnRep_PreparationTimeRemaining()
 	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
 }
 
-void ANAGameState::SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining)
+void ANAGameState::SetPreparationTimeRemaining(float NewPreparationTimeRemaining)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -271,7 +358,7 @@ void ANAGameState::OnRep_GameTimeRemaining()
 	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
 }
 
-void ANAGameState::SetGameTimeRemaining(int32 NewGameTimeRemaining)
+void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -288,4 +375,173 @@ void ANAGameState::SetGameTimeRemaining(int32 NewGameTimeRemaining)
 	GameTimeRemaining = FMath::Max(0.f, NewGameTimeRemaining);
 
 	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
+}
+
+void ANAGameState::OnRep_ProfessorCount()
+{
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
+}
+
+void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (ProfessorCount == NewProfessorCount)
+	{
+		return;
+	}
+
+	ProfessorCount = NewProfessorCount;
+
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
+}
+
+void ANAGameState::OnRep_StudentCount()
+{
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
+}
+
+void ANAGameState::SetStudentCount(int32 NewStudentCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (StudentCount == NewStudentCount)
+	{
+		return;
+	}
+
+	StudentCount = NewStudentCount;
+
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
+}
+
+void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// NAPlayerState 유효성 검증
+	if (IsValid(NAPlayerState) == false)
+	{
+		return;
+	}
+
+	// 플레이어 ID
+	const int32 PlayerId = NAPlayerState->GetPlayerId();
+
+	// 미등록 플레이어 제외
+	if (PlayerStateMap.Contains(PlayerId) == false)
+	{
+		return;
+	}
+
+	// 이전 RoleType
+	const ERoleType OldPlayerRole = PlayerRoleMap[PlayerId];
+
+	// 동일한 값 변경 방지
+	if (OldPlayerRole == NewPlayerRole)
+	{
+		return;
+	}
+
+	// 역할 업데이트
+	PlayerRoleMap[PlayerId] = NewPlayerRole;
+
+	// 이전 역할 수 감소
+	switch (OldPlayerRole)
+	{
+	case ERoleType::Professor:
+		SetProfessorCount(ProfessorCount - 1);
+		break;
+	case ERoleType::Student:
+		SetStudentCount(StudentCount - 1);
+		break;
+	}
+
+	// 새 역할 수 증가
+	switch (NewPlayerRole)
+	{
+	case ERoleType::Professor:
+		SetProfessorCount(ProfessorCount + 1);
+		break;
+	case ERoleType::Student:
+		SetStudentCount(StudentCount + 1);
+		break;
+	}
+}
+
+void ANAGameState::OnRep_RemainingStudentCount()
+{
+	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+}
+
+void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (RemainingStudentCount == NewRemainingStudentCount)
+	{
+		return;
+	}
+
+	RemainingStudentCount = NewRemainingStudentCount;
+
+	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+}
+
+void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// NAPlayerState 유효성 검증
+	if (IsValid(NAPlayerState) == false)
+	{
+		return;
+	}
+
+	// 플레이어 ID
+	const int32 PlayerId = NAPlayerState->GetPlayerId();
+
+	// 미등록 플레이어 제외
+	if (PlayerStateMap.Contains(PlayerId) == false)
+	{
+		return;
+	}
+
+	// RoleType
+	const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+	if (RoleType == ERoleType::Student)
+	{
+		if (bNewAliveState == true)
+		{
+			SetRemainingStudentCount(RemainingStudentCount + 1);
+		}
+		else
+		{
+			SetRemainingStudentCount(RemainingStudentCount - 1);
+		}
+	}
 }

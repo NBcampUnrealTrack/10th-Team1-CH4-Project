@@ -66,37 +66,61 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
+// 각 역할 수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleCountUpdated,
+	ERoleType, // RoleType
+	int32      // NewCount
+);
+
+// 남은 학생 수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnRemainingStudentCountUpdated,
+	float // NewGameTimeRemaining
+);
+
+// 모든 학생 제압 이벤트
+DECLARE_MULTICAST_DELEGATE(
+	FOnAllStudentsEliminated)
+
 /* NAPlayerState */
+
+// 플레이어 Nickname 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerNicknameUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	const FString&         // NewNickname
 );
 
+// 플레이어 RoleType 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleTypeUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	ERoleType              // NewRoleType
 );
 
+// 플레이어 Ready 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	bool                   // NewReadyState
 );
 
+// 플레이어 Student Score 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerStudentScoreUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	int32                  // NewStudentScore
 );
 
+// 플레이어 Disguising 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerDisguisingStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
 	bool                   // NewDisguisingState
 );
 
+// 플레이어 Alive 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerAliveStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
@@ -115,12 +139,19 @@ public:
 
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
+
 	FOnMaxPlayerCountUpdated OnMaxPlayerCountUpdated;
 	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
+
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+
+	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
+
+	FOnRemainingStudentCountUpdated OnRemainingStudentCountUpdated;
+	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;

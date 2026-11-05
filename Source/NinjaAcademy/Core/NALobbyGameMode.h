@@ -9,7 +9,6 @@
 #include "NALobbyGameMode.generated.h"
 
 class UGameEventManager;
-class UGameEventManager;
 class ANAGameState;
 enum class EGamePhase : uint8;
 
