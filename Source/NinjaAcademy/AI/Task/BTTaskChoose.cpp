@@ -23,6 +23,5 @@ EBTNodeResult::Type UBTTaskChoose::ExecuteTask(UBehaviorTreeComponent& OwnerComp
 	}
 
 	BBComponent->SetValueAsEnum(StateKey.SelectedKeyName, static_cast<uint8>(EAIAnimalState::Choose));
-	UE_LOG(LogTemp, Error, TEXT("SelectedKeyName : %s"), *StateKey.SelectedKeyName.ToString());
 	return EBTNodeResult::Succeeded;
 }

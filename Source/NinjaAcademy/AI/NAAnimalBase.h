@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "Disguise/Interface/DisguisableInterface.h"
+#include "GameFramework/Character.h"
 #include "Character/Highlightable.h"
 #include "NAAnimalBase.generated.h"
 
