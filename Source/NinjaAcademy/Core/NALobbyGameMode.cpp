@@ -2,8 +2,13 @@
 
 #include "Core/NALobbyGameMode.h"
 
+
+#include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerState.h"
+#include "Data/Enum/GameMapType.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 
 ANALobbyGameMode::ANALobbyGameMode()
 {
@@ -56,6 +61,9 @@ void ANALobbyGameMode::InitGameState()
 			GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
 			GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
 		}
+
+		// GameSettingManager 초기화
+		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
 	}
 
 	// NAGameState 초기화
@@ -127,7 +135,7 @@ void ANALobbyGameMode::UpdateLobbyCountdown()
 	{
 		GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
 
-		TravelToGame();
+		OnLobbyCountdownCompleted();
 	}
 
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
@@ -154,11 +162,24 @@ void ANALobbyGameMode::StopLobbyCountdown()
 	GameEventManager->OnLobbyCountdownStopped.Broadcast();
 }
 
-void ANALobbyGameMode::TravelToGame()
+void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
-	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath().GetLongPackageName();
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
-	GetWorld()->ServerTravel(MapPath.ToString());
+	// TEMP: 임시 게임 설정
+	GameSettingManager->GameMapType = EGameMapType::Default;
+	GameSettingManager->TargetProfessorCount = 1;
+	GameSettingManager->PreparationDuration = 10.f;
+	GameSettingManager->GameDuration = 30.f;
+
+	// 설정된 게임 맵의 MapId
+	EGameMapType GameMapType = GameSettingManager->GameMapType;
+
+	// 로비에 있는 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
+	AssignRole();
+
+	// 서버 맵 전환
+	NAAdvancedFriendsGameInstance->TravelToGame(GameMapType);
 }
 
 void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)
@@ -173,6 +194,36 @@ void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
 	PrintPlayerCountLog();
 
 	CheckLobbyCountdownStart();
+}
+
+void ANALobbyGameMode::AssignRole()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	TArray<ANAPlayerState*> Players;
+	for (APlayerState* PS : GameState->PlayerArray)
+	{
+		if (ANAPlayerState* NAPS = Cast<ANAPlayerState>(PS))
+		{
+			if (!NAPS->IsSpectator())
+			{
+				Players.Add(NAPS);
+			}
+		}
+	}
+	if (Players.IsEmpty())
+	{
+		return;
+	}
+
+	const int32 ProfessorIdx = FMath::RandRange(0, Players.Num() - 1);
+	for (int32 i = 0; i < Players.Num(); ++i)
+	{
+		Players[i]->SetRoleType(i == ProfessorIdx ? ERoleType::Professor : ERoleType::Student);
+	}
 }
 
 void ANALobbyGameMode::PrintPlayerCountLog()

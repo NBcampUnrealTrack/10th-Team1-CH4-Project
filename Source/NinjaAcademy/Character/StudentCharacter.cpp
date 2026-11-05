@@ -6,10 +6,16 @@
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
 
+#include "AI/Component/AnimalCryingComponent.h"
+#include "AI/Component/AnimalEatingComponent.h"
 #include "Character/StudentMinigameComponent.h"
+#include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/Enum/PlayerFormType.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
 AStudentCharacter::AStudentCharacter()
@@ -20,6 +26,8 @@ AStudentCharacter::AStudentCharacter()
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
+	AnimalCryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("Animal Crying Component"));
+	AnimalEatingComponent = CreateDefaultSubobject<UAnimalEatingComponent>(TEXT("Animal Eating Component"));
 }
 
 void AStudentCharacter::BeginPlay()
@@ -39,6 +47,10 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	if (IsValid(EnhancedInput))
 	{
 		EnhancedInput->BindAction(DisguiseAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleDisguiseInput);
+
+		EnhancedInput->BindAction(CryAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleCryInput);
+		EnhancedInput->BindAction(EatAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleEatInput);
+
 		EnhancedInput->BindAction(MiniGameUpAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameUpInput);
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
 		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
@@ -95,6 +107,53 @@ void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 	ServerSetDisguiseStaticMesh(StaticMesh);
 }
 
+void AStudentCharacter::OnHitByShuriken()
+{
+	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
+
+	//if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	//{
+	//	NAPS->SetAlive(false);
+	//}
+	//Destroy();
+
+	ClientGetFaint();
+}
+
+void AStudentCharacter::ClientGetFaint_Implementation()
+{
+	ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController());
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(NAPC->GetLocalPlayer()))
+	{
+		Sub->RemoveMappingContext(NAPC->MoveMappingContext);
+		UKismetSystemLibrary::PrintString(this, FString(TEXT("Removed MoveInput")));
+	}
+	ForceStopRunning();
+
+	FTimerHandle FaintTimer;
+	GetWorldTimerManager().SetTimer(FaintTimer, this, &AStudentCharacter::RecoverFromFaint, 5.f, false);
+}
+
+void AStudentCharacter::RecoverFromFaint()
+{
+	ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController());
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(NAPC->GetLocalPlayer()))
+	{
+		Sub->AddMappingContext(NAPC->MoveMappingContext, 0);
+	}
+}
+
+void AStudentCharacter::ActivateXRay()
+{
+	GetMesh()->SetRenderCustomDepth(true);
+	GetMesh()->SetCustomDepthStencilValue(CUSTOM_STENCIL_XRAY);
+}
+
+void AStudentCharacter::DeactivateXRay()
+{
+	GetMesh()->SetRenderCustomDepth(false);
+}
+
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 {
 	if (!IsValid(DisguiseStaticMeshComponent))
@@ -119,6 +178,32 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	}
 
 	DisguiseComponent->HandleDisguiseInput();
+}
+
+void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
+	// crying action
+
+	if (!IsValid(AnimalCryingComponent))
+	{
+		return;
+	}
+
+	AnimalCryingComponent->StartCrying();
+}
+
+void AStudentCharacter::HandleEatInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
+	// eating action
+
+	if (!IsValid(AnimalEatingComponent))
+	{
+		return;
+	}
+
+	AnimalEatingComponent->StartEating();
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)

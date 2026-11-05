@@ -45,6 +45,17 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ThisClass, bIsAlive);
 }
 
+void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
+{
+	Super::CopyProperties(NewPlayerState);
+
+	if (ANAPlayerState* NewNAPS = Cast<ANAPlayerState>(NewPlayerState))
+	{
+		NewNAPS->PlayerNickname = PlayerNickname;
+		NewNAPS->RoleType = RoleType;
+	}
+}
+
 void ANAPlayerState::OnRep_SetPlayerNickname()
 {
 	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
@@ -52,30 +63,55 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
-	GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	UGameInstance* GI = GetGameInstance();
+	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
+	{
+		Mgr->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	}
+	//GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
-void ANAPlayerState::OnRep_IsReady()
+void ANAPlayerState::OnRep_SetReady()
 {
-	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+	UGameInstance* GI = GetGameInstance();
+	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
+	{
+		Mgr->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+	}
+	//GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 }
 
 void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNickname)
 {
+	if (PlayerNickname == NewNickname)
+	{
+		return;
+	}
+
 	PlayerNickname = NewNickname;
 	OnRep_SetPlayerNickname();
 }
 
 void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
 {
+	if (RoleType == NewRoleType)
+	{
+		return;
+	}
+
 	RoleType = NewRoleType;
 	OnRep_SetRoleType();
 }
 
-void ANAPlayerState::ServerIsReady_Implementation(bool bNewReadyState)
+void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 {
+	if (bIsReady == bNewReadyState)
+	{
+		return;
+	}
+
 	bIsReady = bNewReadyState;
-	OnRep_IsReady();
+	OnRep_SetReady();
 }
 
 void ANAPlayerState::OnRep_SetStudentScore()
@@ -83,32 +119,47 @@ void ANAPlayerState::OnRep_SetStudentScore()
 	GameEventManager->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
 }
 
-void ANAPlayerState::OnRep_IsDisguising()
+void ANAPlayerState::OnRep_SetDisguising()
 {
 	GameEventManager->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
 }
 
-void ANAPlayerState::OnRep_IsAlive()
+void ANAPlayerState::OnRep_SetAlive()
 {
 	GameEventManager->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
 }
 
 void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
 {
+	if (StudentScore == NewStudentScore)
+	{
+		return;
+	}
+
 	StudentScore = NewStudentScore;
 	OnRep_SetStudentScore();
 }
 
-void ANAPlayerState::ServerIsDisguising_Implementation(bool bNewDisguisingState)
+void ANAPlayerState::ServerSetDisguising_Implementation(bool bNewDisguisingState)
 {
+	if (bIsDisguising == bNewDisguisingState)
+	{
+		return;
+	}
+
 	bIsDisguising = bNewDisguisingState;
-	OnRep_IsDisguising();
+	OnRep_SetDisguising();
 }
 
-void ANAPlayerState::ServerIsAlive_Implementation(bool bNewAliveState)
+void ANAPlayerState::ServerSetAlive_Implementation(bool bNewAliveState)
 {
+	if (bIsAlive == bNewAliveState)
+	{
+		return;
+	}
+
 	bIsAlive = bNewAliveState;
-	OnRep_IsAlive();
+	OnRep_SetAlive();
 }
 
 void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
@@ -123,7 +174,7 @@ void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 
 void ANAPlayerState::SetReady(bool bNewReadyState)
 {
-	ServerIsReady(bNewReadyState);
+	ServerSetReady(bNewReadyState);
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
@@ -163,10 +214,10 @@ void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguiseScore)
 
 void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 {
-	ServerIsDisguising(bNewDisguisingState);
+	ServerSetDisguising(bNewDisguisingState);
 }
 
 void ANAPlayerState::SetAlive(bool bNewAliveState)
 {
-	ServerIsAlive(bNewAliveState);
+	ServerSetAlive(bNewAliveState);
 }

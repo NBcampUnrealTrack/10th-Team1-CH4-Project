@@ -63,3 +63,57 @@ void ANAPlayerController::SetInputMappingContext()
 		Subsystem->AddMappingContext(ProfessorMappingContext, 0);
 	}
 }
+
+void ANAPlayerController::AddAnimalMappingContext()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+	if (!IsValid(Subsystem))
+	{
+		return;
+	}
+
+	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
+
+	if (Cast<AStudentCharacter>(NAPlayerCharacter))
+	{
+		Subsystem->AddMappingContext(AnimalMappingContext, 0);
+	}
+}
+
+void ANAPlayerController::RemoveAnimalMappingContext()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+	if (!IsValid(Subsystem))
+	{
+		return;
+	}
+
+	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
+
+	if (Cast<AStudentCharacter>(NAPlayerCharacter))
+	{
+		Subsystem->RemoveMappingContext(AnimalMappingContext);
+	}
+}

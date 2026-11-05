@@ -10,13 +10,19 @@
 
 #include "NAAdvancedFriendsGameInstance.generated.h"
 
+class UMapDataAsset;
 class USessionManager;
 class UWorld;
+enum class EGameMapType : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsGameInstance
 {
 	GENERATED_BODY()
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Data")
+	TObjectPtr<UMapDataAsset> MapDataAsset;
 
 public:
 	UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer);
@@ -86,15 +92,25 @@ private:
 	// 대기 중인 초대 정보 초기화
 	void ClearPendingInvite();
 
-private:
-	// 메인 메뉴 맵 이동
-	void TravelToMainMenu();
+public:
+	// 메인 메뉴 맵 복귀
+	void ReturnToMainMenu();
 
-	// 로비 맵 이동
+	// 로비 맵 호스트
+	void HostLobby();
+
+	// 로비 맵 복귀
 	void TravelToLobby();
 
+	// 게임 맵 이동
+	void TravelToGame(EGameMapType GameMapType);
+
+private:
+	// 서버 맵 전환
+	void ServerTravelToMap(const TSoftObjectPtr<UWorld>& Map);
+
 	// 클라이언트 맵 이동
-	void TravelToSession(FName SessionName);
+	void TravelToSession(const FName& SessionName);
 
 private:
 	// 세션 관리 서브시스템
@@ -106,14 +122,6 @@ private:
 
 	// 세션 나가기 진행 여부
 	bool bIsLeavingSession = false;
-
-	// 메인 메뉴 맵
-	UPROPERTY(EditDefaultsOnly, Category = "Session")
-	TSoftObjectPtr<UWorld> MainMenuMap;
-
-	// 로비 맵
-	UPROPERTY(EditDefaultsOnly, Category = "Session")
-	TSoftObjectPtr<UWorld> LobbyMap;
 
 	// 초대받은 세션 정보
 	FOnlineSessionSearchResult PendingInviteResult;
