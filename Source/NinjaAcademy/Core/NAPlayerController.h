@@ -29,6 +29,8 @@ protected:
 
 public:
 	void SetInputMappingContext();
+	void AddAnimalMappingContext();
+	void RemoveAnimalMappingContext();
 
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 
@@ -47,6 +49,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Professor")
 	TObjectPtr<UInputMappingContext> ProfessorMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Animal")
+	TObjectPtr<UInputMappingContext> AnimalMappingContext;
 
 private:
 	UPROPERTY()

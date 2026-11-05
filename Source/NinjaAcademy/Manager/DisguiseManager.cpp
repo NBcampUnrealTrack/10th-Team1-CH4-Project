@@ -40,6 +40,8 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
+		NAPlayerController->AddAnimalMappingContext();
+
 		ToAnimal(
 			Student,
 			AnimalDataAsset->Mesh,
@@ -92,6 +94,8 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisgui
 	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
 	if (IsValid(AnimalDataAsset))
 	{
+		NAPlayerController->AddAnimalMappingContext();
+
 		ToAnimal(
 			Student,
 			AnimalDataAsset->Mesh,
@@ -135,6 +139,8 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 	{
 		return;
 	}
+
+	NAPlayerController->RemoveAnimalMappingContext();
 
 	ToAnimal(
 		Student,

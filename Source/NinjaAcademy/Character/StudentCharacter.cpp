@@ -10,6 +10,7 @@
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/Enum/PlayerFormType.h"
 #include "Net/UnrealNetwork.h"
 
 AStudentCharacter::AStudentCharacter()
@@ -39,6 +40,10 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	if (IsValid(EnhancedInput))
 	{
 		EnhancedInput->BindAction(DisguiseAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleDisguiseInput);
+
+		EnhancedInput->BindAction(CryAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleCryInput);
+		EnhancedInput->BindAction(EatAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleEatInput);
+
 		EnhancedInput->BindAction(MiniGameUpAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameUpInput);
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
 		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
@@ -119,6 +124,18 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	}
 
 	DisguiseComponent->HandleDisguiseInput();
+}
+
+void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
+	// crying action
+}
+
+void AStudentCharacter::HandleEatInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
+	// eating action
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)
