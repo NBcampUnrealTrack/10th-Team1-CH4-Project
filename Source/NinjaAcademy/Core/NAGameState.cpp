@@ -205,6 +205,12 @@ void ANAGameState::SetReadyPlayerCount(int32 NewReadyPlayerCount)
 
 void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewReadyState)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	// NAPlayerState 유효성 검증
 	if (IsValid(NAPlayerState) == false)
 	{
