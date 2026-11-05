@@ -10,6 +10,7 @@
 
 enum class EGamePhase : uint8;
 class ANAPlayerState;
+enum class EPlayerRole : uint8;
 
 /* NALobbyGameMode */
 
@@ -83,6 +84,13 @@ DECLARE_MULTICAST_DELEGATE(
 
 /* NAPlayerState */
 
+/* 플레이어 Player Role 변경 이벤트 */
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	EPlayerRole            // NewPlayerRole
+);
+
 /* 플레이어 Ready 상태 변경 이벤트 */
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
@@ -127,6 +135,7 @@ public:
 	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
+	FOnPlayerRoleUpdated OnPlayerRoleUpdated;
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
 	FOnPlayerDeadStateUpdated OnPlayerDeadStateUpdated;
 	FOnPlayerTotalScoreUpdated OnPlayerTotalScoreUpdated;
