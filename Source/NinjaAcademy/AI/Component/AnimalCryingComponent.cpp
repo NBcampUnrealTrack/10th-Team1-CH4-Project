@@ -4,6 +4,7 @@
 #include "AI/Component/AnimalCryingComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
 
 UAnimalCryingComponent::UAnimalCryingComponent()
 {
@@ -16,7 +17,7 @@ void UAnimalCryingComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	
+	CachedOwner = GetOwner<ACharacter>();
 }
 
 void UAnimalCryingComponent::ServerRPCStartCrying_Implementation()
@@ -31,23 +32,39 @@ void UAnimalCryingComponent::ServerRPCStartCrying_Implementation()
 
 void UAnimalCryingComponent::MulticastRPCPlayEffect_Implementation()
 {
+	if (CachedOwner.IsValid() == false)
+	{
+		return;
+	}
+
 	bIsCrying = true;
+	bIsPlayingMontage = false;
+	bIsPlayingSound = false;
 
-	if (IsValid(CryMontage) == false)
+	if (IsValid(CryMontage) == true)
 	{
-		return;
+		if (UAnimInstance* AnimInstance = CachedOwner->GetMesh()->GetAnimInstance())
+		{
+			AnimInstance->Montage_Play(CryMontage);
+			bIsPlayingMontage = true;
+			FOnMontageEnded EndDelegate;
+			EndDelegate.BindUObject(this, &UAnimalCryingComponent::OnMontageFinished);
+			AnimInstance->Montage_SetEndDelegate(EndDelegate, CryMontage);
+		}
 	}
 
-	ACharacter* Owner = GetOwner<ACharacter>();
-	float MontageDuration = Owner->PlayAnimMontage(CryMontage);
-
-	GetWorld()->GetTimerManager().SetTimer(CryingTimerHandle, this, &UAnimalCryingComponent::FinishCrying, MontageDuration, false);
-
-	if (IsValid(CrySound) == false)
+	CryAudioComponent = nullptr;
+	if (IsValid(CrySound) == true)
 	{
-		return;
+		CryAudioComponent = UGameplayStatics::SpawnSoundAtLocation(this, CrySound, CachedOwner->GetActorLocation());
+		if (IsValid(CryAudioComponent) == true)
+		{
+			bIsPlayingSound = true;
+			CryAudioComponent->OnAudioFinishedNative.AddUObject(this, &UAnimalCryingComponent::OnAudioFinished);
+		}
 	}
-	UGameplayStatics::SpawnSoundAtLocation(this, CrySound, Owner->GetActorLocation());
+
+	FinishCrying();
 }
 
 void UAnimalCryingComponent::StartCrying()
@@ -57,13 +74,12 @@ void UAnimalCryingComponent::StartCrying()
 		return;
 	}
 
-	AActor* Owner = GetOwner();
-	if (Owner == nullptr)
+	if (CachedOwner.IsValid() == false)
 	{
 		return;
 	}
 
-	if (Owner->HasAuthority() == true)
+	if (CachedOwner->HasAuthority() == true)
 	{
 		MulticastRPCPlayEffect();
 	}
@@ -75,8 +91,31 @@ void UAnimalCryingComponent::StartCrying()
 
 void UAnimalCryingComponent::FinishCrying()
 {
-	bIsCrying = false;
+	if (bIsPlayingMontage == false && bIsPlayingSound == false)
+	{
+		bIsCrying = false;
+	}
 }
+
+void UAnimalCryingComponent::OnMontageFinished(UAnimMontage* Montage, bool bInterrupted)
+{
+	bIsPlayingMontage = false;
+	FinishCrying();
+}
+
+void UAnimalCryingComponent::OnAudioFinished(UAudioComponent* AudioComponent)
+{
+	if (CryAudioComponent != AudioComponent)
+	{
+		return;
+	}
+
+	bIsPlayingSound = false;
+	CryAudioComponent = nullptr;
+	FinishCrying();
+}
+
+
 
 
 

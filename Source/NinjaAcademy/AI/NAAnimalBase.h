@@ -6,7 +6,7 @@
 
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "GameFramework/Character.h"
-
+#include "Character/Highlightable.h"
 #include "NAAnimalBase.generated.h"
 
 class UAnimalCryingComponent;
@@ -14,7 +14,9 @@ class UAnimalEatingComponent;
 class UDisguiseDataAsset;
 
 UCLASS()
-class NINJAACADEMY_API ANAAnimalBase : public ACharacter, public IDisguisableInterface
+class NINJAACADEMY_API ANAAnimalBase : public ACharacter
+									 , public IDisguisableInterface
+									 , public IHighlightable
 {
 	GENERATED_BODY()
 
@@ -24,8 +26,11 @@ public:
 public:
 	virtual bool CanDisguise_Implementation() const override;
 	virtual UDisguiseDataAsset* GetDisguiseDataAsset_Implementation() const override;
+	virtual void HighlightActor() override;
+	virtual void UnHighlightActor() override;
 
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 
 public:
@@ -47,7 +52,4 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "DataAsset")
 	TObjectPtr<UDisguiseDataAsset> DisguiseDataAsset;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
-	float DefaultSpeed = 300.f;
 };

@@ -11,7 +11,8 @@
 UBTTaskCry::UBTTaskCry()
 {
 	NodeName = TEXT("Cry");
-	bNotifyTick = true;
+	INIT_TASK_NODE_NOTIFY_FLAGS();
+	StateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBTTaskCry, StateKey), StaticEnum<EAIAnimalState>());
 }
 
 EBTNodeResult::Type UBTTaskCry::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -54,26 +55,22 @@ void UBTTaskCry::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, 
 		return;
 	}
 
-	UAnimMontage* CryMontage = CryingComponent->GetMontage();
-
-	if (CryMontage == nullptr)
+	if (CryingComponent->IsCrying() == false)
 	{
-		FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
-		return;
-	}
-
-		UBlackboardComponent* BBComponent = OwnerComp.GetBlackboardComponent();
-	if (BBComponent == nullptr)
-	{
-		FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
-		return;
-	}
-
-	bool bStopped = AnimInstance->Montage_GetIsStopped(CryMontage);
-	if (bStopped)
-	{
-		BBComponent->SetValueAsEnum(TEXT("AIAnimalState"), (uint8)EAIAnimalState::Idle);
 		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
 		return;
 	}
+}
+
+void UBTTaskCry::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
+{
+	Super::OnTaskFinished(OwnerComp, NodeMemory, TaskResult);
+
+	UBlackboardComponent* BBComponent = OwnerComp.GetBlackboardComponent();
+	if (BBComponent == nullptr)
+	{
+		return;
+	}
+
+	BBComponent->SetValueAsEnum(StateKey.SelectedKeyName, static_cast<uint8>(EAIAnimalState::Choose));
 }
