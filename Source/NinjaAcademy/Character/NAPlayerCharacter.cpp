@@ -6,8 +6,10 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Net/UnrealNetwork.h"
 
 ANAPlayerCharacter::ANAPlayerCharacter()
 	: WalkSpeed(300.f)
@@ -15,8 +17,11 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	SetNetUpdateFrequency(300.f);
-	SetMinNetUpdateFrequency(60.f);
+	bReplicates = true;
+	// GetMesh()->SetIsReplicated(true);
+
+	/*SetNetUpdateFrequency(300.f);
+	SetMinNetUpdateFrequency(100.f);*/
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -49,8 +54,9 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	{
 		EnhancedInput->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleMoveInput);
 
-		EnhancedInput->BindAction(RunAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleRunInput);
+		EnhancedInput->BindAction(RunAction, ETriggerEvent::Started, this, &ANAPlayerCharacter::HandleRunInput);
 		EnhancedInput->BindAction(RunAction, ETriggerEvent::Completed, this, &ANAPlayerCharacter::HandleStopRunningInput);
+		EnhancedInput->BindAction(RunAction, ETriggerEvent::Canceled, this, &ANAPlayerCharacter::HandleStopRunningInput);
 
 		EnhancedInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleLookInput);
 
@@ -59,12 +65,81 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	}
 }
 
-void ANAPlayerCharacter::ForceStopRunning()
+void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	SetMaxWalkSpeed(WalkSpeed);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
+	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
+	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
+	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
+	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 }
 
-void ANAPlayerCharacter::SetMaxWalkSpeed(float InMaxWalkSpeed)
+void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+{
+	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+}
+
+void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
+{
+	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
+}
+
+void ANAPlayerCharacter::SetPlayerAnimInstance(UClass* AnimInstance)
+{
+	ServerSetPlayerAnimInstance(AnimInstance);
+}
+
+void ANAPlayerCharacter::ForceStopRunning()
+{
+	if (!HasAuthority())
+	{
+		SetMaxWalkSpeed(WalkSpeed);
+	}
+
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
+{
+	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
+	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
+	// GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
+}
+
+void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
+{
+	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
+{
+	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
+{
+	bIsSkeletalMeshVisible = bIsVisible;
+	OnRep_SetSkeletalMeshVisibility();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+{
+	PlayerSkeletalMesh = SkeletalMesh;
+	PlayerCapsuleHeight = FMath::Max(0.f, CollisionHeight);
+	PlayerCapsuleRadius = FMath::Max(0.f, CollisionRadius);
+
+	OnRep_SetPlayerSkeletalMesh();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
+{
+	PlayerAnimInstance = AnimInstance;
+	OnRep_SetPlayerAnimInstance();
+}
+
+void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 {
 	if (!IsValid(GetCharacterMovement()))
 	{
@@ -95,22 +170,22 @@ void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 
 void ANAPlayerCharacter::HandleRunInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(Controller))
+	if (!HasAuthority()) // RPC call if client
 	{
-		return;
+		SetMaxWalkSpeed(RunSpeed);
 	}
 
-	SetMaxWalkSpeed(RunSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = RunSpeed; // apply to client
 }
 
 void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(Controller))
+	if (!HasAuthority())
 	{
-		return;
+		SetMaxWalkSpeed(WalkSpeed);
 	}
 
-	SetMaxWalkSpeed(WalkSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)

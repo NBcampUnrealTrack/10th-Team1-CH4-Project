@@ -23,9 +23,13 @@ public:
 	AStudentCharacter();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
+	void SetActorComponentSetting();
+
 	void EnablePawn();
 	void DisablePawn();
 	void Disguise();
@@ -37,6 +41,12 @@ public:
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
 
 private:
+	UFUNCTION()
+	void OnRep_SetDisguiseStaticMesh();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetDisguiseStaticMesh(UStaticMesh* StaticMesh);
+
 	void HandleDisguiseInput(const FInputActionValue& InValue);
 	void HandleMiniGameUpInput(const FInputActionValue& InValue);
 	void HandleMiniGameDownInput(const FInputActionValue& InValue);
@@ -44,7 +54,11 @@ private:
 	void HandleMiniGameRightInput(const FInputActionValue& InValue);
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Mesh")
+	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
+	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
+
+protected:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UStaticMeshComponent> DisguiseStaticMeshComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
