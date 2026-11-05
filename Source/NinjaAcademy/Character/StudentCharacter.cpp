@@ -10,6 +10,7 @@
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
 AStudentCharacter::AStudentCharacter()
@@ -93,6 +94,11 @@ void AStudentCharacter::Disguise()
 void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 {
 	ServerSetDisguiseStaticMesh(StaticMesh);
+}
+
+void AStudentCharacter::OnHitByShuriken()
+{
+	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
 }
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()

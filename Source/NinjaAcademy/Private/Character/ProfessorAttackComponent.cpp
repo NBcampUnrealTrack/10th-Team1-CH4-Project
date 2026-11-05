@@ -3,6 +3,8 @@
 
 #include "Character/ProfessorAttackComponent.h"
 
+#include "Character/StudentCharacter.h"
+
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -113,6 +115,11 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_Visibility, Params)) // TODO: trace channel을 공격 전용 채널로 변경
 	{
 		TargetPoint = ShotResult.ImpactPoint;
+
+		if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(ShotResult.GetActor()))
+		{
+			HitStudent->OnHitByShuriken();
+		}
 	}
 	MulticastDrawLine(ShurikenStart, TargetPoint);
 }

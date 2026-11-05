@@ -36,6 +36,8 @@ public:
 
 	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
 
+	void OnHitByShuriken();
+
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
