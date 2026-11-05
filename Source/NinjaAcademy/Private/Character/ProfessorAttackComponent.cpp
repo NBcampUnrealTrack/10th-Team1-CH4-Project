@@ -119,6 +119,7 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(ShotResult.GetActor()))
 		{
 			HitStudent->OnHitByShuriken();
+			HitStudent->MulticastPlayHitEffects(TargetPoint);
 		}
 	}
 	MulticastDrawLine(ShurikenStart, TargetPoint);

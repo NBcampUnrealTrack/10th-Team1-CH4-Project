@@ -113,4 +113,16 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
 	float RunSpeed;
+
+#pragma region Cosmetic
+
+public:
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPlayHitEffects(const FVector& HitImpactLocation) const;
+
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAPlayerCharacter|Cosmetic")
+	TObjectPtr<UParticleSystem> HitParticleSystem;
+
+#pragma endregion
 };
