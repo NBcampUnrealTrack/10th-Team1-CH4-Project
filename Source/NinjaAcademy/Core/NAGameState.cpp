@@ -180,6 +180,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, GameTimeRemaining);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
+	DOREPLIFETIME(ThisClass, RemainingStudentCount);
 }
 
 void ANAGameState::OnRep_GamePhase()
