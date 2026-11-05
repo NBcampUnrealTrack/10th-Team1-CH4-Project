@@ -16,7 +16,9 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	, RunSpeed(600.f)
 {
 	PrimaryActorTick.bCanEverTick = true;
+
 	bReplicates = true;
+	GetMesh()->SetIsReplicated(true);
 
 	SetNetUpdateFrequency(300.f);
 	SetMinNetUpdateFrequency(100.f);
