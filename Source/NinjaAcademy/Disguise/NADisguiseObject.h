@@ -5,12 +5,15 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interface/DisguisableInterface.h"
+#include "Character/Highlightable.h"
 #include "NADisguiseObject.generated.h"
 
 class UDisguiseDataAsset;
 
 UCLASS()
-class NINJAACADEMY_API ANADisguiseObject : public AActor, public IDisguisableInterface
+class NINJAACADEMY_API ANADisguiseObject : public AActor
+										 , public IDisguisableInterface
+										 , public IHighlightable
 {
 	GENERATED_BODY()
 	
@@ -20,6 +23,8 @@ public:
 public:
 	virtual bool CanDisguise_Implementation() const override;
 	virtual UDisguiseDataAsset* GetDisguiseDataAsset_Implementation() const override;
+	virtual void HighlightActor() override;
+	virtual void UnHighlightActor() override;
 
 protected:
 	virtual void BeginPlay() override;

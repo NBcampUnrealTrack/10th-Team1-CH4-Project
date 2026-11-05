@@ -31,13 +31,15 @@ public:
 
 	UAnimMontage* GetMontage() const { return EatMontage; }
 	void SetMontage(UAnimMontage* MontageData) { EatMontage = MontageData; }
+	void OnMontageFinished(UAnimMontage* Montage, bool bInterrupted);
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating")
 	TObjectPtr<UAnimMontage> EatMontage;
 
-	bool bIsEating = false;
-
 private:
+	TWeakObjectPtr<ACharacter> CachedOwner = nullptr;
 	FTimerHandle EatingTimerHandle;
+	bool bIsEating = false;
+	bool bIsPlayingMontage = false;
 };
