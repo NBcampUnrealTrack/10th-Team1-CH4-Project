@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameMapType.h"
+
 #include "GameMapData.generated.h"
 
 USTRUCT()
@@ -12,9 +14,9 @@ struct FGameMapData
 	GENERATED_BODY()
 
 public:
-	// 맵 고유 식별자
+	// 맵 종류
 	UPROPERTY(EditDefaultsOnly)
-	FName MapId;
+	EGameMapType GameMapType = EGameMapType::None;
 
 	// 맵 이름
 	UPROPERTY(EditDefaultsOnly)

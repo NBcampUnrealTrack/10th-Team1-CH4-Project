@@ -9,6 +9,8 @@
 
 #include "MapDataAsset.generated.h"
 
+enum class EGameMapType : uint8;
+
 UCLASS()
 class NINJAACADEMY_API UMapDataAsset : public UDataAsset
 {
@@ -21,7 +23,7 @@ public:
 	UPROPERTY(EditDefaultsOnly)
 	TSoftObjectPtr<UWorld> LobbyMap;
 
-	// 맵 Id를 통해 데이터 접근 가능한 Map
+	// EGameMapType을 key로 하여 맵의 데이터를 관리하는 Map
 	UPROPERTY(EditDefaultsOnly)
-	TMap<FName, FGameMapData> GameMaps;
+	TMap<EGameMapType, FGameMapData> GameMaps;
 };

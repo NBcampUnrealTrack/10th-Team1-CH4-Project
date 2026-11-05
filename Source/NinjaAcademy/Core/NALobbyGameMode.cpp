@@ -4,7 +4,9 @@
 
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
+#include "Data/Enum/GameMapType.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 
 ANALobbyGameMode::ANALobbyGameMode()
 {
@@ -57,6 +59,9 @@ void ANALobbyGameMode::InitGameState()
 			GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
 			GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
 		}
+
+		// GameSettingManager 초기화
+		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
 	}
 
 	// NAGameState 초기화
@@ -159,8 +164,11 @@ void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
 	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
-	// TODO
-	NAAdvancedFriendsGameInstance->TravelToGame(FName());
+	// 설정된 게임 맵의 MapId
+	EGameMapType GameMapType = GameSettingManager->GameMapType;
+
+	// 서버 맵 전환
+	NAAdvancedFriendsGameInstance->TravelToGame(GameMapType);
 }
 
 void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)

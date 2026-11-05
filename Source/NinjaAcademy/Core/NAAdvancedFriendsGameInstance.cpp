@@ -478,10 +478,10 @@ void UNAAdvancedFriendsGameInstance::TravelToLobby()
 	ServerTravelToMap(MapDataAsset->LobbyMap);
 }
 
-void UNAAdvancedFriendsGameInstance::TravelToGame(const FName& MapId)
+void UNAAdvancedFriendsGameInstance::TravelToGame(EGameMapType GameMapType)
 {
 	// 게임 맵
-	TSoftObjectPtr<UWorld> GameMap = MapDataAsset->GameMaps[MapId].Map;
+	TSoftObjectPtr<UWorld> GameMap = MapDataAsset->GameMaps[GameMapType].Map;
 
 	// 서버 맵 전환 - 게임
 	ServerTravelToMap(GameMap);

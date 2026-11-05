@@ -13,6 +13,7 @@
 class UMapDataAsset;
 class USessionManager;
 class UWorld;
+enum class EGameMapType : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsGameInstance
@@ -102,7 +103,7 @@ public:
 	void TravelToLobby();
 
 	// 게임 맵 이동
-	void TravelToGame(const FName& MapId);
+	void TravelToGame(EGameMapType GameMapType);
 
 private:
 	// 서버 맵 전환

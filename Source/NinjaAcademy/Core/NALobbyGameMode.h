@@ -9,6 +9,7 @@
 #include "NALobbyGameMode.generated.h"
 
 class UGameEventManager;
+class UGameSettingManager;
 class ANAGameState;
 enum class EGamePhase : uint8;
 
@@ -21,6 +22,10 @@ protected:
 	// GameEventManager
 	UPROPERTY()
 	TObjectPtr<UGameEventManager> GameEventManager;
+
+	// GameSettingManager
+	UPROPERTY()
+	TObjectPtr<UGameSettingManager> GameSettingManager;
 
 	// NAGameState
 	UPROPERTY()
