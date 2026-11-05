@@ -198,11 +198,6 @@ void ANALobbyGameMode::HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount)
 
 void ANALobbyGameMode::AssignRole()
 {
-	if (!HasAuthority())
-	{
-		return;
-	}
-
 	TArray<ANAPlayerState*> Players;
 	for (APlayerState* PS : GameState->PlayerArray)
 	{
