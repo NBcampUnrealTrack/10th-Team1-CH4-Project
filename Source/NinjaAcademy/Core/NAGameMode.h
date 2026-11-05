@@ -87,8 +87,9 @@ protected:
 	// 게임 단계 종료 이벤트 핸들러
 	void OnGameFinished();
 
-	//	/* Event Handlers */
-	// protected:
-	//	UFUNCTION()
-	//	void HandleStudentCountUpdated(int32 NewStudentCount);
+	/* Event Handlers */
+protected:
+	// 모든 학생 제압 완료 이벤트 핸들러
+	UFUNCTION()
+	void HandleAllStudentsEliminated();
 };

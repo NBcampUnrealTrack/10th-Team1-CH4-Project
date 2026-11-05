@@ -28,6 +28,7 @@ void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (IsValid(GameEventManager) == true)
 	{
 		// GameEventManager 이벤트 바인딩 해제
+		GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -50,6 +51,7 @@ void ANAGameMode::InitGameState()
 		if (IsValid(GameEventManager) == true)
 		{
 			// GameEventManager 이벤트 바인딩
+			GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
 		}
 
 		// GameSettingManager 초기화
@@ -185,4 +187,9 @@ void ANAGameMode::OnGameFinished()
 	GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
 
 	// TODO
+}
+
+void ANAGameMode::HandleAllStudentsEliminated()
+{
+	OnGameFinished();
 }
