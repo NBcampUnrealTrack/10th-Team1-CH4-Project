@@ -11,6 +11,7 @@
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/NAPlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
@@ -101,11 +102,34 @@ void AStudentCharacter::OnHitByShuriken()
 {
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
 
-	if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	//if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	//{
+	//	NAPS->SetAlive(false);
+	//}
+	//Destroy();
+
+	ClientGetFaint();
+}
+
+void AStudentCharacter::ClientGetFaint_Implementation()
+{
+	ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController());
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(NAPC->GetLocalPlayer()))
 	{
-		NAPS->SetAlive(false);
+		Sub->RemoveMappingContext(NAPC->MoveMappingContext);
+		UKismetSystemLibrary::PrintString(this, FString(TEXT("Removed MoveInput")));
 	}
-	Destroy();
+	FTimerHandle FaintTimer;
+	GetWorldTimerManager().SetTimer(FaintTimer, this, &AStudentCharacter::RecoverFromFaint, 5.f, false);
+}
+
+void AStudentCharacter::RecoverFromFaint()
+{
+	ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController());
+	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(NAPC->GetLocalPlayer()))
+	{
+		Sub->AddMappingContext(NAPC->MoveMappingContext, 0);
+	}
 }
 
 void AStudentCharacter::ActivateXRay()
