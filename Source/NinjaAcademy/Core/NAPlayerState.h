@@ -51,7 +51,7 @@ protected:
 	void OnRep_SetRoleType();
 
 	UFUNCTION()
-	void OnRep_IsReady();
+	void OnRep_SetReady();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerNickname(const FString& NewNickname);
@@ -61,26 +61,26 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 
-	void ServerIsReady(bool bNewReadyState);
+	void ServerSetReady(bool bNewReadyState);
 
 	/* Student */
 	UFUNCTION()
 	void OnRep_SetStudentScore();
 
 	UFUNCTION()
-	void OnRep_IsDisguising();
+	void OnRep_SetDisguising();
 
 	UFUNCTION()
-	void OnRep_IsAlive();
+	void OnRep_SetAlive();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetStudentScore(int32 NewStudentScore);
 
 	UFUNCTION(Server, Reliable)
-	void ServerIsDisguising(bool bNewDisguisingState);
+	void ServerSetDisguising(bool bNewDisguisingState);
 
 	UFUNCTION(Server, Reliable)
-	void ServerIsAlive(bool bNewAliveState);
+	void ServerSetAlive(bool bNewAliveState);
 
 protected:
 	/* Common Data */
@@ -90,17 +90,17 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetRoleType)
 	ERoleType RoleType = ERoleType::None;
 
-	UPROPERTY(ReplicatedUsing = OnRep_IsReady)
+	UPROPERTY(ReplicatedUsing = OnRep_SetReady)
 	bool bIsReady = false;
 
 	/* Student Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetStudentScore)
 	int32 StudentScore = 0;
 
-	UPROPERTY(ReplicatedUsing = OnRep_IsDisguising)
+	UPROPERTY(ReplicatedUsing = OnRep_SetDisguising)
 	bool bIsDisguising = false;
 
-	UPROPERTY(ReplicatedUsing = OnRep_IsAlive)
+	UPROPERTY(ReplicatedUsing = OnRep_SetAlive)
 	bool bIsAlive = true;
 
 protected:
