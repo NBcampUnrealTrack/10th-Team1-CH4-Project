@@ -165,5 +165,5 @@ public:
 	// Event Handler
 protected:
 	UFUNCTION()
-	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole)
+	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole);
 };
