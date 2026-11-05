@@ -2,8 +2,12 @@
 
 #include "Core/NAGameMode.h"
 
+#include "Algo/RandomShuffle.h"
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerController.h"
+#include "Data/Enum/PlayerRole.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 
 ANAGameMode::ANAGameMode()
 {
@@ -47,6 +51,9 @@ void ANAGameMode::InitGameState()
 		{
 			// GameEventManager 이벤트 바인딩
 		}
+
+		// GameSettingManager 초기화
+		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
 	}
 
 	// NAGameState 초기화
@@ -59,6 +66,9 @@ void ANAGameMode::StartPreparation()
 
 	// Preparation 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Preparation);
+
+	// 역할 할당
+	AssignPlayerRoles();
 
 	// 준비 시간 설정
 	NAGameState->SetPreparationTimeRemaining(PreparationTime);
@@ -92,6 +102,48 @@ void ANAGameMode::OnPreparationFinished()
 	GetWorldTimerManager().ClearTimer(PreparationTimeTimerHandle);
 
 	StartGame();
+}
+
+void ANAGameMode::AssignPlayerRoles()
+{
+	// 월드의 PlayerController 배열
+	TArray<ANAPlayerController*> PlayerControllers;
+
+	// PlayerControllers 초기화
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
+	{
+		ANAPlayerController* PlayerController = Cast<ANAPlayerController>(Iterator->Get());
+
+		if (IsValid(PlayerController) == true)
+		{
+			PlayerControllers.Add(PlayerController);
+		}
+	}
+
+	// 랜덤 셔플
+	Algo::RandomShuffle(PlayerControllers);
+
+	// 목표 교수 수
+	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+
+	// 역할 할당
+	for (int32 Index = 0; Index < PlayerControllers.Num(); ++Index)
+	{
+		ANAPlayerController* PlayerController = PlayerControllers[Index];
+
+		// 교수 역할
+		if (Index < TargetProfessorCount)
+		{
+			// TODO: 플레이어에 교수 역할 할당
+			// ex) PlayerController->AssignPlayerRole(EPlayerRole::Professor)
+		}
+		// 학생 역할
+		else
+		{
+			// TODO: 플레이어에 학생 역할 할당
+			// ex) PlayerController->AssignPlayerRole(EPlayerRole::Student)
+		}
+	}
 }
 
 void ANAGameMode::StartGame()

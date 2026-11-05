@@ -9,7 +9,7 @@
 #include "NAGameMode.generated.h"
 
 class UGameEventManager;
-class UGameEventManager;
+class UGameSettingManager;
 class ANAGameState;
 
 UCLASS()
@@ -21,6 +21,10 @@ protected:
 	// GameEventManager
 	UPROPERTY()
 	TObjectPtr<UGameEventManager> GameEventManager;
+
+	// GameSettingManager
+	UPROPERTY()
+	TObjectPtr<UGameSettingManager> GameSettingManager;
 
 	// NAGameState
 	UPROPERTY()
@@ -57,6 +61,10 @@ protected:
 	// 준비 단계 종료 이벤트 핸들러
 	void OnPreparationFinished();
 
+protected:
+	// 플레이어 역할 할당
+	void AssignPlayerRoles();
+
 	/* InProgress 단계 */
 protected:
 	// 게임 시간
@@ -78,4 +86,9 @@ protected:
 
 	// 게임 단계 종료 이벤트 핸들러
 	void OnGameFinished();
+
+	//	/* Event Handlers */
+	// protected:
+	//	UFUNCTION()
+	//	void HandleStudentCountUpdated(int32 NewStudentCount);
 };
