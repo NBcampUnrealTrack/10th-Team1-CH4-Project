@@ -2,6 +2,7 @@
 
 #include "Core/NALobbyGameMode.h"
 
+#include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Manager/GameEventManager.h"
 
@@ -127,7 +128,7 @@ void ANALobbyGameMode::UpdateLobbyCountdown()
 	{
 		GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
 
-		TravelToGame();
+		OnLobbyCountdownCompleted();
 	}
 
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
@@ -154,11 +155,12 @@ void ANALobbyGameMode::StopLobbyCountdown()
 	GameEventManager->OnLobbyCountdownStopped.Broadcast();
 }
 
-void ANALobbyGameMode::TravelToGame()
+void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
-	const FSoftObjectPath MapPath = GameMap.ToSoftObjectPath().GetLongPackageName();
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 
-	GetWorld()->ServerTravel(MapPath.ToString());
+	// TODO
+	NAAdvancedFriendsGameInstance->TravelToGame(FName());
 }
 
 void ANALobbyGameMode::HandleCurrentPlayerCountUpdated(int32 NewCurrentPlayerCount)

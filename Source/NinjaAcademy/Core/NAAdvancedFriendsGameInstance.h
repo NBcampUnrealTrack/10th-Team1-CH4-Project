@@ -91,12 +91,22 @@ private:
 	// 대기 중인 초대 정보 초기화
 	void ClearPendingInvite();
 
-private:
-	// 메인 메뉴 맵 이동
-	void TravelToMainMenu();
+public:
+	// 메인 메뉴 맵 복귀
+	void ReturnToMainMenu();
 
-	// 로비 맵 이동
+	// 로비 맵 호스트
+	void HostLobby();
+
+	// 로비 맵 복귀
 	void TravelToLobby();
+
+	// 게임 맵 이동
+	void TravelToGame(const FName& MapId);
+
+private:
+	// 서버 맵 전환
+	void ServerTravelToMap(const TSoftObjectPtr<UWorld>& Map);
 
 	// 클라이언트 맵 이동
 	void TravelToSession(FName SessionName);

@@ -30,10 +30,6 @@ protected:
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
-protected:
-	UPROPERTY(EditDefaultsOnly, Category = "Maps")
-	TSoftObjectPtr<UWorld> LobbyMap;
-
 public:
 	ANAGameMode();
 

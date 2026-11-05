@@ -159,7 +159,7 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 	// 기존 세션이 없다면 바로 메인 메뉴로 이동
 	if (SessionManager->HasNamedSession() == false)
 	{
-		TravelToMainMenu();
+		ReturnToMainMenu();
 		return;
 	}
 
@@ -196,7 +196,7 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 		return;
 	}
 
-	TravelToLobby();
+	HostLobby();
 }
 
 void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
@@ -306,7 +306,7 @@ void UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete(
 
 		if (bWasSuccessful == true)
 		{
-			TravelToMainMenu();
+			ReturnToMainMenu();
 		}
 		else
 		{
@@ -403,7 +403,7 @@ void UNAAdvancedFriendsGameInstance::HandleNetworkFailure(
 		bIsLeavingSession = false;
 		bShouldTravelToMainMenu = false;
 
-		TravelToMainMenu();
+		ReturnToMainMenu();
 		return;
 	}
 
@@ -420,7 +420,7 @@ void UNAAdvancedFriendsGameInstance::HandleNetworkFailure(
 
 		// 세션 제거 요청 자체가 시작되지 못했으므로
 		// 우선 메인 메뉴로 이동하되, 로컬 세션이 남을 수 있음
-		TravelToMainMenu();
+		ReturnToMainMenu();
 	}
 }
 
@@ -443,7 +443,7 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 	bPendingInviteJoin = false;
 }
 
-void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
+void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()
 {
 	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's MainMenuMap is null"));
 
@@ -459,16 +459,11 @@ void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 		FName(*MapPath));
 }
 
-void UNAAdvancedFriendsGameInstance::TravelToLobby()
+void UNAAdvancedFriendsGameInstance::HostLobby()
 {
 	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's LobbyMap is null"));
 
-	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
-
-	if (MapPath.IsEmpty() == true)
-	{
-		return;
-	}
+	const FString& MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
 	UGameplayStatics::OpenLevel(
 		this,
@@ -477,8 +472,31 @@ void UNAAdvancedFriendsGameInstance::TravelToLobby()
 		TEXT("listen"));
 }
 
-void UNAAdvancedFriendsGameInstance::TravelToSession(
-	FName SessionName)
+void UNAAdvancedFriendsGameInstance::TravelToLobby()
+{
+	// 서버 맵 전환 - 로비
+	ServerTravelToMap(MapDataAsset->LobbyMap);
+}
+
+void UNAAdvancedFriendsGameInstance::TravelToGame(const FName& MapId)
+{
+	// 게임 맵
+	TSoftObjectPtr<UWorld> GameMap = MapDataAsset->GameMaps[MapId].Map;
+
+	// 서버 맵 전환 - 게임
+	ServerTravelToMap(GameMap);
+}
+
+void UNAAdvancedFriendsGameInstance::ServerTravelToMap(const TSoftObjectPtr<UWorld>& Map)
+{
+	// 맵 에셋 경로
+	const FSoftObjectPath MapPath = Map.ToSoftObjectPath().GetLongPackageName();
+
+	// 맵 이동
+	GetWorld()->ServerTravel(MapPath.ToString());
+}
+
+void UNAAdvancedFriendsGameInstance::TravelToSession(FName SessionName)
 {
 	if (IsValid(SessionManager) == false)
 	{

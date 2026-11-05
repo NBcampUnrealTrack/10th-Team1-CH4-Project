@@ -26,13 +26,6 @@ protected:
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
-protected:
-	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float LobbyCoundownTime = 5.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Maps")
-	TSoftObjectPtr<UWorld> GameMap;
-
 public:
 	ANALobbyGameMode();
 
@@ -43,6 +36,9 @@ protected:
 	virtual void InitGameState() override;
 
 protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCoundownTime = 5.f;
+
 	// 로비 카운트다운 업데이트 간격
 	float LobbyCountdownUpdateInterval = 0.1f;
 
@@ -65,8 +61,8 @@ protected:
 	// 로비 카운트다운 중단
 	void StopLobbyCountdown();
 
-	// 게임 맵 이동
-	void TravelToGame();
+	// 로비 카운트 다운 완료 이벤트 핸들러
+	void OnLobbyCountdownCompleted();
 
 	/* Event Handlers */
 protected:
