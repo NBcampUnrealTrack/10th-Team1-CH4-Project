@@ -47,6 +47,12 @@ public:
 
 	void SetGamePhase(EGamePhase NewGamePhase);
 
+	/* Players */
+protected:
+	// Player State 관리 Set
+	UPROPERTY()
+	TSet<const ANAPlayerState*> PlayerStateSet;
+
 	/* Lobby - Max Player Count */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_MaxPlayerCount)
@@ -115,7 +121,7 @@ protected:
 public:
 	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
 
-	void SetPreparationTimeRemaining(int32 NewPreparationTimeRemaining);
+	void SetPreparationTimeRemaining(float NewPreparationTimeRemaining);
 
 	/* InProgress - Timer */
 protected:
@@ -128,5 +134,60 @@ protected:
 public:
 	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
 
-	void SetGameTimeRemaining(int32 NewGameTimeRemaining);
+	void SetGameTimeRemaining(float NewGameTimeRemaining);
+
+	/* Preparation & InProgress - Player Role */
+
+	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
+	UPROPERTY()
+	TMap<ANAPlayerState*, ERoleType> PlayerRoleMap;
+
+	// Professor Count
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ProfessorCount)
+	int32 ProfessorCount = 0;
+
+	UFUNCTION()
+	void OnRep_ProfessorCount();
+
+public:
+	FORCEINLINE int32 GetProfessorCount() const { return ProfessorCount; }
+
+	void SetProfessorCount(int32 NewProfessorCount);
+
+	// Student Count
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_StudentCount)
+	int32 StudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_StudentCount();
+
+public:
+	FORCEINLINE int32 GetStudentCount() const { return StudentCount; }
+
+	void SetStudentCount(int32 NewStudentCount);
+
+	// Event Handler
+protected:
+	UFUNCTION()
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
+
+	/* InProgress - Remaining Student Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_RemainingStudentCount)
+	int32 RemainingStudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_RemainingStudentCount();
+
+public:
+	FORCEINLINE int32 GetRemainingStudentCount() const { return RemainingStudentCount; }
+
+	void SetRemainingStudentCount(int32 NewRemainingStudentCount);
+
+	// Event Handlers
+protected:
+	UFUNCTION()
+	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
 };
