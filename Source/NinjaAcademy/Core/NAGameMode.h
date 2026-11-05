@@ -41,10 +41,6 @@ protected:
 
 	/* Preparation 단계 */
 protected:
-	// 준비 시간
-	UPROPERTY(EditDefaultsOnly, Category = "Game", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float PreparationTime = 30.f;
-
 	// 준비 시간 업데이트 간격
 	float PreparationTimeUpdateInterval = 1.f;
 
@@ -67,10 +63,6 @@ protected:
 
 	/* InProgress 단계 */
 protected:
-	// 게임 시간
-	UPROPERTY(EditDefaultsOnly, Category = "Game", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float GameTime = 200.f;
-
 	// 게임  시간 업데이트 간격
 	float GameTimeUpdateInterval = 1.f;
 
