@@ -13,6 +13,8 @@ class UStaticMeshComponent;
 class UInteractionComponent;
 class UDisguiseComponent;
 class UStudentMinigameComponent;
+class UAnimalCryingComponent;
+class UAnimalEatingComponent;
 
 UCLASS()
 class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter
@@ -39,6 +41,8 @@ public:
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
+	FORCEINLINE UAnimalCryingComponent* GetAnimalCryingComponent() const { return AnimalCryingComponent; };
+	FORCEINLINE UAnimalEatingComponent* GetAnimalEatingComponent() const { return AnimalEatingComponent; };
 
 private:
 	UFUNCTION()
@@ -73,6 +77,12 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UStudentMinigameComponent> StudentMinigameComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
+	TObjectPtr<UAnimalCryingComponent> AnimalCryingComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
+	TObjectPtr<UAnimalEatingComponent> AnimalEatingComponent;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")

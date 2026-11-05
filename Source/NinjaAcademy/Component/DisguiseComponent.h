@@ -43,6 +43,7 @@ public:
 	FORCEINLINE TSubclassOf<UAnimInstance> GetDefaultAnimClass() const { return DefaultAnimClass; };
 	FORCEINLINE float GetDefaultCapsuleHeight() const { return DefaultCapsuleHeight; };
 	FORCEINLINE float GetDefaultCapsuleRadius() const { return DefaultCapsuleRadius; };
+	FORCEINLINE AActor* GetTargetActor() const { return TargetActor; };
 
 private:
 	void ResetDisguiseCooldown();

@@ -2,6 +2,8 @@
 
 #include "Manager/DisguiseManager.h"
 
+#include "AI/Component/AnimalCryingComponent.h"
+#include "AI/Component/AnimalEatingComponent.h"
 #include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
@@ -42,12 +44,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 
 		NAPlayerController->AddAnimalMappingContext();
 
-		ToAnimal(
-			Student,
-			AnimalDataAsset->Mesh,
-			AnimalDataAsset->AnimClass,
-			AnimalDataAsset->CollisionHeight,
-			AnimalDataAsset->CollisionRadius);
+		ToAnimal(Student, AnimalDataAsset);
 
 		return;
 	}
@@ -61,7 +58,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		ToObject(Student, ObjectDataAsset->Mesh);
+		ToObject(Student, ObjectDataAsset);
 
 		return;
 	}
@@ -96,12 +93,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisgui
 	{
 		NAPlayerController->AddAnimalMappingContext();
 
-		ToAnimal(
-			Student,
-			AnimalDataAsset->Mesh,
-			AnimalDataAsset->AnimClass,
-			AnimalDataAsset->CollisionHeight,
-			AnimalDataAsset->CollisionRadius);
+		ToAnimal(Student, AnimalDataAsset);
 
 		return;
 	}
@@ -109,7 +101,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisgui
 	UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
 	if (IsValid(ObjectDataAsset))
 	{
-		ToObject(Student, ObjectDataAsset->Mesh);
+		ToObject(Student, ObjectDataAsset);
 
 		return;
 	}
@@ -158,8 +150,35 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 	Student->SetDisguiseStaticMesh(nullptr);
 }
 
+void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
+{
+	Student->SetPlayerSkeletalMeshVisibility(true);
+	Student->SetPlayerSkeletalMesh(AnimalDataAsset->Mesh, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
+	Student->SetPlayerAnimInstance(AnimalDataAsset->AnimClass);
+	Student->SetDisguiseStaticMesh(nullptr);
+
+	UAnimalCryingComponent* AnimalCryingComponent = Student->GetAnimalCryingComponent();
+	if (IsValid(AnimalCryingComponent))
+	{
+		AnimalCryingComponent->SetMontage(AnimalDataAsset->CryMontage);
+		AnimalCryingComponent->SetSound(AnimalDataAsset->CrySound);
+	}
+
+	UAnimalEatingComponent* AnimalEatingComponent = Student->GetAnimalEatingComponent();
+	if (IsValid(AnimalEatingComponent))
+	{
+		AnimalEatingComponent->SetMontage(AnimalDataAsset->EatMontage);
+	}
+}
+
 void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh)
 {
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(StaticMesh);
+}
+
+void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset)
+{
+	Student->SetPlayerSkeletalMeshVisibility(false);
+	Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
 }

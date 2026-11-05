@@ -13,6 +13,8 @@ class AStudentCharacter;
 class USkeletalMesh;
 class UAnimInstance;
 class UDisguiseDataAsset;
+class UDisguiseAnimalDataAsset;
+class UDisguiseObjectDataAsset;
 
 UCLASS()
 class NINJAACADEMY_API UDisguiseManager : public UGameInstanceSubsystem
@@ -25,5 +27,7 @@ public:
 	void Undisguise(ANAPlayerController* NAPlayerController);
 
 	void ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimClass, float CollisionHeight, float CollisionRadius);
+	void ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset);
 	void ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh);
+	void ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset);
 };

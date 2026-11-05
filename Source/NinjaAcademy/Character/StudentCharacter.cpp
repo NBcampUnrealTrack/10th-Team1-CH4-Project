@@ -6,6 +6,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
 
+#include "AI/Component/AnimalCryingComponent.h"
+#include "AI/Component/AnimalEatingComponent.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
@@ -21,6 +23,8 @@ AStudentCharacter::AStudentCharacter()
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
+	AnimalCryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("Animal Crying Component"));
+	AnimalEatingComponent = CreateDefaultSubobject<UAnimalEatingComponent>(TEXT("Animal Eating Component"));
 }
 
 void AStudentCharacter::BeginPlay()
@@ -130,12 +134,26 @@ void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
 	// crying action
+
+	if (!IsValid(AnimalCryingComponent))
+	{
+		return;
+	}
+
+	AnimalCryingComponent->StartCrying();
 }
 
 void AStudentCharacter::HandleEatInput(const FInputActionValue& InValue)
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
 	// eating action
+
+	if (!IsValid(AnimalEatingComponent))
+	{
+		return;
+	}
+
+	AnimalEatingComponent->StartEating();
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)
