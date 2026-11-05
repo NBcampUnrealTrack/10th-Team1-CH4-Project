@@ -3,8 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Character.h"
+
 #include "Disguise/Interface/DisguisableInterface.h"
+#include "GameFramework/Character.h"
+
 #include "NAAnimalBase.generated.h"
 
 class UAnimalCryingComponent;
@@ -25,7 +27,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	
+
 public:
 	UFUNCTION(BlueprintCallable)
 	void StartEating();
@@ -48,5 +50,4 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
 	float DefaultSpeed = 300.f;
-
 };

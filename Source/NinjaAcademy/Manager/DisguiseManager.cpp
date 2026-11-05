@@ -40,8 +40,12 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
-		Student->GetMesh()->SetAnimInstanceClass(AnimalDataAsset->AnimClass);
+		ToAnimal(
+			Student,
+			AnimalDataAsset->Mesh,
+			AnimalDataAsset->AnimClass,
+			AnimalDataAsset->CollisionHeight,
+			AnimalDataAsset->CollisionRadius);
 
 		return;
 	}
@@ -55,21 +59,20 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		Student->GetMesh()->SetSkeletalMesh(nullptr);
-		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
+		ToObject(Student, ObjectDataAsset->Mesh);
 
 		return;
 	}
 }
 
-void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass)
+void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisguiseDataAsset* DisguiseDataAsset)
 {
 	if (!IsValid(NAPlayerController))
 	{
 		return;
 	}
 
-	if (!IsValid(SkeletalMesh))
+	if (!IsValid(DisguiseDataAsset))
 	{
 		return;
 	}
@@ -86,8 +89,26 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkelet
 		return;
 	}
 
-	Student->GetMesh()->SetSkeletalMesh(SkeletalMesh);
-	Student->GetMesh()->SetAnimInstanceClass(AnimClass);
+	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
+	if (IsValid(AnimalDataAsset))
+	{
+		ToAnimal(
+			Student,
+			AnimalDataAsset->Mesh,
+			AnimalDataAsset->AnimClass,
+			AnimalDataAsset->CollisionHeight,
+			AnimalDataAsset->CollisionRadius);
+
+		return;
+	}
+
+	UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
+	if (IsValid(ObjectDataAsset))
+	{
+		ToObject(Student, ObjectDataAsset->Mesh);
+
+		return;
+	}
 }
 
 void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
@@ -115,6 +136,24 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 		return;
 	}
 
-	Student->GetMesh()->SetSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh());
-	Student->GetMesh()->SetAnimInstanceClass(DisguiseComponent->GetDefaultAnimClass());
+	ToAnimal(
+		Student,
+		DisguiseComponent->GetDefaultSkeletalMesh(),
+		DisguiseComponent->GetDefaultAnimClass(),
+		DisguiseComponent->GetDefaultCapsuleHeight(),
+		DisguiseComponent->GetDefaultCapsuleRadius());
+}
+
+void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius)
+{
+	Student->SetPlayerSkeletalMeshVisibility(true);
+	Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+	Student->SetPlayerAnimInstance(AnimInstance);
+	Student->SetDisguiseStaticMesh(nullptr);
+}
+
+void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh)
+{
+	Student->SetPlayerSkeletalMeshVisibility(false);
+	Student->SetDisguiseStaticMesh(StaticMesh);
 }

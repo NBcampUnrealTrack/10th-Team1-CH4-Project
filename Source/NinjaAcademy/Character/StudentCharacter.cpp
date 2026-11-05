@@ -10,6 +10,7 @@
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Net/UnrealNetwork.h"
 
 AStudentCharacter::AStudentCharacter()
 {
@@ -19,6 +20,15 @@ AStudentCharacter::AStudentCharacter()
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
+}
+
+void AStudentCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+
+	SetActorComponentSetting();
 }
 
 void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -33,6 +43,26 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
 		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
 		EnhancedInput->BindAction(MiniGameRightAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameRightInput);
+	}
+}
+
+void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
+}
+
+void AStudentCharacter::SetActorComponentSetting()
+{
+	if (IsValid(DisguiseComponent))
+	{
+		DisguiseComponent->SetOwner(this);
+	}
+
+	if (IsValid(StudentMinigameComponent))
+	{
+		StudentMinigameComponent->SetOwner(this);
 	}
 }
 
@@ -62,7 +92,23 @@ void AStudentCharacter::Disguise()
 
 void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 {
-	DisguiseStaticMeshComponent->SetStaticMesh(StaticMesh);
+	ServerSetDisguiseStaticMesh(StaticMesh);
+}
+
+void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
+{
+	if (!IsValid(DisguiseStaticMeshComponent))
+	{
+		return;
+	}
+
+	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
+}
+
+void AStudentCharacter::ServerSetDisguiseStaticMesh_Implementation(UStaticMesh* StaticMesh)
+{
+	DisguiseStaticMesh = StaticMesh;
+	OnRep_SetDisguiseStaticMesh();
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
