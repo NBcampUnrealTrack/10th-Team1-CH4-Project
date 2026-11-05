@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 UENUM()
-enum class EPlayerRole : uint8
+enum class ERoleType : uint8
 {
 	None,
 	Student,   // 학생

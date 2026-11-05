@@ -36,18 +36,18 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, PlayerRole);
+	DOREPLIFETIME(ThisClass, RoleType);
 	DOREPLIFETIME(ThisClass, bIsReady);
 	DOREPLIFETIME(ThisClass, bIsDead);
 	DOREPLIFETIME(ThisClass, TotalScore);
 }
 
-void ANAPlayerState::OnRep_PlayerRole()
+void ANAPlayerState::OnRep_RoleType()
 {
-	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, PlayerRole);
+	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, RoleType);
 }
 
-void ANAPlayerState::SetPlayerRole(EPlayerRole NewPlayerRole)
+void ANAPlayerState::SetPlayerRole(ERoleType NewRoleType)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -56,14 +56,14 @@ void ANAPlayerState::SetPlayerRole(EPlayerRole NewPlayerRole)
 	}
 
 	// 동일한 값 변경 방지
-	if (PlayerRole == NewPlayerRole)
+	if (RoleType == NewRoleType)
 	{
 		return;
 	}
 
-	PlayerRole = NewPlayerRole;
+	RoleType = NewRoleType;
 
-	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, PlayerRole);
+	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, RoleType);
 }
 
 void ANAPlayerState::OnRep_IsReady()

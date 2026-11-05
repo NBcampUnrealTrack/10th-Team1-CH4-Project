@@ -6,7 +6,7 @@
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
-#include "Data/Enum/PlayerRole.h"
+#include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 
@@ -138,13 +138,13 @@ void ANAGameMode::AssignPlayerRoles()
 		if (Index < TargetProfessorCount)
 		{
 			// TODO: 플레이어에 교수 역할 할당
-			// ex) PlayerController->AssignPlayerRole(EPlayerRole::Professor)
+			// ex) PlayerController->AssignPlayerRole(ERoleType::Professor)
 		}
 		// 학생 역할
 		else
 		{
 			// TODO: 플레이어에 학생 역할 할당
-			// ex) PlayerController->AssignPlayerRole(EPlayerRole::Student)
+			// ex) PlayerController->AssignPlayerRole(ERoleType::Student)
 		}
 	}
 }

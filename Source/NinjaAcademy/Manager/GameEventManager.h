@@ -10,7 +10,7 @@
 
 enum class EGamePhase : uint8;
 class ANAPlayerState;
-enum class EPlayerRole : uint8;
+enum class ERoleType : uint8;
 
 /* NALobbyGameMode */
 
@@ -69,8 +69,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 // 플레이어 역할 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleCountUpdated,
-	EPlayerRole, // PlayerRole
-	int32        // NewCount
+	ERoleType, // RoleType
+	int32      // NewCount
 );
 
 // 남은 학생 수 변경 이벤트
@@ -89,7 +89,7 @@ DECLARE_MULTICAST_DELEGATE(
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	EPlayerRole            // NewPlayerRole
+	ERoleType              // NewPlayerRole
 );
 
 /* 플레이어 Ready 상태 변경 이벤트 */

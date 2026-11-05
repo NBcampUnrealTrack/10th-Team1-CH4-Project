@@ -132,9 +132,9 @@ public:
 
 	/* Preparation & InProgress - Player Role */
 
-	// Player Role Map - PlayerId를 key로 가지는 플레이어 별 PlayerRole 관리 Map
+	// Player Role Map - PlayerId를 key로 가지는 플레이어 별 RoleType 관리 Map
 	UPROPERTY()
-	TMap<int32, EPlayerRole> PlayerRoleMap;
+	TMap<int32, ERoleType> PlayerRoleMap;
 
 	// Professor Count
 protected:
@@ -165,7 +165,7 @@ public:
 	// Event Handler
 protected:
 	UFUNCTION()
-	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole);
+	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
 
 	/* InProgress - Remaining Student Count */
 protected:

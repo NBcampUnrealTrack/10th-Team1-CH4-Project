@@ -78,33 +78,33 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 			SetReadyPlayerCount(ReadyPlayerCount + 1);
 		}
 
-		// 플레이어 ID & PlayerRole
+		// 플레이어 ID & RoleType
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+		const ERoleType RoleType = NAPlayerState->GetPlayerRole();
 
 		// PlayerRoleMap 업데이트
 		if (PlayerRoleMap.Contains(PlayerId) == true)
 		{
-			PlayerRoleMap[PlayerId] = PlayerRole;
+			PlayerRoleMap[PlayerId] = RoleType;
 		}
 		else
 		{
-			PlayerRoleMap.Add(PlayerId, PlayerRole);
+			PlayerRoleMap.Add(PlayerId, RoleType);
 		}
 
 		// 역할 수 업데이트
-		switch (PlayerRole)
+		switch (RoleType)
 		{
-		case EPlayerRole::Professor:
+		case ERoleType::Professor:
 			SetProfessorCount(ProfessorCount + 1);
 			break;
-		case EPlayerRole::Student:
+		case ERoleType::Student:
 			SetStudentCount(StudentCount + 1);
 			break;
 		}
 
 		// 남은 학생 수 업데이트
-		if (PlayerRole == EPlayerRole::Student &&
+		if (RoleType == ERoleType::Student &&
 			NAPlayerState->IsDead() == false)
 		{
 			SetRemainingStudentCount(RemainingStudentCount + 1);
@@ -135,9 +135,9 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 			SetReadyPlayerCount(ReadyPlayerCount - 1);
 		}
 
-		// 플레이어 ID & PlayerRole
+		// 플레이어 ID & RoleType
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+		const ERoleType RoleType = NAPlayerState->GetPlayerRole();
 
 		// PlayerRoleMap 업데이트
 		if (PlayerRoleMap.Contains(PlayerId) == true)
@@ -146,18 +146,18 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 		}
 
 		// 역할 수 업데이트
-		switch (PlayerRole)
+		switch (RoleType)
 		{
-		case EPlayerRole::Professor:
+		case ERoleType::Professor:
 			SetProfessorCount(ProfessorCount - 1);
 			break;
-		case EPlayerRole::Student:
+		case ERoleType::Student:
 			SetStudentCount(StudentCount - 1);
 			break;
 		}
 
 		// 남은 학생 수 업데이트
-		if (PlayerRole == EPlayerRole::Student &&
+		if (RoleType == ERoleType::Student &&
 			NAPlayerState->IsDead() == false)
 		{
 			SetRemainingStudentCount(RemainingStudentCount - 1);
@@ -378,7 +378,7 @@ void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 
 void ANAGameState::OnRep_ProfessorCount()
 {
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Professor, ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
 }
 
 void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
@@ -397,12 +397,12 @@ void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
 
 	ProfessorCount = NewProfessorCount;
 
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Professor, ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
 }
 
 void ANAGameState::OnRep_StudentCount()
 {
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, StudentCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
 }
 
 void ANAGameState::SetStudentCount(int32 NewStudentCount)
@@ -421,10 +421,10 @@ void ANAGameState::SetStudentCount(int32 NewStudentCount)
 
 	StudentCount = NewStudentCount;
 
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, StudentCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
 }
 
-void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole)
+void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -443,11 +443,11 @@ void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, 
 
 	if (PlayerRoleMap.Contains(PlayerId) == false)
 	{
-		PlayerRoleMap.Add(PlayerId, EPlayerRole::None);
+		PlayerRoleMap.Add(PlayerId, ERoleType::None);
 	}
 
-	// 이전 PlayerRole
-	const EPlayerRole OldPlayerRole = PlayerRoleMap[PlayerId];
+	// 이전 RoleType
+	const ERoleType OldPlayerRole = PlayerRoleMap[PlayerId];
 
 	// 동일한 값 변경 방지
 	if (OldPlayerRole == NewPlayerRole)
@@ -458,24 +458,24 @@ void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, 
 	// 역할 업데이트
 	PlayerRoleMap[PlayerId] = NewPlayerRole;
 
-	// 역할 수 업데이트 - 이전 PlayerRole 수 감소
+	// 역할 수 업데이트 - 이전 RoleType 수 감소
 	switch (OldPlayerRole)
 	{
-	case EPlayerRole::Professor:
+	case ERoleType::Professor:
 		SetProfessorCount(ProfessorCount - 1);
 		break;
-	case EPlayerRole::Student:
+	case ERoleType::Student:
 		SetStudentCount(StudentCount - 1);
 		break;
 	}
 
-	// 역할 수 업데이트 - 새 PlayerRole 수 증가
+	// 역할 수 업데이트 - 새 RoleType 수 증가
 	switch (NewPlayerRole)
 	{
-	case EPlayerRole::Professor:
+	case ERoleType::Professor:
 		SetProfessorCount(ProfessorCount + 1);
 		break;
-	case EPlayerRole::Student:
+	case ERoleType::Student:
 		SetStudentCount(StudentCount + 1);
 		break;
 	}
@@ -519,10 +519,10 @@ void ANAGameState::HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerSt
 		return;
 	}
 
-	// PlayerRole
-	const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+	// RoleType
+	const ERoleType RoleType = NAPlayerState->GetPlayerRole();
 
-	if (PlayerRole == EPlayerRole::Student)
+	if (RoleType == ERoleType::Student)
 	{
 		if (bNewDeadState == true)
 		{

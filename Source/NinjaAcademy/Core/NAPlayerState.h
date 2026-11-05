@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Data/Enum/PlayerRole.h"
+#include "Data/Enum/RoleType.h"
 #include "GameFramework/PlayerState.h"
 
 #include "NAPlayerState.generated.h"
@@ -29,16 +29,16 @@ protected:
 
 	/* Player Role */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_PlayerRole)
-	EPlayerRole PlayerRole = EPlayerRole::None;
+	UPROPERTY(ReplicatedUsing = OnRep_RoleType)
+	ERoleType RoleType = ERoleType::None;
 
 	UFUNCTION()
-	void OnRep_PlayerRole();
+	void OnRep_RoleType();
 
 public:
-	FORCEINLINE EPlayerRole GetPlayerRole() const { return PlayerRole; }
+	FORCEINLINE ERoleType GetPlayerRole() const { return RoleType; }
 
-	void SetPlayerRole(EPlayerRole NewPlayerRole);
+	void SetPlayerRole(ERoleType NewPlayerRole);
 
 	/* Lobby - Ready State */
 protected:
