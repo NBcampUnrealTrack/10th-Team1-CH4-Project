@@ -110,7 +110,7 @@ private:
 	void ServerTravelToMap(const TSoftObjectPtr<UWorld>& Map);
 
 	// 클라이언트 맵 이동
-	void TravelToSession(FName SessionName);
+	void TravelToSession(const FName& SessionName);
 
 private:
 	// 세션 관리 서브시스템

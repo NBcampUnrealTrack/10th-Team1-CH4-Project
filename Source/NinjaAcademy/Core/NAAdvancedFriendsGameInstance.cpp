@@ -496,7 +496,7 @@ void UNAAdvancedFriendsGameInstance::ServerTravelToMap(const TSoftObjectPtr<UWor
 	GetWorld()->ServerTravel(MapPath.ToString());
 }
 
-void UNAAdvancedFriendsGameInstance::TravelToSession(FName SessionName)
+void UNAAdvancedFriendsGameInstance::TravelToSession(const FName& SessionName)
 {
 	if (IsValid(SessionManager) == false)
 	{
