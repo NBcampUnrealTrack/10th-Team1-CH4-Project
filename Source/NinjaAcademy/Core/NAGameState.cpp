@@ -326,7 +326,7 @@ void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
 
 void ANAGameState::OnRep_StudentCount()
 {
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, StudentCount);
 }
 
 void ANAGameState::SetStudentCount(int32 NewStudentCount)
@@ -345,7 +345,7 @@ void ANAGameState::SetStudentCount(int32 NewStudentCount)
 
 	StudentCount = NewStudentCount;
 
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, ProfessorCount);
+	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(EPlayerRole::Student, StudentCount);
 }
 
 void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole)
