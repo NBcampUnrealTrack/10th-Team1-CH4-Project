@@ -117,7 +117,7 @@ protected:
 #pragma region Cosmetic
 
 public:
-	UFUNCTION(NetMulticast, Reliable)
+	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastPlayHitEffects(const FVector& HitImpactLocation) const;
 
 protected:
