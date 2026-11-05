@@ -8,7 +8,7 @@
 #include "Disguise/Interface/DisguisableInterface.h"
 
 UInteractionComponent::UInteractionComponent()
-	: InteractionDistance(400.f)
+	: InteractionDistance(600.f)
 	, InteractiveActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -70,7 +70,10 @@ void UInteractionComponent::FindinteractiveActor()
 		return;
 	}
 	// case 3
-	CurrentFocusActor = TracedActor;
+	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == true)
+	{
+		CurrentFocusActor = TracedActor;
+	}
 	InteractiveActor = TracedActor;
 
 	// if the owner is a student, activate disguise button
@@ -111,9 +114,10 @@ AActor* UInteractionComponent::CheckInteractiveActor()
 	{
 		AActor* Result = HitResult.GetActor();
 
-		// check whether the result actor is disguisable or not
-
-		return Result; // change after
+		// if (Result->StaticClass()->ImplementsInterface(UDisguisableInterface::StaticClass()))
+		{
+			return Result;
+		}
 	}
 
 	return nullptr;

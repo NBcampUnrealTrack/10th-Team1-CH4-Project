@@ -49,9 +49,9 @@ public:
 
 	/* Players */
 protected:
-	// PlayerId를 key로 하여 플레이어를 관리하는 Map
-	// 추가/제거는 AddPlayerState/RemovePlayerState에서만 수행함
-	TMap<int32, ANAPlayerState*> PlayerStateMap;
+	// Player State 관리 Set
+	UPROPERTY()
+	TSet<const ANAPlayerState*> PlayerStateSet;
 
 	/* Lobby - Max Player Count */
 protected:
@@ -138,9 +138,9 @@ public:
 
 	/* Preparation & InProgress - Player Role */
 
-	// Player Role Map - PlayerId를 key로 가지는 플레이어 별 RoleType 관리 Map
+	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
 	UPROPERTY()
-	TMap<int32, ERoleType> PlayerRoleMap;
+	TMap<ANAPlayerState*, ERoleType> PlayerRoleMap;
 
 	// Professor Count
 protected:

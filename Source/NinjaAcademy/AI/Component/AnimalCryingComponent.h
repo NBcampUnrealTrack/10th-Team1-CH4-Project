@@ -33,6 +33,9 @@ public:
 	void SetMontage(UAnimMontage* MontageData) { CryMontage = MontageData; }
 	void SetSound(USoundBase* SoundData) { CrySound = SoundData; }
 
+	void OnMontageFinished(UAnimMontage* Montage, bool bInterrupted);
+	void OnAudioFinished(UAudioComponent* AudioComponent);
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
 	TObjectPtr<UAnimMontage> CryMontage;
@@ -40,8 +43,13 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
 	TObjectPtr<USoundBase> CrySound;
 
-	bool bIsCrying = false;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Crying")
+	TObjectPtr<UAudioComponent> CryAudioComponent;
 
 private:
+	TWeakObjectPtr<ACharacter> CachedOwner = nullptr;
 	FTimerHandle CryingTimerHandle;
+	bool bIsCrying = false;
+	bool bIsPlayingMontage = false;
+	bool bIsPlayingSound = false;
 };

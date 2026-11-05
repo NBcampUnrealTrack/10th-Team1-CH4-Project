@@ -16,6 +16,7 @@ class UInteractionComponent;
 class UStudentMinigameComponent;
 class USkeletalMesh;
 class UAnimInstance;
+class UDisguiseDataAsset;
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent), Blueprintable)
 class NINJAACADEMY_API UDisguiseComponent : public UActorComponent
@@ -35,8 +36,13 @@ public:
 	void Disguise();
 	void Undisguise();
 
+	void SetOwner(AStudentCharacter* Owner);
+	void SetSetting();
+
 	FORCEINLINE USkeletalMesh* GetDefaultSkeletalMesh() const { return DefaultSkeletalMesh; };
 	FORCEINLINE TSubclassOf<UAnimInstance> GetDefaultAnimClass() const { return DefaultAnimClass; };
+	FORCEINLINE float GetDefaultCapsuleHeight() const { return DefaultCapsuleHeight; };
+	FORCEINLINE float GetDefaultCapsuleRadius() const { return DefaultCapsuleRadius; };
 
 private:
 	void ResetDisguiseCooldown();
@@ -60,15 +66,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|Value")
 	float DisguiseCooldown;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|Data")
-	TObjectPtr<USkeletalMesh> ReadyDisguiseSkeletalMesh;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|Data")
-	TSubclassOf<UAnimInstance> ReadyDisguiseAnimClass;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataAsset")
+	TObjectPtr<UDisguiseDataAsset> ReadyDisguiseDataAsset;
 
 private:
 	TObjectPtr<USkeletalMesh> DefaultSkeletalMesh;
 	TSubclassOf<UAnimInstance> DefaultAnimClass;
+	float DefaultCapsuleHeight;
+	float DefaultCapsuleRadius;
 
 	AActor* TargetActor;
 

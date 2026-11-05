@@ -73,9 +73,14 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
 		const ERoleType RoleType = NAPlayerState->GetRoleType();
 
+		UE_LOG(LogTemp, Warning,
+			   TEXT("[AddPlayerState] PlayerId: %d, PlayerState: %s"),
+			   PlayerId,
+			   *GetNameSafe(NAPlayerState));
+
 		// 플레이어 등록
-		PlayerStateMap.Add(PlayerId, NAPlayerState);
-		PlayerRoleMap.Add(PlayerId, RoleType);
+		PlayerStateSet.Add(NAPlayerState);
+		PlayerRoleMap.Add(NAPlayerState, RoleType);
 
 		// 현재 플레이어 수 업데이트
 		SetCurrentPlayerCount(CurrentPlayerCount + 1);
@@ -125,8 +130,8 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 		const ERoleType RoleType = NAPlayerState->GetRoleType();
 
 		// 플레이어 제거
-		PlayerStateMap.Remove(PlayerId);
-		PlayerRoleMap.Remove(PlayerId);
+		PlayerStateSet.Remove(NAPlayerState);
+		PlayerRoleMap.Remove(NAPlayerState);
 
 		// 현재 플레이어 수 업데이트
 		SetCurrentPlayerCount(CurrentPlayerCount - 1);
@@ -276,21 +281,29 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 	// 서버 권한 검증
 	if (HasAuthority() == false)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Has no authority"));
 		return;
 	}
 
 	// NAPlayerState 유효성 검증
 	if (IsValid(NAPlayerState) == false)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("NAPlayerState is invalid"));
 		return;
 	}
 
 	// 플레이어 ID
 	const int32 PlayerId = NAPlayerState->GetPlayerId();
 
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[HandlePlayerReadyStateUpdated] PlayerId: %d, PlayerState: %s"),
+		   PlayerId,
+		   *GetNameSafe(NAPlayerState));
+
 	// 미등록 플레이어 제외
-	if (PlayerStateMap.Contains(PlayerId) == false)
+	if (PlayerStateSet.Contains(NAPlayerState) == false)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Player not assigned"));
 		return;
 	}
 
@@ -443,13 +456,13 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 	const int32 PlayerId = NAPlayerState->GetPlayerId();
 
 	// 미등록 플레이어 제외
-	if (PlayerStateMap.Contains(PlayerId) == false)
+	if (PlayerStateSet.Contains(NAPlayerState) == false)
 	{
 		return;
 	}
 
 	// 이전 RoleType
-	const ERoleType OldPlayerRole = PlayerRoleMap[PlayerId];
+	const ERoleType OldPlayerRole = PlayerRoleMap[NAPlayerState];
 
 	// 동일한 값 변경 방지
 	if (OldPlayerRole == NewPlayerRole)
@@ -458,7 +471,7 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 	}
 
 	// 역할 업데이트
-	PlayerRoleMap[PlayerId] = NewPlayerRole;
+	PlayerRoleMap[NAPlayerState] = NewPlayerRole;
 
 	// 이전 역할 수 감소
 	switch (OldPlayerRole)
@@ -525,7 +538,7 @@ void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerS
 	const int32 PlayerId = NAPlayerState->GetPlayerId();
 
 	// 미등록 플레이어 제외
-	if (PlayerStateMap.Contains(PlayerId) == false)
+	if (PlayerStateSet.Contains(NAPlayerState) == false)
 	{
 		return;
 	}

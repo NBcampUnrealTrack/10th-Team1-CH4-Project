@@ -15,7 +15,7 @@ void UAnimalEatingComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	
+	CachedOwner = GetOwner<ACharacter>();
 }
 
 void UAnimalEatingComponent::ServerRPCStartEating_Implementation()
@@ -30,33 +30,37 @@ void UAnimalEatingComponent::ServerRPCStartEating_Implementation()
 
 void UAnimalEatingComponent::MulticastRPCPlayEffect_Implementation()
 {
-	bIsEating = true;
-
-	if (IsValid(EatMontage) == false)
+	if (CachedOwner.IsValid() == false)
 	{
 		return;
 	}
 
-	ACharacter* Owner = GetOwner<ACharacter>();
-	float MontageDuration = Owner->PlayAnimMontage(EatMontage);
+	bIsEating = true;
+	bIsPlayingMontage = false;
 
-	GetWorld()->GetTimerManager().SetTimer(EatingTimerHandle, this, &UAnimalEatingComponent::FinishEating, MontageDuration, false);
+	if (IsValid(EatMontage) == true)
+	{
+		if (UAnimInstance* AnimInstance = CachedOwner->GetMesh()->GetAnimInstance())
+		{
+			AnimInstance->Montage_Play(EatMontage);
+			bIsPlayingMontage = true;
+			FOnMontageEnded EndDelegate;
+			EndDelegate.BindUObject(this, &UAnimalEatingComponent::OnMontageFinished);
+			AnimInstance->Montage_SetEndDelegate(EndDelegate, EatMontage);
+		}
+	}
+
+	FinishEating();
 }
 
 void UAnimalEatingComponent::StartEating()
 {
-	if (bIsEating == true)
+	if (CachedOwner.IsValid() == false || bIsEating == true)
 	{
 		return;
 	}
 
-	AActor* Owner = GetOwner();
-	if (Owner == nullptr)
-	{
-		return;
-	}
-
-	if (Owner->HasAuthority() == true)
+	if (CachedOwner->HasAuthority() == true)
 	{
 		MulticastRPCPlayEffect();
 	}
@@ -68,7 +72,16 @@ void UAnimalEatingComponent::StartEating()
 
 void UAnimalEatingComponent::FinishEating()
 {
-	bIsEating = false;
+	if (bIsPlayingMontage == false)
+	{
+		bIsEating = false;
+	}
+}
+
+void UAnimalEatingComponent::OnMontageFinished(UAnimMontage* Montage, bool bInterrupted)
+{
+	bIsPlayingMontage = false;
+	FinishEating();
 }
 
 
