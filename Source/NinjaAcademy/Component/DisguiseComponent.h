@@ -39,6 +39,7 @@ public:
 	void SetOwner(AStudentCharacter* Owner);
 	void SetSetting();
 
+	FORCEINLINE UDataTable* GetDisguiseDataTable() const { return DisguiseDataTable; };
 	FORCEINLINE USkeletalMesh* GetDefaultSkeletalMesh() const { return DefaultSkeletalMesh; };
 	FORCEINLINE TSubclassOf<UAnimInstance> GetDefaultAnimClass() const { return DefaultAnimClass; };
 	FORCEINLINE float GetDefaultCapsuleHeight() const { return DefaultCapsuleHeight; };
@@ -69,6 +70,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataAsset")
 	TObjectPtr<UDisguiseDataAsset> ReadyDisguiseDataAsset;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataTable")
+	UDataTable* DisguiseDataTable;
 
 private:
 	TObjectPtr<USkeletalMesh> DefaultSkeletalMesh;

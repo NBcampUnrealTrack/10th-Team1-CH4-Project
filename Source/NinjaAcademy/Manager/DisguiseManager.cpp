@@ -8,8 +8,11 @@
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
+#include "Disguise/DataAsset/DisguiseDataAsset.h"
 #include "Disguise/DataAsset/DisguiseObjectDataAsset.h"
+#include "Disguise/DataAsset/DisguisePointRow.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -36,7 +39,13 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
 	if (IsValid(Animal))
 	{
-		UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(Animal->GetDisguiseDataAsset_Implementation());
+		UDisguiseDataAsset* DisguiseDataAsset = Animal->GetDisguiseDataAsset_Implementation();
+		if (!IsValid(DisguiseDataAsset))
+		{
+			return;
+		}
+
+		UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
 		if (!IsValid(AnimalDataAsset))
 		{
 			return;
@@ -45,6 +54,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 		NAPlayerController->AddAnimalMappingContext();
 
 		ToAnimal(Student, AnimalDataAsset);
+		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset);
 
 		return;
 	}
@@ -52,13 +62,20 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
 	if (IsValid(Object))
 	{
-		UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(Object->GetDisguiseDataAsset_Implementation());
+		UDisguiseDataAsset* DisguiseDataAsset = Object->GetDisguiseDataAsset_Implementation();
+		if (!IsValid(DisguiseDataAsset))
+		{
+			return;
+		}
+
+		UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
 		if (!IsValid(ObjectDataAsset))
 		{
 			return;
 		}
 
 		ToObject(Student, ObjectDataAsset);
+		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset);
 
 		return;
 	}
@@ -181,4 +198,36 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 {
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
+}
+
+void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset)
+{
+	ANAPlayerState* NAPlayerState = NAPlayerController->GetPlayerState<ANAPlayerState>();
+	if (!IsValid(NAPlayerState))
+	{
+		return;
+	}
+
+	UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent();
+	if (!IsValid(DisguiseComponent))
+	{
+		return;
+	}
+
+	UDataTable* DisguiseDataTable = DisguiseComponent->GetDisguiseDataTable();
+	if (!IsValid(DisguiseDataTable))
+	{
+		return;
+	}
+
+	FName DisguiseID = DisguiseDataAsset->DisguiseID;
+
+	FDisguisePointRow* DisguisePointRow = DisguiseDataTable->FindRow<FDisguisePointRow>(DisguiseID, TEXT("Find Disguise ID"));
+	if (!DisguisePointRow)
+	{
+		return;
+	}
+
+	int32 Point = DisguisePointRow->Point;
+	NAPlayerState->SetDisguiseScore(DisguiseID, Point);
 }

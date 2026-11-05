@@ -29,7 +29,7 @@ public:
 	FORCEINLINE bool IsReady() const { return bIsReady; }
 
 	FORCEINLINE int32 GetScore() const { return StudentScore; }
-	FORCEINLINE const TMap<FName, int32> GetDisguiseScores() const { return DisguiseScores; }
+	FORCEINLINE const TMap<FName, int32> GetDisguiseScores() const { return DisguisePoints; }
 	FORCEINLINE bool IsDisguising() const { return bIsDisguising; }
 	FORCEINLINE bool IsAlive() const { return bIsAlive; }
 
@@ -38,7 +38,7 @@ public:
 	void SetReady(bool bNewReadyState);
 
 	void AddStudentScore(int32 ScoreChange);
-	void SetDisguiseScore(FName ObjectName, int32 DisguiseScore);
+	void SetDisguiseScore(FName ObjectName, int32 DisguisePoint);
 	void SetDisguising(bool bNewDisguisingState);
 	void SetAlive(bool bNewAliveState);
 
@@ -107,5 +107,5 @@ protected:
 	TObjectPtr<class UGameEventManager> GameEventManager;
 
 private:
-	TMap<FName, int32> DisguiseScores;
+	TMap<FName, int32> DisguisePoints;
 };

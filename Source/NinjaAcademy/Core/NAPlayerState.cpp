@@ -161,34 +161,38 @@ void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 	ServerSetStudentScore(StudentScore + ScoreChange);
 }
 
-void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguiseScore)
+void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguisePoint)
 {
 	if (!HasAuthority())
 	{
 		return;
 	}
 
-	int32 ScoreChange{};
+	int32 PointChange{};
 
-	if (DisguiseScores.Contains(ObjectName))
+	if (DisguisePoints.Contains(ObjectName))
 	{
-		int32 OriginScore = DisguiseScores[ObjectName];
+		int32 OriginPoint = DisguisePoints[ObjectName];
 
-		if (OriginScore < DisguiseScore)
+		if (OriginPoint < DisguisePoint)
 		{
-			ScoreChange = DisguiseScore - OriginScore;
-			DisguiseScores[ObjectName] = DisguiseScore;
+			PointChange = DisguisePoint - OriginPoint;
+			DisguisePoints[ObjectName] = DisguisePoint;
 		}
 	}
 	else
 	{
-		DisguiseScores.Emplace(ObjectName, DisguiseScore);
+		PointChange = DisguisePoint;
+		DisguisePoints.Emplace(ObjectName, DisguisePoint);
 	}
 
-	if (ScoreChange > 0)
+	if (PointChange > 0)
 	{
-		AddStudentScore(ScoreChange);
+		AddStudentScore(PointChange);
 	}
+
+	FString Message = FString::Printf(TEXT("Earn Point : %d, Total Score : %d"), PointChange, StudentScore);
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
 }
 
 void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
