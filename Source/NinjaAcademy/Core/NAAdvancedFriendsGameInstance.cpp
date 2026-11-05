@@ -22,7 +22,7 @@ void UNAAdvancedFriendsGameInstance::Init()
 	Super::Init();
 
 	// MapDataAsset 검증
-	checkf(MapDataAsset, TEXT("MapDataAsset is invalid"));
+	checkf(MapDataAsset, TEXT("[Map Data] MapDataAsset is invalid"));
 
 	SessionManager = GetSubsystem<USessionManager>();
 
@@ -445,7 +445,7 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 
 void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 {
-	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("MapDataAsset's MainMenuMap is null"));
+	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's MainMenuMap is null"));
 
 	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
@@ -461,7 +461,7 @@ void UNAAdvancedFriendsGameInstance::TravelToMainMenu()
 
 void UNAAdvancedFriendsGameInstance::TravelToLobby()
 {
-	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("MapDataAsset's LobbyMap is null"));
+	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's LobbyMap is null"));
 
 	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
 
