@@ -2,63 +2,119 @@
 
 #include "Manager/DisguiseManager.h"
 
+#include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
+#include "Component/DisguiseComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
+#include "Disguise/DataAsset/DisguiseObjectDataAsset.h"
+#include "Disguise/NADisguiseObject.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-void UDisguiseManager::Disguise(APlayerController* InPlayerController, AActor* TargetActor)
+void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor)
 {
-	UKismetSystemLibrary::PrintString(this, FString(TEXT("Entered Disguise")));
-	ANAPlayerController* PlayerController = Cast<ANAPlayerController>(InPlayerController);
-	if (!IsValid(PlayerController))
+	if (!IsValid(NAPlayerController) || !IsValid(TargetActor))
 	{
 		return;
 	}
 
-	AStudentCharacter* Student = PlayerController->GetStudentPawn();
+	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
+	if (!IsValid(PossessingCharacter))
+	{
+		return;
+	}
+
+	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
 	if (!IsValid(Student))
 	{
 		return;
 	}
 
-	FVector Location = PlayerController->GetPawn()->GetActorLocation();
-	FRotator Rotation = PlayerController->GetControlRotation();
-
-	AActor* Actor = GetWorld()->SpawnActor<AActor>(TargetActor->StaticClass(), Location, Rotation);
-	if (!IsValid(Actor))
+	// change mesh and anim instance
+	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
+	if (IsValid(Animal))
 	{
+		UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(Animal->GetDisguiseDataAsset_Implementation());
+		if (!IsValid(AnimalDataAsset))
+		{
+			return;
+		}
+
+		Student->GetMesh()->SetSkeletalMesh(AnimalDataAsset->Mesh);
+		Student->GetMesh()->SetAnimInstanceClass(AnimalDataAsset->AnimClass);
+
 		return;
 	}
 
-	ACharacter* NewPawn = Cast<ACharacter>(Actor);
+	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
+	if (IsValid(Object))
+	{
+		UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(Object->GetDisguiseDataAsset_Implementation());
+		if (!IsValid(ObjectDataAsset))
+		{
+			return;
+		}
 
-	PlayerController->SetPawn(NewPawn);
-	PlayerController->SetInputMappingContext();
+		Student->GetMesh()->SetSkeletalMesh(nullptr);
+		Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
 
-	Student->DisablePawn();
+		return;
+	}
 }
 
-void UDisguiseManager::Undisguise(APlayerController* InPlayerController)
+void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, USkeletalMesh* SkeletalMesh, TSubclassOf<UAnimInstance> AnimClass)
 {
-	ANAPlayerController* PlayerController = Cast<ANAPlayerController>(InPlayerController);
-	if (!IsValid(PlayerController))
+	if (!IsValid(NAPlayerController))
 	{
 		return;
 	}
 
-	AStudentCharacter* Student = PlayerController->GetStudentPawn();
+	if (!IsValid(SkeletalMesh))
+	{
+		return;
+	}
+
+	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
+	if (!IsValid(PossessingCharacter))
+	{
+		return;
+	}
+
+	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
 	if (!IsValid(Student))
 	{
 		return;
 	}
 
-	FVector Location = PlayerController->GetPawn()->GetActorLocation();
-	FRotator Rotation = PlayerController->GetControlRotation();
+	Student->GetMesh()->SetSkeletalMesh(SkeletalMesh);
+	Student->GetMesh()->SetAnimInstanceClass(AnimClass);
+}
 
-	PlayerController->GetPawn()->Destroy();
-	PlayerController->SetPawn(Student);
-	PlayerController->SetInputMappingContext();
+void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
+{
+	if (!IsValid(NAPlayerController))
+	{
+		return;
+	}
 
-	Student->TeleportTo(Location, Rotation);
-	Student->EnablePawn();
+	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
+	if (!IsValid(PossessingCharacter))
+	{
+		return;
+	}
+
+	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
+	if (!IsValid(Student))
+	{
+		return;
+	}
+
+	UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent();
+	if (!IsValid(DisguiseComponent))
+	{
+		return;
+	}
+
+	Student->GetMesh()->SetSkeletalMesh(DisguiseComponent->GetDefaultSkeletalMesh());
+	Student->GetMesh()->SetAnimInstanceClass(DisguiseComponent->GetDefaultAnimClass());
 }

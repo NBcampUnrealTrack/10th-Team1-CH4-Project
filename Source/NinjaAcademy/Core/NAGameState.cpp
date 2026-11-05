@@ -27,8 +27,8 @@ void ANAGameState::PostInitializeComponents()
 		{
 			// GameEventManager 이벤트 바인딩
 			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
-			GameEventManager->OnPlayerRoleUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleUpdated);
-			GameEventManager->OnPlayerDeadStateUpdated.AddUObject(this, &ThisClass::HandlePlayerDeadStateUpdated);
+			GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
+			GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
 		}
 	}
 
@@ -47,8 +47,8 @@ void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		// GameEventManager 이벤트 바인딩 해제
 		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
-		GameEventManager->OnPlayerRoleUpdated.RemoveAll(this);
-		GameEventManager->OnPlayerDeadStateUpdated.RemoveAll(this);
+		GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+		GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -80,7 +80,7 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 
 		// 플레이어 ID & RoleType
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const ERoleType RoleType = NAPlayerState->GetPlayerRole();
+		const ERoleType RoleType = NAPlayerState->GetRoleType();
 
 		// PlayerRoleMap 업데이트
 		if (PlayerRoleMap.Contains(PlayerId) == true)
@@ -105,7 +105,7 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 
 		// 남은 학생 수 업데이트
 		if (RoleType == ERoleType::Student &&
-			NAPlayerState->IsDead() == false)
+			NAPlayerState->IsAlive() == true)
 		{
 			SetRemainingStudentCount(RemainingStudentCount + 1);
 		}
@@ -137,7 +137,7 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 
 		// 플레이어 ID & RoleType
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const ERoleType RoleType = NAPlayerState->GetPlayerRole();
+		const ERoleType RoleType = NAPlayerState->GetRoleType();
 
 		// PlayerRoleMap 업데이트
 		if (PlayerRoleMap.Contains(PlayerId) == true)
@@ -158,7 +158,7 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 
 		// 남은 학생 수 업데이트
 		if (RoleType == ERoleType::Student &&
-			NAPlayerState->IsDead() == false)
+			NAPlayerState->IsAlive() == true)
 		{
 			SetRemainingStudentCount(RemainingStudentCount - 1);
 		}
@@ -424,7 +424,7 @@ void ANAGameState::SetStudentCount(int32 NewStudentCount)
 	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
 }
 
-void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole)
+void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -458,7 +458,7 @@ void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, 
 	// 역할 업데이트
 	PlayerRoleMap[PlayerId] = NewPlayerRole;
 
-	// 역할 수 업데이트 - 이전 RoleType 수 감소
+	// 이전 역할 수 감소
 	switch (OldPlayerRole)
 	{
 	case ERoleType::Professor:
@@ -469,7 +469,7 @@ void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, 
 		break;
 	}
 
-	// 역할 수 업데이트 - 새 RoleType 수 증가
+	// 새 역할 수 증가
 	switch (NewPlayerRole)
 	{
 	case ERoleType::Professor:
@@ -505,7 +505,7 @@ void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
 	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
 }
 
-void ANAGameState::HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewDeadState)
+void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -520,17 +520,17 @@ void ANAGameState::HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerSt
 	}
 
 	// RoleType
-	const ERoleType RoleType = NAPlayerState->GetPlayerRole();
+	const ERoleType RoleType = NAPlayerState->GetRoleType();
 
 	if (RoleType == ERoleType::Student)
 	{
-		if (bNewDeadState == true)
+		if (bNewAliveState == true)
 		{
-			SetRemainingStudentCount(RemainingStudentCount - 1);
+			SetRemainingStudentCount(RemainingStudentCount + 1);
 		}
 		else
 		{
-			SetRemainingStudentCount(RemainingStudentCount + 1);
+			SetRemainingStudentCount(RemainingStudentCount - 1);
 		}
 	}
 }

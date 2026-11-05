@@ -36,34 +36,23 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
+	DOREPLIFETIME(ThisClass, PlayerNickname);
 	DOREPLIFETIME(ThisClass, RoleType);
 	DOREPLIFETIME(ThisClass, bIsReady);
-	DOREPLIFETIME(ThisClass, bIsDead);
-	DOREPLIFETIME(ThisClass, TotalScore);
+
+	DOREPLIFETIME(ThisClass, StudentScore);
+	DOREPLIFETIME(ThisClass, bIsDisguising);
+	DOREPLIFETIME(ThisClass, bIsAlive);
 }
 
-void ANAPlayerState::OnRep_RoleType()
+void ANAPlayerState::OnRep_SetPlayerNickname()
 {
-	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, RoleType);
+	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
 }
 
-void ANAPlayerState::SetPlayerRole(ERoleType NewRoleType)
+void ANAPlayerState::OnRep_SetRoleType()
 {
-	// 서버 권한 검증
-	if (HasAuthority() == false)
-	{
-		return;
-	}
-
-	// 동일한 값 변경 방지
-	if (RoleType == NewRoleType)
-	{
-		return;
-	}
-
-	RoleType = NewRoleType;
-
-	GameEventManager->OnPlayerRoleUpdated.Broadcast(this, RoleType);
+	GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
 void ANAPlayerState::OnRep_IsReady()
@@ -71,15 +60,64 @@ void ANAPlayerState::OnRep_IsReady()
 	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 }
 
-void ANAPlayerState::SetReady(bool bNewReadyState)
+void ANAPlayerState::OnRep_SetStudentScore()
+{
+	GameEventManager->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
+}
+
+void ANAPlayerState::OnRep_IsDisguising()
+{
+	GameEventManager->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
+}
+
+void ANAPlayerState::OnRep_IsAlive()
+{
+	GameEventManager->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
+}
+
+void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 {
 	// 서버 권한 검증
-	if (HasAuthority() == false)
+	if (!HasAuthority())
 	{
 		return;
 	}
 
 	// 동일한 값 변경 방지
+	if (PlayerNickname == NewNickname)
+	{
+		return;
+	}
+
+	PlayerNickname = NewNickname;
+
+	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
+}
+
+void ANAPlayerState::SetRoleType(ERoleType& NewRoleType)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (RoleType == NewRoleType)
+	{
+		return;
+	}
+
+	RoleType = NewRoleType;
+
+	GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+}
+
+void ANAPlayerState::SetReady(bool bNewReadyState)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (bIsReady == bNewReadyState)
 	{
 		return;
@@ -90,50 +128,78 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 	GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 }
 
-void ANAPlayerState::OnRep_IsDead()
+void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 {
-	GameEventManager->OnPlayerDeadStateUpdated.Broadcast(this, bIsDead);
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	StudentScore += ScoreChange;
+
+	GameEventManager->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
 }
 
-void ANAPlayerState::SetDead(bool bNewDeadState)
+void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguiseScore)
 {
-	// 서버 권한 검증
-	if (HasAuthority() == false)
+	if (!HasAuthority())
 	{
 		return;
 	}
 
-	// 동일한 값 변경 방지
-	if (bIsDead == bNewDeadState)
+	int32 ScoreChange{};
+
+	if (DisguiseScores.Contains(ObjectName))
 	{
-		return;
+		int32 OriginScore = DisguiseScores[ObjectName];
+
+		if (OriginScore < DisguiseScore)
+		{
+			ScoreChange = DisguiseScore - OriginScore;
+			DisguiseScores[ObjectName] = DisguiseScore;
+		}
+	}
+	else
+	{
+		DisguiseScores.Emplace(ObjectName, DisguiseScore);
 	}
 
-	bIsDead = bNewDeadState;
-
-	GameEventManager->OnPlayerDeadStateUpdated.Broadcast(this, bIsDead);
+	if (ScoreChange > 0)
+	{
+		AddStudentScore(ScoreChange);
+	}
 }
 
-void ANAPlayerState::OnRep_TotalScore()
+void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 {
-	GameEventManager->OnPlayerTotalScoreUpdated.Broadcast(this, TotalScore);
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsDisguising == bNewDisguisingState)
+	{
+		return;
+	}
+
+	bIsDisguising = bNewDisguisingState;
+
+	GameEventManager->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
 }
 
-void ANAPlayerState::SetTotalScore(int NewTotalScore)
+void ANAPlayerState::SetAlive(bool bNewAliveState)
 {
-	// 서버 권한 검증
-	if (HasAuthority() == false)
+	if (!HasAuthority())
 	{
 		return;
 	}
 
-	// 동일한 값 변경 방지
-	if (TotalScore == NewTotalScore)
+	if (bIsAlive == bNewAliveState)
 	{
 		return;
 	}
 
-	TotalScore = NewTotalScore;
+	bIsAlive = bNewAliveState;
 
-	GameEventManager->OnPlayerTotalScoreUpdated.Broadcast(this, TotalScore);
+	GameEventManager->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
 }

@@ -76,7 +76,8 @@ bool ANALobbyGameMode::CanStartLobbyCountdown() const
 	// 게임 플레이어 필요한 최소 인원 확인
 	if (CurrentPlayerCount <= 1)
 	{
-		return false;
+		// TEMP: 1인 테스트를 위해 임시 주석 처리
+		// return false;
 	}
 
 	return true;
@@ -130,6 +131,9 @@ void ANALobbyGameMode::UpdateLobbyCountdown()
 	}
 
 	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
+
+	UE_LOG(LogTemp, Warning, TEXT("Lobby Countdown: %.1f"),
+		   NAGameState->GetLobbyCountdownTimeRemaining());
 }
 
 void ANALobbyGameMode::StopLobbyCountdown()

@@ -4,10 +4,12 @@
 
 #include "CoreMinimal.h"
 
+#include "RoleType.generated.h"
+
 UENUM()
 enum class ERoleType : uint8
 {
-	None,
-	Student,   // 학생
-	Professor, // 교수
+	None UMETA(DisplayName = "미지정"),
+	Student UMETA(DisplayName = "학생"),
+	Professor UMETA(DisplayName = "교수")
 };

@@ -14,10 +14,6 @@ class NINJAACADEMY_API ANAPlayerState : public APlayerState
 {
 	GENERATED_BODY()
 
-protected:
-	// GameEventManager
-	TObjectPtr<class UGameEventManager> GameEventManager;
-
 public:
 	ANAPlayerState();
 
@@ -27,55 +23,70 @@ protected:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
-	/* Player Role */
+public:
+	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
+	FORCEINLINE ERoleType GetRoleType() const { return RoleType; }
+	FORCEINLINE bool IsReady() const { return bIsReady; }
+
+	FORCEINLINE int32 GetScore() const { return StudentScore; }
+	FORCEINLINE const TMap<FName, int32> GetDisguiseScores() const { return DisguiseScores; }
+	FORCEINLINE bool IsDisguising() const { return bIsDisguising; }
+	FORCEINLINE bool IsAlive() const { return bIsAlive; }
+
+	void SetPlayerNickname(const FString& NewNickname);
+	void SetRoleType(ERoleType& NewRoleType);
+	void SetReady(bool bNewReadyState);
+
+	void AddStudentScore(int32 ScoreChange);
+	void SetDisguiseScore(FName ObjectName, int32 DisguiseScore);
+	void SetDisguising(bool bNewDisguisingState);
+	void SetAlive(bool bNewAliveState);
+
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_RoleType)
-	ERoleType RoleType = ERoleType::None;
+	/* Common */
+	UFUNCTION()
+	void OnRep_SetPlayerNickname();
 
 	UFUNCTION()
-	void OnRep_RoleType();
-
-public:
-	FORCEINLINE ERoleType GetPlayerRole() const { return RoleType; }
-
-	void SetPlayerRole(ERoleType NewPlayerRole);
-
-	/* Lobby - Ready State */
-protected:
-	UPROPERTY(ReplicatedUsing = OnRep_IsReady)
-	bool bIsReady = false;
+	void OnRep_SetRoleType();
 
 	UFUNCTION()
 	void OnRep_IsReady();
 
-public:
-	FORCEINLINE bool IsReady() const { return bIsReady; }
-
-	void SetReady(bool bNewReadyState);
-
-	/* Game - Is Dead */
-protected:
-	UPROPERTY(ReplicatedUsing = OnRep_IsDead)
-	bool bIsDead = false;
+	/* Student */
+	UFUNCTION()
+	void OnRep_SetStudentScore();
 
 	UFUNCTION()
-	void OnRep_IsDead();
-
-public:
-	FORCEINLINE bool IsDead() const { return bIsDead; }
-
-	void SetDead(bool bNewDeadState);
-
-	/* Game - Total Score */
-protected:
-	UPROPERTY(ReplicatedUsing = OnRep_TotalScore)
-	int32 TotalScore = 0;
+	void OnRep_IsDisguising();
 
 	UFUNCTION()
-	void OnRep_TotalScore();
+	void OnRep_IsAlive();
 
-public:
-	FORCEINLINE int32 GetTotalScore() const { return TotalScore; }
+protected:
+	/* Common Data */
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerNickname)
+	FString PlayerNickname = "";
 
-	void SetTotalScore(int32 NewTotalScore);
+	UPROPERTY(ReplicatedUsing = OnRep_SetRoleType)
+	ERoleType RoleType = ERoleType::None;
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsReady)
+	bool bIsReady = false;
+
+	/* Student Data */
+	UPROPERTY(ReplicatedUsing = OnRep_SetStudentScore)
+	int32 StudentScore = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsDisguising)
+	bool bIsDisguising = false;
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsAlive)
+	bool bIsAlive = true;
+
+protected:
+	TObjectPtr<class UGameEventManager> GameEventManager;
+
+private:
+	TMap<FName, int32> DisguiseScores;
 };

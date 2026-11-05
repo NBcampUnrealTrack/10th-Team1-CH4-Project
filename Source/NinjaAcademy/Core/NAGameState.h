@@ -165,7 +165,7 @@ public:
 	// Event Handler
 protected:
 	UFUNCTION()
-	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
 
 	/* InProgress - Remaining Student Count */
 protected:
@@ -183,5 +183,5 @@ public:
 	// Event Handlers
 protected:
 	UFUNCTION()
-	void HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewDeadState);
+	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
 };

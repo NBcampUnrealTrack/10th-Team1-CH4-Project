@@ -4,13 +4,13 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/RoleType.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 
 #include "GameEventManager.generated.h"
 
 enum class EGamePhase : uint8;
 class ANAPlayerState;
-enum class ERoleType : uint8;
 
 /* NALobbyGameMode */
 
@@ -66,7 +66,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
-// 플레이어 역할 수 변경 이벤트
+// 각 역할 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleCountUpdated,
 	ERoleType, // RoleType
@@ -76,41 +76,55 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 // 남은 학생 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnRemainingStudentCountUpdated,
-	int32 // NewRemainingStudentCount
+	float // NewGameTimeRemaining
 );
 
-// 모든 학생 제압 완료 이벤트
+// 모든 학생 제압 이벤트
 DECLARE_MULTICAST_DELEGATE(
-	FOnAllStudentsEliminated);
+	FOnAllStudentsEliminated)
 
 /* NAPlayerState */
 
-/* 플레이어 Player Role 변경 이벤트 */
+// 플레이어 Nickname 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
-	FOnPlayerRoleUpdated,
+	FOnPlayerNicknameUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	ERoleType              // NewPlayerRole
+	const FString&         // NewNickname
 );
 
-/* 플레이어 Ready 상태 변경 이벤트 */
+// 플레이어 RoleType 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleTypeUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	ERoleType              // NewRoleType
+);
+
+// 플레이어 Ready 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerReadyStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	bool                   // bNewReadyState
+	bool                   // NewReadyState
 );
 
-/* 플레이어 Dead 상태 변경 이벤트 */
+// 플레이어 Student Score 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
-	FOnPlayerDeadStateUpdated,
+	FOnPlayerStudentScoreUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	bool                   // bNewDeadState
+	int32                  // NewStudentScore
 );
 
-/* 플레이어 Total Score 변경 이벤트 */
+// 플레이어 Disguising 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
-	FOnPlayerTotalScoreUpdated,
+	FOnPlayerDisguisingStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	int32                  // NewScore
+	bool                   // NewDisguisingState
+);
+
+// 플레이어 Alive 상태 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerAliveStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewAliveState
 );
 
 UCLASS()
@@ -125,19 +139,26 @@ public:
 
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
+
 	FOnMaxPlayerCountUpdated OnMaxPlayerCountUpdated;
 	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
+
 	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
+
 	FOnRemainingStudentCountUpdated OnRemainingStudentCountUpdated;
 	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
-	FOnPlayerRoleUpdated OnPlayerRoleUpdated;
+	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;
+	FOnPlayerRoleTypeUpdated OnPlayerRoleTypeUpdated;
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
-	FOnPlayerDeadStateUpdated OnPlayerDeadStateUpdated;
-	FOnPlayerTotalScoreUpdated OnPlayerTotalScoreUpdated;
+
+	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
+	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
+	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
 };
