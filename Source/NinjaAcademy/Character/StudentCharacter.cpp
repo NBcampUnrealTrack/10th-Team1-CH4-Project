@@ -119,6 +119,8 @@ void AStudentCharacter::ClientGetFaint_Implementation()
 		Sub->RemoveMappingContext(NAPC->MoveMappingContext);
 		UKismetSystemLibrary::PrintString(this, FString(TEXT("Removed MoveInput")));
 	}
+	ForceStopRunning();
+
 	FTimerHandle FaintTimer;
 	GetWorldTimerManager().SetTimer(FaintTimer, this, &AStudentCharacter::RecoverFromFaint, 5.f, false);
 }
