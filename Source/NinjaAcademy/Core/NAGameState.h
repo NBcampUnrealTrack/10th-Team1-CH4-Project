@@ -166,4 +166,22 @@ public:
 protected:
 	UFUNCTION()
 	void HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, EPlayerRole NewPlayerRole);
+
+	/* InProgress - Remaining Student Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_RemainingStudentCount)
+	int32 RemainingStudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_RemainingStudentCount();
+
+public:
+	FORCEINLINE int32 GetRemainingStudentCount() const { return RemainingStudentCount; }
+
+	void SetRemainingStudentCount(int32 NewRemainingStudentCount);
+
+	// Event Handlers
+protected:
+	UFUNCTION()
+	void HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewDeadState);
 };

@@ -28,6 +28,7 @@ void ANAGameState::PostInitializeComponents()
 			// GameEventManager 이벤트 바인딩
 			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
 			GameEventManager->OnPlayerRoleUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleUpdated);
+			GameEventManager->OnPlayerDeadStateUpdated.AddUObject(this, &ThisClass::HandlePlayerDeadStateUpdated);
 		}
 	}
 
@@ -47,6 +48,7 @@ void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		// GameEventManager 이벤트 바인딩 해제
 		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
 		GameEventManager->OnPlayerRoleUpdated.RemoveAll(this);
+		GameEventManager->OnPlayerDeadStateUpdated.RemoveAll(this);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -402,5 +404,59 @@ void ANAGameState::HandlePlayerRoleUpdated(const ANAPlayerState* NAPlayerState, 
 	case EPlayerRole::Student:
 		SetStudentCount(StudentCount + 1);
 		break;
+	}
+}
+
+void ANAGameState::OnRep_RemainingStudentCount()
+{
+	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+}
+
+void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (RemainingStudentCount == NewRemainingStudentCount)
+	{
+		return;
+	}
+
+	RemainingStudentCount = NewRemainingStudentCount;
+
+	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+}
+
+void ANAGameState::HandlePlayerDeadStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewDeadState)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// NAPlayerState 유효성 검증
+	if (IsValid(NAPlayerState) == false)
+	{
+		return;
+	}
+
+	// PlayerRole
+	const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+
+	if (PlayerRole == EPlayerRole::Student)
+	{
+		if (bNewDeadState == true)
+		{
+			SetRemainingStudentCount(RemainingStudentCount - 1);
+		}
+		else
+		{
+			SetRemainingStudentCount(RemainingStudentCount + 1);
+		}
 	}
 }
