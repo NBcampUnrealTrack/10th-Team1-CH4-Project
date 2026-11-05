@@ -45,6 +45,17 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ThisClass, bIsAlive);
 }
 
+void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
+{
+	Super::CopyProperties(NewPlayerState);
+
+	if (ANAPlayerState* NewNAPS = Cast<ANAPlayerState>(NewPlayerState))
+	{
+		NewNAPS->PlayerNickname = PlayerNickname;
+		NewNAPS->RoleType = RoleType;
+	}
+}
+
 void ANAPlayerState::OnRep_SetPlayerNickname()
 {
 	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
