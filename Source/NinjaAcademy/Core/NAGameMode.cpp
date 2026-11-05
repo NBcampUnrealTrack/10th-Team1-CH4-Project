@@ -6,6 +6,8 @@
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
+#include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
@@ -13,6 +15,18 @@
 ANAGameMode::ANAGameMode()
 {
 	bUseSeamlessTravel = true;
+}
+
+UClass* ANAGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
+{
+	if (!InController) return Super::GetDefaultPawnClassForController_Implementation(InController);
+
+	if (bProfessorAssigned)
+	{
+		return StudentCharacterClass;
+	}
+	bProfessorAssigned = true;
+	return ProfessorCharacterClass;
 }
 
 void ANAGameMode::BeginPlay()
