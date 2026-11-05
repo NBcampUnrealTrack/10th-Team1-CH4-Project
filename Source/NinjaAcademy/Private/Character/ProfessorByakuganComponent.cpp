@@ -18,6 +18,14 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 // TODO: GetController로 사용하는 부분을 캐싱된 OwnerController로 변경. 현재는 BeginPlay()에서 크래시 남.
 void UProfessorByakuganComponent::ActivateActorXRay()
 {
+	/**
+	 * 정상적인 스킬 사용 상황에서는 DeactivateActorXRay()를 호출할 필요가 없음.
+	 * debug/dev 빌드에서 사용하는 백안 On/Off 기능을 위해 DeactivateActorXRay()를 호출.
+	 */
+#if (UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT)
+	DeactivateActorXRay();
+#endif
+
 	if (ProfessorCharacter->GetController()->IsLocalController() == false)
 	{
 		return;
