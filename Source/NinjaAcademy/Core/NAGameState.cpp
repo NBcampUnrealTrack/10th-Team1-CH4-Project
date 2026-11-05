@@ -58,6 +58,12 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 {
 	Super::AddPlayerState(PlayerState);
 
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	// NAPlayerState 초기화
 	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
 
@@ -71,11 +77,50 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 		{
 			SetReadyPlayerCount(ReadyPlayerCount + 1);
 		}
+
+		// 플레이어 ID & PlayerRole
+		const int32 PlayerId = NAPlayerState->GetPlayerId();
+		const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+
+		// PlayerRoleMap 업데이트
+		if (PlayerRoleMap.Contains(PlayerId) == true)
+		{
+			PlayerRoleMap[PlayerId] = PlayerRole;
+		}
+		else
+		{
+			PlayerRoleMap.Add(PlayerId, PlayerRole);
+		}
+
+		// 역할 수 업데이트
+		switch (PlayerRole)
+		{
+		case EPlayerRole::Professor:
+			SetProfessorCount(ProfessorCount + 1);
+			break;
+		case EPlayerRole::Student:
+			SetStudentCount(StudentCount + 1);
+			break;
+		}
+
+		// 남은 학생 수 업데이트
+		if (PlayerRole == EPlayerRole::Student &&
+			NAPlayerState->IsDead() == false)
+		{
+			SetRemainingStudentCount(RemainingStudentCount + 1);
+		}
 	}
 }
 
 void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 {
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		Super::RemovePlayerState(PlayerState);
+		return;
+	}
+
 	// NAPlayerState 초기화
 	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
 
@@ -88,6 +133,34 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 		if (NAPlayerState->IsReady() == true)
 		{
 			SetReadyPlayerCount(ReadyPlayerCount - 1);
+		}
+
+		// 플레이어 ID & PlayerRole
+		const int32 PlayerId = NAPlayerState->GetPlayerId();
+		const EPlayerRole PlayerRole = NAPlayerState->GetPlayerRole();
+
+		// PlayerRoleMap 업데이트
+		if (PlayerRoleMap.Contains(PlayerId) == true)
+		{
+			PlayerRoleMap.Remove(PlayerId);
+		}
+
+		// 역할 수 업데이트
+		switch (PlayerRole)
+		{
+		case EPlayerRole::Professor:
+			SetProfessorCount(ProfessorCount - 1);
+			break;
+		case EPlayerRole::Student:
+			SetStudentCount(StudentCount - 1);
+			break;
+		}
+
+		// 남은 학생 수 업데이트
+		if (PlayerRole == EPlayerRole::Student &&
+			NAPlayerState->IsDead() == false)
+		{
+			SetRemainingStudentCount(RemainingStudentCount - 1);
 		}
 	}
 
