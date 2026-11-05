@@ -34,7 +34,7 @@ public:
 	FORCEINLINE bool IsAlive() const { return bIsAlive; }
 
 	void SetPlayerNickname(const FString& NewNickname);
-	void SetRoleType(ERoleType& NewRoleType);
+	void SetRoleType(ERoleType NewRoleType);
 	void SetReady(bool bNewReadyState);
 
 	void AddStudentScore(int32 ScoreChange);
@@ -53,6 +53,16 @@ protected:
 	UFUNCTION()
 	void OnRep_IsReady();
 
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerNickname(const FString& NewNickname);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetRoleType(ERoleType NewRoleType);
+
+	UFUNCTION(Server, Reliable)
+
+	void ServerIsReady(bool bNewReadyState);
+
 	/* Student */
 	UFUNCTION()
 	void OnRep_SetStudentScore();
@@ -62,6 +72,15 @@ protected:
 
 	UFUNCTION()
 	void OnRep_IsAlive();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetStudentScore(int32 NewStudentScore);
+
+	UFUNCTION(Server, Reliable)
+	void ServerIsDisguising(bool bNewDisguisingState);
+
+	UFUNCTION(Server, Reliable)
+	void ServerIsAlive(bool bNewAliveState);
 
 protected:
 	/* Common Data */
