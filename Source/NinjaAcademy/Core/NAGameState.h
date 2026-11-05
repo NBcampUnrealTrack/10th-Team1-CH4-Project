@@ -47,6 +47,12 @@ public:
 
 	void SetGamePhase(EGamePhase NewGamePhase);
 
+	/* Players */
+protected:
+	// PlayerId를 key로 하여 플레이어를 관리하는 Map
+	// 추가/제거는 AddPlayerState/RemovePlayerState에서만 수행함
+	TMap<int32, ANAPlayerState*> PlayerStateMap;
+
 	/* Lobby - Max Player Count */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_MaxPlayerCount)
