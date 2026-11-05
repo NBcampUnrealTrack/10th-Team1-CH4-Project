@@ -52,7 +52,12 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
-	GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	UGameInstance* GI = GetGameInstance();
+	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
+	{
+		Mgr->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	}
+	//GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
 void ANAPlayerState::OnRep_IsReady()
