@@ -19,10 +19,6 @@ class NINJAACADEMY_API ANALobbyGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 protected:
-	// GameSettingManager
-	UPROPERTY()
-	TObjectPtr<UGameSettingManager> GameSettingManager;
-
 	// NAGameState
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;

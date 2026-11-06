@@ -39,16 +39,6 @@ void ANALobbyGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameInstance 초기화
-	UGameInstance* GameInstance = GetGameInstance();
-
-	// GameInstance 유효성 검증
-	if (IsValid(GameInstance) == true)
-	{
-		// GameSettingManager 초기화
-		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
-	}
-
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
 }
@@ -200,21 +190,24 @@ void ANALobbyGameMode::StopLobbyCountdown()
 
 void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
-	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
+	// 게임 설정 매니저
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
 	// TEMP: 임시 게임 설정
 	GameSettingManager->GameMapType = EGameMapType::Default;
 	GameSettingManager->TargetProfessorCount = 1;
 	GameSettingManager->PreparationDuration = 10.f;
 	GameSettingManager->GameDuration = 30.f;
+	// ...
 
-	// 설정된 게임 맵의 MapId
+	// 설정된 게임 맵의 GameMapType
 	EGameMapType GameMapType = GameSettingManager->GameMapType;
 
 	// 로비에 있는 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
 	AssignRole();
 
 	// 서버 맵 전환
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 	NAAdvancedFriendsGameInstance->TravelToGame(GameMapType);
 }
 
