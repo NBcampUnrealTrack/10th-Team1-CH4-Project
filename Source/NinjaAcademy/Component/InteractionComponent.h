@@ -8,8 +8,6 @@
 
 #include "InteractionComponent.generated.h"
 
-class IHighlightable;
-
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UInteractionComponent : public UActorComponent
 {
@@ -20,9 +18,10 @@ public:
 
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
-	FORCEINLINE AActor* GetInteractiveActor() const { return InteractiveActor; };
+	FORCEINLINE AActor* GetInteractiveActor() const { return InteractiveActor.Get(); }
 
 private:
 	void FindinteractiveActor();
@@ -33,8 +32,6 @@ protected:
 	float InteractionDistance;
 
 private:
-	AActor* InteractiveActor;
-
-	TScriptInterface<IHighlightable> CurrentFocusActor;
-	TScriptInterface<IHighlightable> LastFocusActor;
+	TWeakObjectPtr<AActor> InteractiveActor;
+	TWeakObjectPtr<AActor> CurrentFocusActor;
 };

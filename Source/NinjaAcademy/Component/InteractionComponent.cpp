@@ -20,8 +20,9 @@ void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	LastFocusActor = CurrentFocusActor;
+	AActor* PrevFocus = CurrentFocusActor.Get(); // 레벨 전환등의 이유로 파괴되면 nullptr.
 	FindinteractiveActor();
+	AActor* NewFocus = CurrentFocusActor.Get();
 
 	/**
 	 * case 1: CurrentFocusActor == nullptr && LastFocusActor == nullptr => 아무것도 안 함.
@@ -30,53 +31,57 @@ void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	 * case 4: 둘 다 valid && CurrentFocusActor != LastFocusActor => LastFocusActor 하이라이트 해제, CurrentFocusActor 하이라이트.
 	 * case 5: 둘 다 valid && CurrentFocusActor == LastFocusActor => 아무것도 안 함.
 	 */
-	if (CurrentFocusActor == nullptr && LastFocusActor != nullptr) // case 2
+	if (PrevFocus == NewFocus) // case 1, 5
 	{
-		LastFocusActor->UnHighlightActor();
+		return;
 	}
-	else if (CurrentFocusActor != nullptr && LastFocusActor == nullptr) // case 3
+
+	if (IHighlightable* Prev = Cast<IHighlightable>(PrevFocus))
 	{
-		CurrentFocusActor->HighlightActor();
+		Prev->UnHighlightActor();
 	}
-	else if (CurrentFocusActor != nullptr && LastFocusActor != nullptr && CurrentFocusActor != LastFocusActor) // case 4
+	if (IHighlightable* New = Cast<IHighlightable>(NewFocus))
 	{
-		LastFocusActor->UnHighlightActor();
-		CurrentFocusActor->HighlightActor();
+		New->HighlightActor();
 	}
+}
+
+void UInteractionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (IHighlightable* Focus = Cast<IHighlightable>(CurrentFocusActor.Get()))
+	{
+		Focus->UnHighlightActor();
+	}
+	InteractiveActor.Reset();
+	CurrentFocusActor.Reset();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void UInteractionComponent::FindinteractiveActor()
 {
-	/**
-	 * case 1: nullptr 반환
-	 * case 2: 하이라이트 불가능한 액터 반환
-	 * case 3: 하이라이트 가능한 액터 반환
-	 */
 	AActor* TracedActor = CheckInteractiveActor();
+	/** TracedActor:
+	 * case 1: 플레이어가 허공을 바라보는 경우: nullptr 반환
+	 * case 2: 상호작용 불가능한 액터 반환
+	 * case 3: 상호작용 가능한 액터 반환
+	 */
 
-	if (!IsValid(TracedActor))
+	InteractiveActor = nullptr;
+	CurrentFocusActor = nullptr;
+
+	// case 1, 2
+	if (IsValid(TracedActor) == false||
+		TracedActor->GetClass()->ImplementsInterface(UDisguisableInterface::StaticClass()) == false)
 	{
-		// case 1
-		CurrentFocusActor = nullptr;
-		InteractiveActor = nullptr;
 		return;
 	}
 
-	// debug message. change it to use an outline.
-	// GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow, *InteractiveActor->GetName());
-	if (TracedActor->GetClass()->ImplementsInterface(UDisguisableInterface::StaticClass()) == false)
-	{
-		// case 2
-		CurrentFocusActor = nullptr;
-		InteractiveActor = nullptr;
-		return;
-	}
-	// case 3
+	InteractiveActor = TracedActor;
 	if (TracedActor->GetClass()->ImplementsInterface(UHighlightable::StaticClass()) == true)
 	{
 		CurrentFocusActor = TracedActor;
 	}
-	InteractiveActor = TracedActor;
 
 	// if the owner is a student, activate disguise button
 }
