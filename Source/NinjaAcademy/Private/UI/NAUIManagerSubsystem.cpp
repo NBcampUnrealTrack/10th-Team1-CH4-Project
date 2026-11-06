@@ -2,8 +2,95 @@
 
 #include "UI/NAUIManagerSubsystem.h"
 #include "Blueprint/UserWidget.h"
+#include "Core/NAGameState.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Manager/GameEventManager.h"
+
+void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+
+	if (UGameInstance* GameInstance = GetLocalPlayer()->GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
+		}
+	}
+}
+
+void UNAUIManagerSubsystem::Deinitialize()
+{
+	if (UGameInstance* GameInstance = GetLocalPlayer()->GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnGamePhaseUpdated.RemoveAll(this);
+		}
+	}
+
+	Super::Deinitialize();
+}
+
+void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
+{
+	Super::PlayerControllerChanged(NewPlayerController);
+
+	if (NewPlayerController)
+	{
+		if (const ANAGameState* GameState = NewPlayerController->GetWorld()->GetGameState<ANAGameState>())
+		{
+			HandleGamePhaseUpdated(GameState->GetGamePhase());
+		}
+	}
+}
+
+void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
+{
+	switch (Phase)
+	{
+	case EGamePhase::Lobby:
+		ShowHUD(LobbyHUDClass.LoadSynchronous());
+		break;
+	case EGamePhase::Preparation:
+	case EGamePhase::InProgress:
+		ShowHUD(GameHUDClass.LoadSynchronous());
+		break;
+	case EGamePhase::MainMenu:
+		HideHUD();
+		break;
+	default:
+		break;
+	}
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
+{
+	return ShowPopup(EscMenuClass.LoadSynchronous());
+}
+
+UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,
+	const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors)
+{
+	UClass* WidgetClass = ResultScreenClass.LoadSynchronous();
+	if (!WidgetClass)
+	{
+		return nullptr;
+	}
+
+	ClosePopup();
+	UNAResultWidget* Result = Cast<UNAResultWidget>(ShowScreen(WidgetClass));
+	if (Result)
+	{
+		HideHUD();
+		HideCommandInput();
+		Result->SetResults(bProfessorWon, Students, Professors);
+	}
+	return Result;
+}
 
 // 새로운 화면 표시
 UUserWidget* UNAUIManagerSubsystem::ShowScreen(
@@ -120,6 +207,12 @@ UUserWidget* UNAUIManagerSubsystem::ShowHUD(
 	if (!IsValid(PC))
 	{
 		return nullptr;
+	}
+
+	if (IsValid(CurrentHUD) && CurrentHUD->GetClass() == WidgetClass &&
+		CurrentHUD->GetOwningPlayer() == PC && CurrentHUD->IsInViewport())
+	{
+		return CurrentHUD.Get();
 	}
 
 	UUserWidget* NewHUD =
