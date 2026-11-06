@@ -12,6 +12,8 @@ UInteractionComponent::UInteractionComponent()
 	, InteractiveActor(nullptr)
 {
 	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false; // 기본은 꺼두고, 로컬 플레이어일 때만 켜기. 안그러면 다른 플레이어의 캐릭터에서도 틱이 돈다.
+	PrimaryComponentTick.TickInterval = 0.1f;
 }
 
 void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

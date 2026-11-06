@@ -65,6 +65,15 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
 }
 
+void AStudentCharacter::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	if (IsLocallyControlled())
+	{
+		InteractionComponent->SetComponentTickEnabled(true);
+	}
+}
+
 void AStudentCharacter::SetActorComponentSetting()
 {
 	if (IsValid(DisguiseComponent))
