@@ -33,6 +33,9 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+protected:
+	virtual void SetActorComponentSetting();
+
 public:
 	FORCEINLINE USpringArmComponent* GetSpringArmComponent() const { return SpringArm; };
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };

@@ -76,6 +76,23 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 }
 
+void ANAPlayerCharacter::SetActorComponentSetting()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+
+	if (IsValid(NAPlayerNameComponent))
+	{
+		APlayerController* PlayerController = Cast<APlayerController>(GetController());
+		if (IsValid(PlayerController))
+		{
+			NAPlayerNameComponent->SetOwnerPlayer(PlayerController->GetLocalPlayer());
+		}
+	}
+}
+
 void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
 	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);

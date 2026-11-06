@@ -41,7 +41,7 @@ void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(GetWorld()) || !IsValid(Controller) || !bCanAttack)
+	if (!IsLocallyControlled() || !IsValid(GetWorld()) || !bCanAttack)
 	{
 		return;
 	}
@@ -56,7 +56,7 @@ void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 
 void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(GetWorld()) || !IsValid(Controller) || !bCanXRaySight)
+	if (!IsLocallyControlled() || !IsValid(GetWorld()) || !bCanXRaySight)
 	{
 		return;
 	}

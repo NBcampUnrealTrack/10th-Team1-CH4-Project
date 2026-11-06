@@ -9,11 +9,11 @@
 #include "AI/Component/AnimalCryingComponent.h"
 #include "AI/Component/AnimalEatingComponent.h"
 #include "Character/StudentMinigameComponent.h"
-#include "Core/NAPlayerController.h"
-#include "Core/NAPlayerState.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
 #include "Data/Enum/PlayerFormType.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
@@ -48,6 +48,10 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	{
 		EnhancedInput->BindAction(DisguiseAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleDisguiseInput);
 
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleViewInfoInput);
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Completed, this, &AStudentCharacter::HandleStopViewingInfoInput);
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Canceled, this, &AStudentCharacter::HandleStopViewingInfoInput);
+
 		EnhancedInput->BindAction(CryAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleCryInput);
 		EnhancedInput->BindAction(EatAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleEatInput);
 
@@ -67,6 +71,8 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 void AStudentCharacter::SetActorComponentSetting()
 {
+	Super::SetActorComponentSetting();
+
 	if (IsValid(DisguiseComponent))
 	{
 		DisguiseComponent->SetOwner(this);
@@ -94,7 +100,7 @@ void AStudentCharacter::DisablePawn()
 
 void AStudentCharacter::Disguise()
 {
-	if (!IsValid(Controller) || !IsValid(DisguiseComponent))
+	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
 	{
 		return;
 	}
@@ -111,11 +117,11 @@ void AStudentCharacter::OnHitByShuriken()
 {
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
 
-	//if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	// if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
 	//{
 	//	NAPS->SetAlive(false);
-	//}
-	//Destroy();
+	// }
+	// Destroy();
 
 	ClientGetFaint();
 }
@@ -172,7 +178,7 @@ void AStudentCharacter::ServerSetDisguiseStaticMesh_Implementation(UStaticMesh* 
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 {
-	if (!IsValid(Controller) || !IsValid(DisguiseComponent))
+	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
 	{
 		return;
 	}
@@ -180,29 +186,61 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	DisguiseComponent->HandleDisguiseInput();
 }
 
-void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
+void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
-	// crying action
-
-	if (!IsValid(AnimalCryingComponent))
+	if (!IsLocallyControlled())
 	{
 		return;
 	}
 
+	// show object list widget
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
+
+	// test code
+	ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
+	if (!IsValid(NAPlayerState))
+	{
+		return;
+	}
+
+	FString Message = FString::Printf(TEXT("Current Score : %d"), NAPlayerState->GetScore());
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
+}
+
+void AStudentCharacter::HandleStopViewingInfoInput(const FInputActionValue& InValue)
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+
+	// hide object list widget
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Stop Viewing"));
+}
+
+void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
+{
+	if (!IsLocallyControlled() || !IsValid(AnimalCryingComponent))
+	{
+		return;
+	}
+
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
+
+	// crying action
 	AnimalCryingComponent->StartCrying();
 }
 
 void AStudentCharacter::HandleEatInput(const FInputActionValue& InValue)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
-	// eating action
-
-	if (!IsValid(AnimalEatingComponent))
+	if (!IsLocallyControlled() || !IsValid(AnimalEatingComponent))
 	{
 		return;
 	}
 
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
+
+	// eating action
 	AnimalEatingComponent->StartEating();
 }
 

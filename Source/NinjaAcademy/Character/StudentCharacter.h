@@ -30,9 +30,10 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-public:
-	void SetActorComponentSetting();
+protected:
+	virtual void SetActorComponentSetting() override;
 
+public:
 	void EnablePawn();
 	void DisablePawn();
 	void Disguise();
@@ -63,6 +64,9 @@ private:
 	void ServerSetDisguiseStaticMesh(UStaticMesh* StaticMesh);
 
 	void HandleDisguiseInput(const FInputActionValue& InValue);
+
+	void HandleViewInfoInput(const FInputActionValue& InValue);
+	void HandleStopViewingInfoInput(const FInputActionValue& InValue);
 
 	void HandleCryInput(const FInputActionValue& InValue);
 	void HandleEatInput(const FInputActionValue& InValue);
@@ -98,6 +102,9 @@ protected:
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
 	TObjectPtr<UInputAction> DisguiseAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
+	TObjectPtr<UInputAction> ViewInfoAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input|Animal")
 	TObjectPtr<UInputAction> CryAction;
