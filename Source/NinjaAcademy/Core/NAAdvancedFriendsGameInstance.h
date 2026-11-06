@@ -85,6 +85,9 @@ protected:
 		ENetworkFailure::Type FailureType,
 		const FString& ErrorString);
 
+	UFUNCTION()
+	void HandleJoinInProgressAllowedChanged(bool bIsAllowed);
+
 private:
 	// 초대받은 세션 참가 처리
 	void JoinPendingInviteSession();

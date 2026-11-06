@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Manager/GameEventManager.h"
 #include "Manager/SessionManager.h"
 
 UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer)
@@ -26,44 +27,52 @@ void UNAAdvancedFriendsGameInstance::Init()
 
 	SessionManager = GetSubsystem<USessionManager>();
 
-	if (IsValid(SessionManager) == false)
+	// SessionManager 이벤트 바인딩
+	if (IsValid(SessionManager) == true)
 	{
-		return;
+		// 세션 생성 완료 이벤트
+		SessionManager->OnCreateSessionComplete.AddUObject(
+			this,
+			&UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete);
+
+		// 세션 검색 완료 이벤트
+		SessionManager->OnFindSessionsComplete.AddUObject(
+			this,
+			&UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete);
+
+		// 세션 참가 완료 이벤트
+		SessionManager->OnJoinSessionComplete.AddUObject(
+			this,
+			&UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete);
+
+		// 세션 제거 완료 이벤트
+		SessionManager->OnDestroySessionComplete.AddUObject(
+			this,
+			&UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete);
+
+		// Steam 초대 수락 이벤트
+		SessionManager->OnSessionInviteAccepted.AddUObject(
+			this,
+			&UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted);
 	}
 
-	// 세션 생성 완료 이벤트
-	SessionManager->OnCreateSessionComplete.AddUObject(
-		this,
-		&UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete);
-
-	// 세션 검색 완료 이벤트
-	SessionManager->OnFindSessionsComplete.AddUObject(
-		this,
-		&UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete);
-
-	// 세션 참가 완료 이벤트
-	SessionManager->OnJoinSessionComplete.AddUObject(
-		this,
-		&UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete);
-
-	// 세션 제거 완료 이벤트
-	SessionManager->OnDestroySessionComplete.AddUObject(
-		this,
-		&UNAAdvancedFriendsGameInstance::HandleDestroySessionComplete);
-
-	// Steam 초대 수락 이벤트
-	SessionManager->OnSessionInviteAccepted.AddUObject(
-		this,
-		&UNAAdvancedFriendsGameInstance::HandleSessionInviteAccepted);
-
-	// 네트워크 연결 실패 이벤트
+	// 네트워크 연결 실패 이벤트 바인딩
 	GEngine->OnNetworkFailure().AddUObject(
 		this,
 		&UNAAdvancedFriendsGameInstance::HandleNetworkFailure);
+
+	// GameEventManager 이벤트 바인딩
+	UGameEventManager* GameEventManager = GetSubsystem<UGameEventManager>();
+
+	if (IsValid(GameEventManager) == true)
+	{
+		GameEventManager->OnJoinInProgressAllowedChanged.AddUObject(this, &ThisClass::HandleJoinInProgressAllowedChanged);
+	}
 }
 
 void UNAAdvancedFriendsGameInstance::Shutdown()
 {
+	// SessionManager 이벤트 바인딩 해제
 	if (IsValid(SessionManager) == true)
 	{
 		SessionManager->OnCreateSessionComplete.RemoveAll(this);
@@ -73,7 +82,16 @@ void UNAAdvancedFriendsGameInstance::Shutdown()
 		SessionManager->OnSessionInviteAccepted.RemoveAll(this);
 	}
 
+	// GEngine 이벤트 바인딩 해제
 	GEngine->OnNetworkFailure().RemoveAll(this);
+
+	// GameEventManager 이벤트 바인딩 해제
+	UGameEventManager* GameEventManager = GetSubsystem<UGameEventManager>();
+
+	if (IsValid(GameEventManager) == true)
+	{
+		GameEventManager->OnJoinInProgressAllowedChanged.RemoveAll(this);
+	}
 
 	ClearPendingInvite();
 
@@ -422,6 +440,28 @@ void UNAAdvancedFriendsGameInstance::HandleNetworkFailure(
 		// 우선 메인 메뉴로 이동하되, 로컬 세션이 남을 수 있음
 		ReturnToMainMenu();
 	}
+}
+
+void UNAAdvancedFriendsGameInstance::HandleJoinInProgressAllowedChanged(bool bIsAllowed)
+{
+	// 기존 세션 설정
+	FOnlineSessionSettings* CurrentSettings = SessionManager->GetSessionSettings();
+
+	if (CurrentSettings == nullptr)
+	{
+		return;
+	}
+
+	// 변경할 세션 설정
+	FOnlineSessionSettings NewSettings = *CurrentSettings;
+
+	NewSettings.bAllowInvites = bIsAllowed;
+	NewSettings.bAllowJoinInProgress = bIsAllowed;
+	NewSettings.bAllowJoinViaPresence = bIsAllowed;
+	NewSettings.bAllowJoinViaPresenceFriendsOnly = bIsAllowed;
+
+	// 세션 설정 업데이트
+	SessionManager->UpdateSessionSettings(NewSettings);
 }
 
 void UNAAdvancedFriendsGameInstance::JoinPendingInviteSession()
