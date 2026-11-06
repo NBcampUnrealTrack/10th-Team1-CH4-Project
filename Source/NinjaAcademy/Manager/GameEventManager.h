@@ -127,6 +127,14 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	bool                   // NewAliveState
 );
 
+/* 멀티플레이 */
+
+// 게임 진행 중 입장 가능 여부 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnJoinInProgressAllowedChanged,
+	bool // bIsAllowed
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -161,4 +169,7 @@ public:
 	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
 	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
 	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
+
+	/* 멀티플레이 이벤트 */
+	FOnJoinInProgressAllowedChanged OnJoinInProgressAllowedChanged;
 };
