@@ -22,10 +22,6 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UGameEventManager> GameEventManager;
 
-	// GameSettingManager
-	UPROPERTY()
-	TObjectPtr<UGameSettingManager> GameSettingManager;
-
 	// NAGameState
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;

@@ -3,12 +3,12 @@
 #include "Core/NAGameMode.h"
 
 #include "Algo/RandomShuffle.h"
+#include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
-#include "Character/ProfessorCharacter.h"
-#include "Character/StudentCharacter.h"
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
@@ -93,9 +93,6 @@ void ANAGameMode::InitGameState()
 			// GameEventManager 이벤트 바인딩
 			GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
 		}
-
-		// GameSettingManager 초기화
-		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
 	}
 
 	// NAGameState 초기화
@@ -113,6 +110,7 @@ void ANAGameMode::StartPreparation()
 	AssignPlayerRoles();
 
 	// 준비 시간 설정
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	NAGameState->SetPreparationTimeRemaining(GameSettingManager->PreparationDuration);
 
 	// Preparation 타이머 업데이트
@@ -166,6 +164,7 @@ void ANAGameMode::AssignPlayerRoles()
 	Algo::RandomShuffle(PlayerControllers);
 
 	// 목표 교수 수
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
 
 	// 역할 할당
@@ -196,6 +195,7 @@ void ANAGameMode::StartGame()
 	NAGameState->SetGamePhase(EGamePhase::InProgress);
 
 	// 게임 시간 설정
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	NAGameState->SetGameTimeRemaining(GameSettingManager->GameDuration);
 
 	// InProgress 타이머 업데이트
