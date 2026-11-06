@@ -23,6 +23,8 @@ protected:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
+	virtual void CopyProperties(APlayerState* NewPlayerState) override;
+
 public:
 	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
 	FORCEINLINE ERoleType GetRoleType() const { return RoleType; }

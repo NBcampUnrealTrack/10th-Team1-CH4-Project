@@ -48,7 +48,7 @@ public:
 	ANAGameMode();
 
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
-	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
 protected:
 	virtual void BeginPlay() override;

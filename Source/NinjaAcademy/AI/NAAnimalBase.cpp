@@ -4,10 +4,13 @@
 #include "AI/NAAnimalBase.h"
 #include "NAAIController.h"
 #include "NinjaAcademy.h"
+#include "Components/CapsuleComponent.h"
 #include "Component/AnimalCryingComponent.h"
 #include "Component/AnimalEatingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/OverlapResult.h"
 
 ANAAnimalBase::ANAAnimalBase()
 {
@@ -20,6 +23,9 @@ ANAAnimalBase::ANAAnimalBase()
 
 	AIControllerClass = ANAAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	GetCapsuleComponent()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
+	GetCapsuleComponent()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
 
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -48,7 +54,6 @@ void ANAAnimalBase::StartEating()
 {
 	if (HasAuthority() == true && EatingComponent)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("StartEating Called"));
 		EatingComponent->StartEating();
 	}
 }
@@ -57,7 +62,6 @@ void ANAAnimalBase::StartCrying()
 {
 	if (HasAuthority() == true && CryingComponent)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("StartCrying Called"));
 		CryingComponent->StartCrying();
 	}
 }
@@ -97,8 +101,39 @@ void ANAAnimalBase::ApplyAnimalData()
 	}
 }
 
-bool ANAAnimalBase::CanDisguise_Implementation() const
+bool ANAAnimalBase::CanDisguise_Implementation(AActor* Player) const
 {
+	if (Player == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Player is Invalid"));
+		return false;
+	}
+
+	const FBoxSphereBounds Bounds = GetMesh()->Bounds;
+	FVector BoxExtent = Bounds.BoxExtent;
+	FVector CenterLocation = Player->GetActorLocation();
+	FQuat QuatRotation = Player->GetActorRotation().Quaternion();
+
+	TArray<FOverlapResult> OverlapResults;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(Player);
+
+	bool bIsOverlapeed = GetWorld()->OverlapMultiByChannel
+	(
+		OverlapResults,
+		CenterLocation,
+		QuatRotation,
+		ECollisionChannel::ECC_Pawn,
+		FCollisionShape::MakeBox(BoxExtent),
+		Params
+	);
+	
+	if (bIsOverlapeed)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSometing")));
+		return false;
+	}
+
 	return true;
 }
 

@@ -30,26 +30,28 @@ UClass* ANAGameMode::GetDefaultPawnClassForController_Implementation(AController
 	return Super::GetDefaultPawnClassForController_Implementation(InController);
 }
 
-void ANAGameMode::PostLogin(APlayerController* NewPlayer)
+void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
 {
-	// Super에서 스폰하기 때문에 Super전에 Role을 정해야 함.
 	if (ANAPlayerState* NAPS = NewPlayer->GetPlayerState<ANAPlayerState>())
 	{
-		bool bHasProfessor = false;
-		for (APlayerState* Other : GameState->PlayerArray)
+		// 로비에서 이미 정해졌다면 건드리지 않음
+		if (NAPS->GetRoleType() == ERoleType::None)
 		{
-			const ANAPlayerState* O = Cast<ANAPlayerState>(Other);
-			if (O && O->GetRoleType() == ERoleType::Professor)
+			bool bHasProfessor = false;
+			for (APlayerState* Other : GameState->PlayerArray)
 			{
-				bHasProfessor = true;
-				break;
+				const ANAPlayerState* O = Cast<ANAPlayerState>(Other);
+				if (O && O != NAPS && O->GetRoleType() == ERoleType::Professor)
+				{
+					bHasProfessor = true;
+					break;
+				}
 			}
+			NAPS->SetRoleType(bHasProfessor ? ERoleType::Student : ERoleType::Professor);
 		}
-		// 임시 규칙: 첫 플레이어(호스트)는 교수, 나머지는 학생
-		NAPS->SetRoleType(bHasProfessor ? ERoleType::Student : ERoleType::Professor);
 	}
 
-	Super::PostLogin(NewPlayer);
+	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
 void ANAGameMode::BeginPlay()

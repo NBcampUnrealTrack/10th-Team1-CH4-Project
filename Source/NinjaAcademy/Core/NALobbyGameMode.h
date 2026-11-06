@@ -79,6 +79,10 @@ protected:
 	UFUNCTION()
 	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
 
+private:
+	// 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
+	void AssignRole();
+
 	/* Debug */
 protected:
 	// 플레이어 인원 현황 로그 출력

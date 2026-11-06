@@ -24,7 +24,7 @@ public:
 	ANAAnimalBase();
 
 public:
-	virtual bool CanDisguise_Implementation() const override;
+	virtual bool CanDisguise_Implementation(AActor* Player) const override;
 	virtual UDisguiseDataAsset* GetDisguiseDataAsset_Implementation() const override;
 	virtual void HighlightActor() override;
 	virtual void UnHighlightActor() override;
