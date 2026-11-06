@@ -33,6 +33,9 @@ void ANALobbyGameMode::BeginPlay()
 		NAGameState->SetGamePhase(EGamePhase::Lobby);
 		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
 	}
+
+	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 가능
+	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(true);
 }
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -145,6 +148,9 @@ void ANALobbyGameMode::CheckLobbyCountdownStart()
 
 void ANALobbyGameMode::StartLobbyCountdown()
 {
+	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 불가
+	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(false);
+
 	// OnLobbyCountdownStarted 이벤트 송출
 	GameEventManager->OnLobbyCountdownStarted.Broadcast();
 
@@ -177,6 +183,9 @@ void ANALobbyGameMode::UpdateLobbyCountdown()
 
 void ANALobbyGameMode::StopLobbyCountdown()
 {
+	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 가능
+	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(true);
+
 	// 카운트다운 진행 중인지 확인
 	if (GetWorldTimerManager().IsTimerActive(LobbyCountdownTimerHandle) == false)
 	{
