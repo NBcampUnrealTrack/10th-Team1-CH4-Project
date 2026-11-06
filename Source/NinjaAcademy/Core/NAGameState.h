@@ -31,9 +31,11 @@ protected:
 	// 게임 이벤트 바인딩 해제
 	void UnbindGameEvents();
 
+	/* Constructor */
 public:
 	ANAGameState();
 
+	/* AActor Interface */
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
