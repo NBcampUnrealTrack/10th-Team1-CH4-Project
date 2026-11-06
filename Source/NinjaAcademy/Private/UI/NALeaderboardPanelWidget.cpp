@@ -87,6 +87,10 @@ void UNALeaderboardPanelWidget::RefreshRows()
 
 	Students.Sort([](const ANAPlayerState& Left, const ANAPlayerState& Right)
 	{
+		if (Left.IsAlive() != Right.IsAlive())
+		{
+			return Left.IsAlive();
+		}
 		if (Left.GetStudentScore() != Right.GetStudentScore())
 		{
 			return Left.GetStudentScore() > Right.GetStudentScore();

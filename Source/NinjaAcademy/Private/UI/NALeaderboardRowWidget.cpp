@@ -13,7 +13,9 @@ void UNALeaderboardRowWidget::NativeOnInitialized()
 
 void UNALeaderboardRowWidget::SetRowData(int32 Rank, const FString& Nickname, int32 Score, bool bIsLocalPlayer, bool bIsAlive)
 {
-	TXT_Rank->SetText(FText::Format(NSLOCTEXT("NALeaderboard", "Rank", "{0}등"), FText::AsNumber(Rank)));
+	TXT_Rank->SetText(bIsAlive
+		? FText::Format(NSLOCTEXT("NALeaderboard", "Rank", "{0}등"), FText::AsNumber(Rank))
+		: NSLOCTEXT("NALeaderboard", "Unranked", "—"));
 	TXT_Score->SetText(FText::Format(NSLOCTEXT("NALeaderboard", "Score", "{0}점"), FText::AsNumber(Score)));
 
 	TXT_UserName->SetText(FText::FromString(Nickname));
