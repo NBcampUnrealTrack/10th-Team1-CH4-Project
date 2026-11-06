@@ -10,6 +10,14 @@ ANAPlayerState::ANAPlayerState()
 	bReplicates = true;
 }
 
+void ANAPlayerState::PostInitializeComponents()
+{
+	// GameEventManager 이벤트 바인딩
+	BindGameEvents();
+
+	Super::PostInitializeComponents();
+}
+
 void ANAPlayerState::BeginPlay()
 {
 	Super::BeginPlay();
@@ -219,9 +227,6 @@ UGameEventManager* ANAPlayerState::GetGameEventManager()
 
 		if (IsValid(GameEventManager) == true)
 		{
-			// 게임 이벤트 바인딩
-			BindGameEvents();
-
 			return GameEventManager;
 		}
 	}
@@ -232,22 +237,16 @@ UGameEventManager* ANAPlayerState::GetGameEventManager()
 
 void ANAPlayerState::BindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩
 }
 
 void ANAPlayerState::UnbindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩 해제
 }

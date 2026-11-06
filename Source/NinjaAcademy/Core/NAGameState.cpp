@@ -11,6 +11,14 @@ ANAGameState::ANAGameState()
 	bReplicates = true;
 }
 
+void ANAGameState::PostInitializeComponents()
+{
+	// GameEventManager 이벤트 바인딩
+	BindGameEvents();
+
+	Super::PostInitializeComponents();
+}
+
 void ANAGameState::BeginPlay()
 {
 	Super::BeginPlay();
@@ -165,9 +173,6 @@ UGameEventManager* ANAGameState::GetGameEventManager()
 
 		if (IsValid(GameEventManager) == true)
 		{
-			// 게임 이벤트 바인딩
-			BindGameEvents();
-
 			return GameEventManager;
 		}
 	}
@@ -178,11 +183,8 @@ UGameEventManager* ANAGameState::GetGameEventManager()
 
 void ANAGameState::BindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
@@ -192,11 +194,8 @@ void ANAGameState::BindGameEvents()
 
 void ANAGameState::UnbindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
