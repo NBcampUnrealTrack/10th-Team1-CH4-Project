@@ -3,44 +3,58 @@
 
 #include "UI/NACommandInputWidget.h"
 
+#include "UI/MiniGameCommandSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "NinjaAcademy.h"
 
 void UNACommandInputWidget::SetCommandSequence(
 	const TArray<EMiniGameCommand>& Commands)
 {
-	UTextBlock* const KeyLabel[] =
-		{
-			TXT_CommandKey_0.Get(),
-			TXT_CommandKey_1.Get(),
-			TXT_CommandKey_2.Get(),
-			TXT_CommandKey_3.Get(),
-			TXT_CommandKey_4.Get()};
+	InitializeCommandContainer(Commands.Num());
 
-	for (int32 KeyIndex = 0; KeyIndex < UE_ARRAY_COUNT(KeyLabel); ++KeyIndex)
+	for (int32 KeyIndex = 0; KeyIndex < Commands.Num(); ++KeyIndex)
 	{
-		// 이번 커맨드에 해당하는 키가 없는 칸은 빈 텍스트로 덮어씀
 		FText KeyText;
 
-		if (Commands.IsValidIndex(KeyIndex))
+		switch (Commands[KeyIndex])
 		{
-			switch (Commands[KeyIndex])
-			{
-			case EMiniGameCommand::ArrowUp:
-				KeyText = FText::AsCultureInvariant(TEXT("\u2191"));
-				break;
-			case EMiniGameCommand::ArrowDown:
-				KeyText = FText::AsCultureInvariant(TEXT("\u2193"));
-				break;
-			case EMiniGameCommand::ArrowLeft:
-				KeyText = FText::AsCultureInvariant(TEXT("\u2190"));
-				break;
-			case EMiniGameCommand::ArrowRight:
-				KeyText = FText::AsCultureInvariant(TEXT("\u2192"));
-				break;
-			}
+		case EMiniGameCommand::ArrowUp:
+			KeyText = FText::AsCultureInvariant(TEXT("\u2191"));
+			break;
+		case EMiniGameCommand::ArrowDown:
+			KeyText = FText::AsCultureInvariant(TEXT("\u2193"));
+			break;
+		case EMiniGameCommand::ArrowLeft:
+			KeyText = FText::AsCultureInvariant(TEXT("\u2190"));
+			break;
+		case EMiniGameCommand::ArrowRight:
+			KeyText = FText::AsCultureInvariant(TEXT("\u2192"));
+			break;
 		}
 
-		KeyLabel[KeyIndex]->SetText(KeyText);
+		CommandSlots[KeyIndex]->SetCommandText(KeyText);
 	}
+}
+
+void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
+{
+	ClearContainer();
+
+	for (int32 i = 0; i < CommandLength; ++i)
+	{
+		UMiniGameCommandSlot* CommandSlot = CreateWidget<UMiniGameCommandSlot>(GetOwningPlayer(), MiniGameCommandSlotClass);
+		UHorizontalBoxSlot* NewSlot = HorizontalBox_CommandContainer->AddChildToHorizontalBox(CommandSlot);
+		NewSlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+		NewSlot->SetHorizontalAlignment(HAlign_Fill);
+		NewSlot->SetVerticalAlignment(VAlign_Center);
+		CommandSlots.Add(CommandSlot);
+	}
+}
+
+void UNACommandInputWidget::ClearContainer()
+{
+	HorizontalBox_CommandContainer->ClearChildren();
+	CommandSlots.Reset();
 }
