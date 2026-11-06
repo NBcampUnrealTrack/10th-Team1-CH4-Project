@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Camera/CameraComponent.h"
+#include "Component/NAPlayerNameComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -19,10 +20,8 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 
 	bReplicates = true;
-	// GetMesh()->SetIsReplicated(true);
 
-	/*SetNetUpdateFrequency(300.f);
-	SetMinNetUpdateFrequency(100.f);*/
+	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;

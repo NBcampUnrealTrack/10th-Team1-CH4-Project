@@ -12,6 +12,7 @@ class USkeletalMesh;
 class UAnimInstance;
 class USpringArmComponent;
 class UCameraComponent;
+class UNAPlayerNameComponent;
 class UInputMappingContext;
 class UInputAction;
 struct FInputActionValue;
@@ -88,6 +89,16 @@ protected:
 	float PlayerCapsuleRadius;
 
 protected:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
+	TObjectPtr<UNAPlayerNameComponent> NAPlayerNameComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
+	TObjectPtr<USpringArmComponent> SpringArm;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
+	TObjectPtr<UCameraComponent> Camera;
+
+protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> MoveAction;
 
@@ -99,13 +110,6 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> JumpAction;
-
-protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
-	TObjectPtr<USpringArmComponent> SpringArm;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
-	TObjectPtr<UCameraComponent> Camera;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
