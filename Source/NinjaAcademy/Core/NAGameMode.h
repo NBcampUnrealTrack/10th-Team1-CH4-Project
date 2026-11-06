@@ -36,17 +36,21 @@ protected:
 private:
 	bool bProfessorAssigned = false;
 
+	/* Constructor */
 public:
 	ANAGameMode();
 
-	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
-	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
-
+	/* AActor Interface */
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	/* AGameModeBase Interface */
+protected:
 	virtual void InitGameState() override;
+
+	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
 	/* GameEventManager */
 private:
