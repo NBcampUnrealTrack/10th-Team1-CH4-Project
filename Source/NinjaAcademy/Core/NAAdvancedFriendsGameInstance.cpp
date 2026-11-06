@@ -485,9 +485,9 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 
 void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()
 {
-	checkf(MapDataAsset->LobbyMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's MainMenuMap is null"));
+	checkf(MapDataAsset->MainMenuMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's MainMenuMap is null"));
 
-	const FString MapPath = MapDataAsset->LobbyMap.ToSoftObjectPath().GetLongPackageName();
+	const FString MapPath = MapDataAsset->MainMenuMap.ToSoftObjectPath().GetLongPackageName();
 
 	if (MapPath.IsEmpty() == true)
 	{
