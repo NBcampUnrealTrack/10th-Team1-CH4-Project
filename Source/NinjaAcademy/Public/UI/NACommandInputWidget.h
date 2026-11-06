@@ -37,6 +37,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UMiniGameCommandSlot> MiniGameCommandSlotClass;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HeadCommandColor = FLinearColor(0.3f, 0.5f, 0.9f, 1.f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalCommandColor = FLinearColor(0.61f, 0.73f, 1.f, 1.f);
+
 	UPROPERTY()
 	TArray<TObjectPtr<UMiniGameCommandSlot>> CommandSlots;
 };

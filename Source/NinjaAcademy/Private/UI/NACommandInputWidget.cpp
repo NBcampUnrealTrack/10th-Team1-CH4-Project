@@ -45,6 +45,10 @@ void UNACommandInputWidget::PopFrontCommand()
 		CommandSlots[0]->RemoveFromParent();
 		CommandSlots.RemoveAt(0);
 	}
+	if (CommandSlots.Num() > 0)
+	{
+		CommandSlots[0]->SetBorderColor(HeadCommandColor);
+	}
 }
 
 void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
@@ -59,6 +63,15 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
 		NewSlot->SetHorizontalAlignment(HAlign_Fill);
 		NewSlot->SetVerticalAlignment(VAlign_Center);
 		CommandSlots.Add(CommandSlot);
+
+		if (i == 0)
+		{
+			CommandSlot->SetBorderColor(HeadCommandColor);
+		}
+		else
+		{
+			CommandSlot->SetBorderColor(NormalCommandColor);
+		}
 	}
 }
 
