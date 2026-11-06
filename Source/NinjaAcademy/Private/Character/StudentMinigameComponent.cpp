@@ -124,6 +124,9 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 				return;
 			}
 		}
+		// 일치하면 미니게임 UI에서 해당 커맨드를 제거
+		MiniGameUIInstance->PopFrontCommand();
+
 		// 모든 커맨드가 일치하면 미니게임 성공 처리
 		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 		{

@@ -38,6 +38,15 @@ void UNACommandInputWidget::SetCommandSequence(
 	}
 }
 
+void UNACommandInputWidget::PopFrontCommand()
+{
+	if (CommandSlots.Num() > 0)
+	{
+		CommandSlots[0]->RemoveFromParent();
+		CommandSlots.RemoveAt(0);
+	}
+}
+
 void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
 {
 	ClearContainer();

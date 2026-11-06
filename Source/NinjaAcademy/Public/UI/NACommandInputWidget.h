@@ -20,6 +20,9 @@ public:
 	// 미니게임의 목표 커맨드를 입력 순서대로 화면에 표시함.
 	void SetCommandSequence(const TArray<EMiniGameCommand>& Commands);
 
+	// 커맨드를 맞게 입력했을 때, 가장 앞의 커맨드를 제거함.
+	void PopFrontCommand();
+
 private:
 	// 위젯 초기화
 	void InitializeCommandContainer(int32 CommandLength);
