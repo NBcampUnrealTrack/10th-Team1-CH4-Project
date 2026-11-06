@@ -6,61 +6,6 @@
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 
-UGameEventManager* ANAGameState::GetGameEventManager()
-{
-	// 기존에 캐싱된 GameEventManager 반환
-	if (IsValid(GameEventManager) == true)
-	{
-		return GameEventManager;
-	}
-
-	// GameEventManager 초기화 시도
-	UGameInstance* GameInstance = GetGameInstance();
-	if (IsValid(GameInstance) == false)
-	{
-		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
-
-		if (IsValid(GameEventManager) == true)
-		{
-			// 게임 이벤트 바인딩
-			BindGameEvents();
-
-			return GameEventManager;
-		}
-	}
-
-	// GameEventManager 초기화 실패
-	return nullptr;
-}
-
-void ANAGameState::BindGameEvents()
-{
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
-
-	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
-	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
-	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
-}
-
-void ANAGameState::UnbindGameEvents()
-{
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
-
-	// GameEventManager 이벤트 바인딩 해제
-	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
-	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
-	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
-}
-
 ANAGameState::ANAGameState()
 {
 	bReplicates = true;
@@ -202,6 +147,61 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
 	DOREPLIFETIME(ThisClass, RemainingStudentCount);
+}
+
+UGameEventManager* ANAGameState::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANAGameState::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
+	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
+}
+
+void ANAGameState::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 }
 
 void ANAGameState::OnRep_GamePhase()

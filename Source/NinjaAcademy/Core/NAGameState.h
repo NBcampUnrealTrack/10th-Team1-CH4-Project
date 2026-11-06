@@ -16,6 +16,20 @@ class NINJAACADEMY_API ANAGameState : public AGameStateBase
 {
 	GENERATED_BODY()
 
+	/* Constructor */
+public:
+	ANAGameState();
+
+	/* AActor Interface */
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void AddPlayerState(APlayerState* PlayerState) override;
+	virtual void RemovePlayerState(APlayerState* PlayerState) override;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
 	/* GameEventManager */
 private:
 	UPROPERTY()
@@ -30,20 +44,6 @@ protected:
 
 	// 게임 이벤트 바인딩 해제
 	void UnbindGameEvents();
-
-	/* Constructor */
-public:
-	ANAGameState();
-
-	/* AActor Interface */
-protected:
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
-	virtual void AddPlayerState(APlayerState* PlayerState) override;
-	virtual void RemovePlayerState(APlayerState* PlayerState) override;
-
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
 	/* Game Phase */
 protected:
