@@ -88,7 +88,7 @@ UGameEventManager* ANAGameMode::GetGameEventManager()
 
 	// GameEventManager 초기화 시도
 	UGameInstance* GameInstance = GetGameInstance();
-	if (IsValid(GameInstance) == false)
+	if (IsValid(GameInstance) == true)
 	{
 		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
 
