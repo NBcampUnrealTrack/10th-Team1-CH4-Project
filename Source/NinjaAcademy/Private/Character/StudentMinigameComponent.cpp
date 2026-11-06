@@ -2,11 +2,12 @@
 
 #include "Character/StudentMinigameComponent.h"
 
-#include "EnhancedInputSubsystems.h"
-#include "NinjaAcademy.h"
-
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
+#include "UI/NACommandInputWidget.h"
+#include "NinjaAcademy.h"
+
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -173,7 +174,9 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("Command: ")) + LogText, true, true, FColor::Red, 5.f);
-	// UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
+	
+	// 미니게임 UI 출력
+	AddMiniGameUI();
 
 	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
 }
@@ -201,6 +204,9 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	bInMiniGame = false;
 	ConvertInputToMainGame();
 
+	// 미니게임 UI 제거
+	RemoveMiniGameUI();
+
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
 
@@ -214,6 +220,30 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 void UStudentMinigameComponent::MiniGameFailed()
 {
 	EndMiniGame(false);
+}
+
+void UStudentMinigameComponent::AddMiniGameUI()
+{
+	if (!MiniGameUIClass)
+	{
+		return;
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController()))
+	{
+		MiniGameUIInstance = CreateWidget<UNACommandInputWidget>(PC, MiniGameUIClass);
+		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand);
+		MiniGameUIInstance->AddToViewport();
+	}
+}
+
+void UStudentMinigameComponent::RemoveMiniGameUI()
+{
+	if (IsValid(MiniGameUIInstance))
+	{
+		MiniGameUIInstance->RemoveFromParent();
+		MiniGameUIInstance = nullptr;
+	}
 }
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)
