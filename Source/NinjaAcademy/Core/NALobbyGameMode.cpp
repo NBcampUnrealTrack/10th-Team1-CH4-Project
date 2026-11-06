@@ -78,7 +78,10 @@ UGameEventManager* ANALobbyGameMode::GetGameEventManager()
 void ANALobbyGameMode::BindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
@@ -88,7 +91,10 @@ void ANALobbyGameMode::BindGameEvents()
 void ANALobbyGameMode::UnbindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
