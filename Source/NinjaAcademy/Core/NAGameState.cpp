@@ -11,30 +11,6 @@ ANAGameState::ANAGameState()
 	bReplicates = true;
 }
 
-void ANAGameState::PostInitializeComponents()
-{
-	// GameInstance 초기화
-	UGameInstance* GameInstance = GetGameInstance();
-
-	// GameInstance 유효성 검증
-	if (IsValid(GameInstance) == true)
-	{
-		// GameEventManager 초기화
-		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
-
-		// GameEventManager 유효성 검증
-		if (IsValid(GameEventManager) == true)
-		{
-			// GameEventManager 이벤트 바인딩
-			GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
-			GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
-			GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
-		}
-	}
-
-	Super::PostInitializeComponents();
-}
-
 void ANAGameState::BeginPlay()
 {
 	Super::BeginPlay();
@@ -42,14 +18,7 @@ void ANAGameState::BeginPlay()
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩 해제
-		GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
-		GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
-		GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
-	}
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -180,9 +149,64 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, RemainingStudentCount);
 }
 
+UGameEventManager* ANAGameState::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANAGameState::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
+	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
+	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
+}
+
+void ANAGameState::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
+	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
+}
+
 void ANAGameState::OnRep_GamePhase()
 {
-	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
+	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
 
 void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
@@ -201,12 +225,12 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 
 	GamePhase = NewGamePhase;
 
-	GameEventManager->OnGamePhaseUpdated.Broadcast(GamePhase);
+	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
 
 void ANAGameState::OnRep_MaxPlayerCount()
 {
-	GameEventManager->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
+	GetGameEventManager()->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
 }
 
 void ANAGameState::SetMaxPlayerCount(int32 NewMaxPlayerCount)
@@ -225,12 +249,12 @@ void ANAGameState::SetMaxPlayerCount(int32 NewMaxPlayerCount)
 
 	MaxPlayerCount = FMath::Max(0, NewMaxPlayerCount);
 
-	GameEventManager->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
+	GetGameEventManager()->OnMaxPlayerCountUpdated.Broadcast(MaxPlayerCount);
 }
 
 void ANAGameState::OnRep_CurrentPlayerCount()
 {
-	GameEventManager->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
+	GetGameEventManager()->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
 }
 
 void ANAGameState::SetCurrentPlayerCount(int32 NewCurrentPlayerCount)
@@ -249,12 +273,12 @@ void ANAGameState::SetCurrentPlayerCount(int32 NewCurrentPlayerCount)
 
 	CurrentPlayerCount = FMath::Max(0, NewCurrentPlayerCount);
 
-	GameEventManager->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
+	GetGameEventManager()->OnCurrentPlayerCountUpdated.Broadcast(CurrentPlayerCount);
 }
 
 void ANAGameState::OnRep_ReadyPlayerCount()
 {
-	GameEventManager->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
+	GetGameEventManager()->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
 }
 
 void ANAGameState::SetReadyPlayerCount(int32 NewReadyPlayerCount)
@@ -273,7 +297,7 @@ void ANAGameState::SetReadyPlayerCount(int32 NewReadyPlayerCount)
 
 	ReadyPlayerCount = FMath::Max(0, NewReadyPlayerCount);
 
-	GameEventManager->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
+	GetGameEventManager()->OnReadyPlayerCountUpdated.Broadcast(ReadyPlayerCount);
 }
 
 void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewReadyState)
@@ -320,7 +344,7 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 
 void ANAGameState::OnRep_LobbyCountdownTimeRemaining()
 {
-	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+	GetGameEventManager()->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
 }
 
 void ANAGameState::SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining)
@@ -339,12 +363,12 @@ void ANAGameState::SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRem
 
 	LobbyCountdownTimeRemaining = FMath::Max(0.f, NewLobbyCountdownTimeRemaining);
 
-	GameEventManager->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+	GetGameEventManager()->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
 }
 
 void ANAGameState::OnRep_PreparationTimeRemaining()
 {
-	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
+	GetGameEventManager()->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
 }
 
 void ANAGameState::SetPreparationTimeRemaining(float NewPreparationTimeRemaining)
@@ -363,12 +387,12 @@ void ANAGameState::SetPreparationTimeRemaining(float NewPreparationTimeRemaining
 
 	PreparationTimeRemaining = FMath::Max(0.f, NewPreparationTimeRemaining);
 
-	GameEventManager->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
+	GetGameEventManager()->OnPreparationTimeRemainingUpdated.Broadcast(PreparationTimeRemaining);
 }
 
 void ANAGameState::OnRep_GameTimeRemaining()
 {
-	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
+	GetGameEventManager()->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
 }
 
 void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
@@ -387,12 +411,12 @@ void ANAGameState::SetGameTimeRemaining(float NewGameTimeRemaining)
 
 	GameTimeRemaining = FMath::Max(0.f, NewGameTimeRemaining);
 
-	GameEventManager->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
+	GetGameEventManager()->OnGameTimeRemainingUpdated.Broadcast(GameTimeRemaining);
 }
 
 void ANAGameState::OnRep_ProfessorCount()
 {
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
+	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
 }
 
 void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
@@ -411,12 +435,12 @@ void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
 
 	ProfessorCount = NewProfessorCount;
 
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
+	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
 }
 
 void ANAGameState::OnRep_StudentCount()
 {
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
+	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
 }
 
 void ANAGameState::SetStudentCount(int32 NewStudentCount)
@@ -435,7 +459,7 @@ void ANAGameState::SetStudentCount(int32 NewStudentCount)
 
 	StudentCount = NewStudentCount;
 
-	GameEventManager->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
+	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Student, StudentCount);
 }
 
 void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole)
@@ -498,7 +522,7 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 
 void ANAGameState::OnRep_RemainingStudentCount()
 {
-	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
 }
 
 void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
@@ -517,7 +541,7 @@ void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
 
 	RemainingStudentCount = NewRemainingStudentCount;
 
-	GameEventManager->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
 }
 
 void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)

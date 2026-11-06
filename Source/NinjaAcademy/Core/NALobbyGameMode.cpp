@@ -2,7 +2,6 @@
 
 #include "Core/NALobbyGameMode.h"
 
-
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -30,13 +29,8 @@ void ANALobbyGameMode::BeginPlay()
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩 해제
-		GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
-		GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
-	}
+	// GameEventManager 이벤트 바인딩 해제
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -45,29 +39,61 @@ void ANALobbyGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameInstance 초기화
-	UGameInstance* GameInstance = GetGameInstance();
-
-	// GameInstance 유효성 검증
-	if (IsValid(GameInstance) == true)
-	{
-		// GameEventManager 초기화
-		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
-
-		// GameEventManager 유효성 검증
-		if (IsValid(GameEventManager) == true)
-		{
-			// GameEventManager 이벤트 바인딩
-			GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
-			GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
-		}
-
-		// GameSettingManager 초기화
-		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
-	}
-
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+}
+
+UGameEventManager* ANALobbyGameMode::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANALobbyGameMode::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
+	GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+}
+
+void ANALobbyGameMode::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
+	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
 }
 
 bool ANALobbyGameMode::CanStartLobbyCountdown() const
@@ -164,21 +190,24 @@ void ANALobbyGameMode::StopLobbyCountdown()
 
 void ANALobbyGameMode::OnLobbyCountdownCompleted()
 {
-	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
+	// 게임 설정 매니저
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
 	// TEMP: 임시 게임 설정
 	GameSettingManager->GameMapType = EGameMapType::Default;
 	GameSettingManager->TargetProfessorCount = 1;
 	GameSettingManager->PreparationDuration = 10.f;
 	GameSettingManager->GameDuration = 30.f;
+	// ...
 
-	// 설정된 게임 맵의 MapId
+	// 설정된 게임 맵의 GameMapType
 	EGameMapType GameMapType = GameSettingManager->GameMapType;
 
 	// 로비에 있는 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
 	AssignRole();
 
 	// 서버 맵 전환
+	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
 	NAAdvancedFriendsGameInstance->TravelToGame(GameMapType);
 }
 
