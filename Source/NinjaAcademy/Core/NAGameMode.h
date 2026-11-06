@@ -18,10 +18,6 @@ class NINJAACADEMY_API ANAGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 protected:
-	// GameEventManager
-	UPROPERTY()
-	TObjectPtr<UGameEventManager> GameEventManager;
-
 	// NAGameState
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
@@ -51,6 +47,21 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual void InitGameState() override;
+
+	/* GameEventManager */
+private:
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
+
+protected:
+	// GameEventManager 반환 - 지연 초기화 (Lazy Initialization) 방식
+	UGameEventManager* GetGameEventManager();
+
+	// 게임 이벤트 바인딩
+	void BindGameEvents();
+
+	// 게임 이벤트 바인딩 해제
+	void UnbindGameEvents();
 
 	/* Preparation 단계 */
 protected:

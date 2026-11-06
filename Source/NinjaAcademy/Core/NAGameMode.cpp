@@ -64,12 +64,8 @@ void ANAGameMode::BeginPlay()
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩 해제
-		GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
-	}
+	// GameEventManager 이벤트 바인딩 해제
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -78,25 +74,59 @@ void ANAGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameInstance 초기화
-	UGameInstance* GameInstance = GetGameInstance();
+	// NAGameState 초기화
+	NAGameState = GetGameState<ANAGameState>();
+}
 
-	// GameInstance 유효성 검증
-	if (IsValid(GameInstance) == true)
+UGameEventManager* ANAGameMode::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
 	{
-		// GameEventManager 초기화
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+		return GameEventManager;
+	}
 
-		// GameEventManager 유효성 검증
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
 		if (IsValid(GameEventManager) == true)
 		{
-			// GameEventManager 이벤트 바인딩
-			GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
 		}
 	}
 
-	// NAGameState 초기화
-	NAGameState = GetGameState<ANAGameState>();
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANAGameMode::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+}
+
+void ANAGameMode::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
 }
 
 void ANAGameMode::StartPreparation()
