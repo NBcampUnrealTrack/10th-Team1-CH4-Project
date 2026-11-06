@@ -23,13 +23,17 @@ protected:
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
+	/* Constructor */
 public:
 	ANALobbyGameMode();
 
+	/* AActor Interface */
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	/* AGameModeBase Interface */
+protected:
 	virtual void InitGameState() override;
 
 	/* GameEventManager */
