@@ -2,11 +2,12 @@
 
 #include "Character/StudentMinigameComponent.h"
 
-#include "EnhancedInputSubsystems.h"
-#include "NinjaAcademy.h"
-
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
+#include "UI/NACommandInputWidget.h"
+#include "NinjaAcademy.h"
+
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -123,6 +124,9 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 				return;
 			}
 		}
+		// 일치하면 미니게임 UI에서 해당 커맨드를 제거
+		MiniGameUIInstance->PopFrontCommand();
+
 		// 모든 커맨드가 일치하면 미니게임 성공 처리
 		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 		{
@@ -173,7 +177,9 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("Command: ")) + LogText, true, true, FColor::Red, 5.f);
-	// UE_LOG(LogTemp, Warning, TEXT("MiniGame Command: %s"), *LogText);
+	
+	// 미니게임 UI 출력
+	AddMiniGameUI();
 
 	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
 }
@@ -201,6 +207,9 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	bInMiniGame = false;
 	ConvertInputToMainGame();
 
+	// 미니게임 UI 제거
+	RemoveMiniGameUI();
+
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
 
@@ -214,6 +223,30 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 void UStudentMinigameComponent::MiniGameFailed()
 {
 	EndMiniGame(false);
+}
+
+void UStudentMinigameComponent::AddMiniGameUI()
+{
+	if (!MiniGameUIClass)
+	{
+		return;
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController()))
+	{
+		MiniGameUIInstance = CreateWidget<UNACommandInputWidget>(PC, MiniGameUIClass);
+		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand);
+		MiniGameUIInstance->AddToViewport();
+	}
+}
+
+void UStudentMinigameComponent::RemoveMiniGameUI()
+{
+	if (IsValid(MiniGameUIInstance))
+	{
+		MiniGameUIInstance->RemoveFromParent();
+		MiniGameUIInstance = nullptr;
+	}
 }
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)
