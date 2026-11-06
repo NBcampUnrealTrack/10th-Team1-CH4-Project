@@ -9,6 +9,8 @@
 
 #include "NAPlayerState.generated.h"
 
+class UGameEventManager;
+
 UCLASS()
 class NINJAACADEMY_API ANAPlayerState : public APlayerState
 {
@@ -105,9 +107,21 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetAlive)
 	bool bIsAlive = true;
 
-protected:
-	TObjectPtr<class UGameEventManager> GameEventManager;
-
 private:
 	TMap<FName, int32> DisguiseScores;
+
+	/* GameEventManager */
+private:
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
+
+protected:
+	// GameEventManager 반환 - 지연 초기화 (Lazy Initialization) 방식
+	UGameEventManager* GetGameEventManager();
+
+	// 게임 이벤트 바인딩
+	void BindGameEvents();
+
+	// 게임 이벤트 바인딩 해제
+	void UnbindGameEvents();
 };
