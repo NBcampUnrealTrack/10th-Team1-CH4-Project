@@ -2,7 +2,6 @@
 
 #include "Core/NALobbyGameMode.h"
 
-
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -30,13 +29,8 @@ void ANALobbyGameMode::BeginPlay()
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩 해제
-		GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
-		GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
-	}
+	// GameEventManager 이벤트 바인딩 해제
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -51,23 +45,65 @@ void ANALobbyGameMode::InitGameState()
 	// GameInstance 유효성 검증
 	if (IsValid(GameInstance) == true)
 	{
-		// GameEventManager 초기화
-		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
-
-		// GameEventManager 유효성 검증
-		if (IsValid(GameEventManager) == true)
-		{
-			// GameEventManager 이벤트 바인딩
-			GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
-			GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
-		}
-
 		// GameSettingManager 초기화
 		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
 	}
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+}
+
+UGameEventManager* ANALobbyGameMode::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANALobbyGameMode::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
+	GameEventManager->OnReadyPlayerCountUpdated.AddUObject(this, &ThisClass::HandleReadyPlayerCountUpdated);
+}
+
+void ANALobbyGameMode::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);
+	GameEventManager->OnReadyPlayerCountUpdated.RemoveAll(this);
 }
 
 bool ANALobbyGameMode::CanStartLobbyCountdown() const
