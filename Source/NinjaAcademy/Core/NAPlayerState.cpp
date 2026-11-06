@@ -242,7 +242,10 @@ UGameEventManager* ANAPlayerState::GetGameEventManager()
 void ANAPlayerState::BindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩
 }
@@ -250,7 +253,10 @@ void ANAPlayerState::BindGameEvents()
 void ANAPlayerState::UnbindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩 해제
 }

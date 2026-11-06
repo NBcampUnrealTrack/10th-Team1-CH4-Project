@@ -113,7 +113,10 @@ UGameEventManager* ANAGameMode::GetGameEventManager()
 void ANAGameMode::BindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
@@ -122,7 +125,10 @@ void ANAGameMode::BindGameEvents()
 void ANAGameMode::UnbindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);

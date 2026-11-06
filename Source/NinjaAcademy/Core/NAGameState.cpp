@@ -184,7 +184,10 @@ UGameEventManager* ANAGameState::GetGameEventManager()
 void ANAGameState::BindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
@@ -195,7 +198,10 @@ void ANAGameState::BindGameEvents()
 void ANAGameState::UnbindGameEvents()
 {
 	// GameEventManager 초기화 보장
-	GetGameEventManager();
+	if (IsValid(GetGameEventManager()) == false)
+	{
+		return;
+	}
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
