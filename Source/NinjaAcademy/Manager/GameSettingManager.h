@@ -4,11 +4,10 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameMapType.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 
 #include "GameSettingManager.generated.h"
-
-enum class EGameMapType : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UGameSettingManager : public UGameInstanceSubsystem
@@ -29,5 +28,5 @@ public:
 	float GameDuration = 300.f;
 
 	// 게임 맵 종류
-	EGameMapType GameMapType;
+	EGameMapType GameMapType = EGameMapType::None;
 };
