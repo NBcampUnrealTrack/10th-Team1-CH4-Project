@@ -14,6 +14,14 @@ ANALobbyGameMode::ANALobbyGameMode()
 	bUseSeamlessTravel = true;
 }
 
+void ANALobbyGameMode::PostInitializeComponents()
+{
+	// GameEventManager 이벤트 바인딩
+	BindGameEvents();
+
+	Super::PostInitializeComponents();
+}
+
 void ANALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -59,9 +67,6 @@ UGameEventManager* ANALobbyGameMode::GetGameEventManager()
 
 		if (IsValid(GameEventManager) == true)
 		{
-			// 게임 이벤트 바인딩
-			BindGameEvents();
-
 			return GameEventManager;
 		}
 	}
@@ -72,11 +77,8 @@ UGameEventManager* ANALobbyGameMode::GetGameEventManager()
 
 void ANALobbyGameMode::BindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnCurrentPlayerCountUpdated.AddUObject(this, &ThisClass::HandleCurrentPlayerCountUpdated);
@@ -85,11 +87,8 @@ void ANALobbyGameMode::BindGameEvents()
 
 void ANALobbyGameMode::UnbindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnCurrentPlayerCountUpdated.RemoveAll(this);

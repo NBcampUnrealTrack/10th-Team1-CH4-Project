@@ -54,6 +54,14 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
+void ANAGameMode::PostInitializeComponents()
+{
+	// GameEventManager 이벤트 바인딩
+	BindGameEvents();
+
+	Super::PostInitializeComponents();
+}
+
 void ANAGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -94,9 +102,6 @@ UGameEventManager* ANAGameMode::GetGameEventManager()
 
 		if (IsValid(GameEventManager) == true)
 		{
-			// 게임 이벤트 바인딩
-			BindGameEvents();
-
 			return GameEventManager;
 		}
 	}
@@ -107,11 +112,8 @@ UGameEventManager* ANAGameMode::GetGameEventManager()
 
 void ANAGameMode::BindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
@@ -119,11 +121,8 @@ void ANAGameMode::BindGameEvents()
 
 void ANAGameMode::UnbindGameEvents()
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == false)
-	{
-		return;
-	}
+	// GameEventManager 초기화 보장
+	GetGameEventManager();
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
