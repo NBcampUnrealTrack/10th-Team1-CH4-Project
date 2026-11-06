@@ -163,7 +163,7 @@ void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 	ServerSetStudentScore(StudentScore + ScoreChange);
 }
 
-void ANAPlayerState::SetDisguiseScore(FName ObjectName, int32 DisguisePoint)
+void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
 {
 	if (!HasAuthority())
 	{

@@ -212,7 +212,7 @@ void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	FString Message = FString::Printf(TEXT("Current Score : %d"), NAPlayerState->GetScore());
+	FString Message = FString::Printf(TEXT("Current Score : %d"), NAPlayerState->GetStudentScore());
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
 }
 

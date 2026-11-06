@@ -229,5 +229,5 @@ void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController,
 	}
 
 	int32 Point = DisguisePointRow->Point;
-	NAPlayerState->SetDisguiseScore(DisguiseID, Point);
+	NAPlayerState->SetDisguisePoint(DisguiseID, Point);
 }
