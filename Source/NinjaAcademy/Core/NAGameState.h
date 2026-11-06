@@ -16,16 +16,12 @@ class NINJAACADEMY_API ANAGameState : public AGameStateBase
 {
 	GENERATED_BODY()
 
-protected:
-	// GameEventManager
-	UPROPERTY()
-	TObjectPtr<UGameEventManager> GameEventManager;
-
+	/* Constructor */
 public:
 	ANAGameState();
 
+	/* AActor Interface */
 protected:
-	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -33,6 +29,21 @@ protected:
 	virtual void RemovePlayerState(APlayerState* PlayerState) override;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
+	/* GameEventManager */
+private:
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
+
+protected:
+	// GameEventManager 반환 - 지연 초기화 (Lazy Initialization) 방식
+	UGameEventManager* GetGameEventManager();
+
+	// 게임 이벤트 바인딩
+	void BindGameEvents();
+
+	// 게임 이벤트 바인딩 해제
+	void UnbindGameEvents();
 
 	/* Game Phase */
 protected:

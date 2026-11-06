@@ -13,21 +13,12 @@ ANAPlayerState::ANAPlayerState()
 void ANAPlayerState::BeginPlay()
 {
 	Super::BeginPlay();
-
-	// GameEventManager 초기화
-	GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-
-	// GameEventManager 유효성 검증
-	checkf(
-		IsValid(GameEventManager),
-		TEXT("GameEventManager is invalid."));
-
-	// GameEventManager 이벤트 바인딩
 }
 
 void ANAPlayerState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager의 모든 이벤트 바인딩 해제
+	// GameEventManager 이벤트 바인딩 해제
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -58,27 +49,17 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 
 void ANAPlayerState::OnRep_SetPlayerNickname()
 {
-	GameEventManager->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
+	GetGameEventManager()->OnPlayerNicknameUpdated.Broadcast(this, PlayerNickname);
 }
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
-	UGameInstance* GI = GetGameInstance();
-	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
-	{
-		Mgr->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
-	}
-	//GameEventManager->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
+	GetGameEventManager()->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
 void ANAPlayerState::OnRep_SetReady()
 {
-	UGameInstance* GI = GetGameInstance();
-	if (UGameEventManager* Mgr = GI ? GI->GetSubsystem<UGameEventManager>() : nullptr)
-	{
-		Mgr->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
-	}
-	//GameEventManager->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+	GetGameEventManager()->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
 }
 
 void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNickname)
@@ -116,17 +97,17 @@ void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 
 void ANAPlayerState::OnRep_SetStudentScore()
 {
-	GameEventManager->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
+	GetGameEventManager()->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
 }
 
 void ANAPlayerState::OnRep_SetDisguising()
 {
-	GameEventManager->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
+	GetGameEventManager()->OnPlayerDisguisingStateUpdated.Broadcast(this, bIsDisguising);
 }
 
 void ANAPlayerState::OnRep_SetAlive()
 {
-	GameEventManager->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
+	GetGameEventManager()->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
 }
 
 void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
@@ -224,4 +205,53 @@ void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 void ANAPlayerState::SetAlive(bool bNewAliveState)
 {
 	ServerSetAlive(bNewAliveState);
+}
+
+UGameEventManager* ANAPlayerState::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANAPlayerState::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+}
+
+void ANAPlayerState::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
 }

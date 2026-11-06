@@ -19,27 +19,39 @@ class NINJAACADEMY_API ANALobbyGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 protected:
-	// GameEventManager
-	UPROPERTY()
-	TObjectPtr<UGameEventManager> GameEventManager;
-
-	// GameSettingManager
-	UPROPERTY()
-	TObjectPtr<UGameSettingManager> GameSettingManager;
-
 	// NAGameState
 	UPROPERTY()
 	TObjectPtr<ANAGameState> NAGameState;
 
+	/* Constructor */
 public:
 	ANALobbyGameMode();
 
+	/* AActor Interface */
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	/* AGameModeBase Interface */
+protected:
 	virtual void InitGameState() override;
 
+	/* GameEventManager */
+private:
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
+
+protected:
+	// GameEventManager 반환 - 지연 초기화 (Lazy Initialization) 방식
+	UGameEventManager* GetGameEventManager();
+
+	// 게임 이벤트 바인딩
+	void BindGameEvents();
+
+	// 게임 이벤트 바인딩 해제
+	void UnbindGameEvents();
+
+	/* Lobby */
 protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
 	float LobbyCoundownTime = 5.f;

@@ -3,12 +3,12 @@
 #include "Core/NAGameMode.h"
 
 #include "Algo/RandomShuffle.h"
+#include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
-#include "Character/ProfessorCharacter.h"
-#include "Character/StudentCharacter.h"
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
@@ -64,12 +64,8 @@ void ANAGameMode::BeginPlay()
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// GameEventManager 유효성 검증
-	if (IsValid(GameEventManager) == true)
-	{
-		// GameEventManager 이벤트 바인딩 해제
-		GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
-	}
+	// GameEventManager 이벤트 바인딩 해제
+	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -78,28 +74,59 @@ void ANAGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	// GameInstance 초기화
-	UGameInstance* GameInstance = GetGameInstance();
-
-	// GameInstance 유효성 검증
-	if (IsValid(GameInstance) == true)
-	{
-		// GameEventManager 초기화
-		GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-
-		// GameEventManager 유효성 검증
-		if (IsValid(GameEventManager) == true)
-		{
-			// GameEventManager 이벤트 바인딩
-			GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
-		}
-
-		// GameSettingManager 초기화
-		GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
-	}
-
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+}
+
+UGameEventManager* ANAGameMode::GetGameEventManager()
+{
+	// 기존에 캐싱된 GameEventManager 반환
+	if (IsValid(GameEventManager) == true)
+	{
+		return GameEventManager;
+	}
+
+	// GameEventManager 초기화 시도
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == false)
+	{
+		GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+
+		if (IsValid(GameEventManager) == true)
+		{
+			// 게임 이벤트 바인딩
+			BindGameEvents();
+
+			return GameEventManager;
+		}
+	}
+
+	// GameEventManager 초기화 실패
+	return nullptr;
+}
+
+void ANAGameMode::BindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+}
+
+void ANAGameMode::UnbindGameEvents()
+{
+	// GameEventManager 유효성 검증
+	if (IsValid(GameEventManager) == false)
+	{
+		return;
+	}
+
+	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
 }
 
 void ANAGameMode::StartPreparation()
@@ -113,6 +140,7 @@ void ANAGameMode::StartPreparation()
 	AssignPlayerRoles();
 
 	// 준비 시간 설정
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	NAGameState->SetPreparationTimeRemaining(GameSettingManager->PreparationDuration);
 
 	// Preparation 타이머 업데이트
@@ -166,6 +194,7 @@ void ANAGameMode::AssignPlayerRoles()
 	Algo::RandomShuffle(PlayerControllers);
 
 	// 목표 교수 수
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
 
 	// 역할 할당
@@ -196,6 +225,7 @@ void ANAGameMode::StartGame()
 	NAGameState->SetGamePhase(EGamePhase::InProgress);
 
 	// 게임 시간 설정
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	NAGameState->SetGameTimeRemaining(GameSettingManager->GameDuration);
 
 	// InProgress 타이머 업데이트
