@@ -16,7 +16,12 @@ class NINJAACADEMY_API UNALeaderboardRowWidget : public UUserWidget
 public:
 	void SetRowData(int32 Rank, const FString& Nickname, int32 Score, bool bIsLocalPlayer, bool bIsAlive);
 
+protected:
+	virtual void NativeOnInitialized() override;
+
 private:
+	FSlateColor DefaultNicknameColor;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> TXT_Rank;
 
