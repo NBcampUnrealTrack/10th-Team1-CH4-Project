@@ -42,8 +42,12 @@ public:
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
 public:
-	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
-	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
+	// void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
+	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh);
+	void SetPlayerSkeletalMeshLocation(FVector Location);
+	void SetPlayerCapsuleHeight(float CollisionHeight);
+	void SetPlayerCapsuleRadius(float CollisionRadius);
+	// void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimInstance(UClass* AnimInstance);
 
@@ -63,8 +67,8 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerAnimInstance();
 
-	UFUNCTION()
-	void OnRep_SetPlayerCapsuleSize();
+	/*UFUNCTION()
+	void OnRep_SetPlayerCapsuleSize();*/
 
 	UFUNCTION()
 	void OnRep_SetPlayerCapsuleHeight();
@@ -72,8 +76,20 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerCapsuleRadius();
 
+	/*UFUNCTION(Server, Reliable)
+	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);*/
+
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
+	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerSkeletalMeshLocation(FVector Location);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerCapsuleHeight(float CollisionHeight);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerCapsuleRadius(float CollisionRadius);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
@@ -82,8 +98,8 @@ private:
 	void ServerSetPlayerAnimInstance(UClass* AnimInstance);
 
 	// test
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
+	/*UFUNCTION(Server, Reliable)
+	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);*/
 
 	UFUNCTION(Server, Reliable)
 	void SetMaxWalkSpeed(float InMaxWalkSpeed);
@@ -97,26 +113,29 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
 	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
 
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMeshLocation)
+	FVector PlayerSkeletalMeshLocation;
+
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
 	bool bIsSkeletalMeshVisible = true;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerAnimInstance)
 	TObjectPtr<UClass> PlayerAnimInstance;
 
-	UPROPERTY(Replicated)
-	float PlayerCapsuleHeight;
+	// UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleSize)
+	// TPair<float, float> PlayerCapsuleSize; // Radius, Height
 
-	UPROPERTY(Replicated)
-	float PlayerCapsuleRadius;
-
-	/*UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleHeight)
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleHeight)
 	float PlayerCapsuleHeight;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleRadius)
-	float PlayerCapsuleRadius;*/
+	float PlayerCapsuleRadius;
 
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMeshLocation)
-	FVector PlayerSkeletalMeshLocation;
+	/*UPROPERTY(Replicated)
+	float PlayerCapsuleHeight;
+
+	UPROPERTY(Replicated)
+	float PlayerCapsuleRadius;*/
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

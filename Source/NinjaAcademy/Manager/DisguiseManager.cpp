@@ -171,7 +171,16 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 	ObjectDisguiseData.StaticMesh = nullptr;*/
 
 	Student->SetPlayerSkeletalMeshVisibility(true);
-	Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+
+	Student->SetPlayerCapsuleRadius(CollisionRadius);
+	Student->SetPlayerCapsuleHeight(CollisionHeight);
+
+	// Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+	Student->SetPlayerSkeletalMesh(SkeletalMesh);
+
+	FVector Location = FVector(0.f, 0.f, -CollisionHeight);
+	Student->SetPlayerSkeletalMeshLocation(Location);
+
 	Student->SetPlayerAnimInstance(AnimInstance);
 	// Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
 	Student->SetDisguiseStaticMesh(nullptr);

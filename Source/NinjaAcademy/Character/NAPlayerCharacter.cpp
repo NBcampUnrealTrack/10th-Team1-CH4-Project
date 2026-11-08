@@ -70,11 +70,12 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
+	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
+	// DOREPLIFETIME(ThisClass, PlayerCapsuleSize);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
-	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 }
 
 void ANAPlayerCharacter::SetActorComponentSetting()
@@ -94,14 +95,34 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 	}
 }
 
-void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+// void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+//{
+//	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+// }
+
+// void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
+//{
+//	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
+// }
+
+void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh)
 {
-	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+	ServerSetPlayerSkeletalMesh(SkeletalMesh);
 }
 
-void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
+void ANAPlayerCharacter::SetPlayerSkeletalMeshLocation(FVector Location)
 {
-	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
+	ServerSetPlayerSkeletalMeshLocation(Location);
+}
+
+void ANAPlayerCharacter::SetPlayerCapsuleHeight(float CollisionHeight)
+{
+	ServerSetPlayerCapsuleHeight(CollisionHeight);
+}
+
+void ANAPlayerCharacter::SetPlayerCapsuleRadius(float CollisionRadius)
+{
+	ServerSetPlayerCapsuleRadius(CollisionRadius);
 }
 
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
@@ -131,10 +152,13 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
 {
-	/*FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);*/
-
 	GetMesh()->SetRelativeLocation(PlayerSkeletalMeshLocation);
+
+	// 메시 위치 스무딩을 방지하기 위한 코드
+	// BaseTranslationOffset : 생성자 시점의 Mesh 상대 위치
+	// Simulated Proxy(다른 클라이언트)에서는 CharacterMovementComponent가 메시의 상대 위치를 BaseTranslationOffset을 기준으로 매 프레임 다시 계산해 덮어씀
+	// GetRelativeLocation() 값은 PlayerSkeletalMeshLocation여도 실제 렌더링 위치는 이전 값으로 보임
+	BaseTranslationOffset = PlayerSkeletalMeshLocation;
 }
 
 void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
@@ -147,19 +171,49 @@ void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
 	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
 }
 
-void ANAPlayerCharacter::OnRep_SetPlayerCapsuleSize()
-{
-	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
-}
+// void ANAPlayerCharacter::OnRep_SetPlayerCapsuleSize()
+//{
+//	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
+// }
 
 void ANAPlayerCharacter::OnRep_SetPlayerCapsuleHeight()
 {
-	GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
+	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
+
+	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
+	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
+	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
+	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
+	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleHeight, PlayerCapsuleRadius);
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerCapsuleRadius()
 {
 	GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh)
+{
+	PlayerSkeletalMesh = SkeletalMesh;
+	OnRep_SetPlayerSkeletalMesh();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshLocation_Implementation(FVector Location)
+{
+	PlayerSkeletalMeshLocation = Location;
+	OnRep_SetPlayerSkeletalMeshLocation();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerCapsuleHeight_Implementation(float CollisionHeight)
+{
+	PlayerCapsuleHeight = CollisionHeight;
+	OnRep_SetPlayerCapsuleHeight();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerCapsuleRadius_Implementation(float CollisionRadius)
+{
+	PlayerCapsuleRadius = CollisionRadius;
+	OnRep_SetPlayerCapsuleRadius();
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
@@ -169,28 +223,26 @@ void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bo
 	OnRep_SetSkeletalMeshVisibility();
 }
 
-void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
-{
-	PlayerCapsuleRadius = CollisionRadius;
-	// OnRep_SetPlayerCapsuleRadius();
-
-	PlayerCapsuleHeight = CollisionHeight;
-	// OnRep_SetPlayerCapsuleHeight();
-
-	OnRep_SetPlayerCapsuleSize();
-
-	PlayerSkeletalMeshLocation = FVector::Zero();
-
-	FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);
-
-	PlayerSkeletalMeshLocation.Z -= PlayerCapsuleHeight;
-
-	OnRep_SetPlayerSkeletalMeshLocation();
-
-	PlayerSkeletalMesh = SkeletalMesh;
-	OnRep_SetPlayerSkeletalMesh();
-}
+// void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+//{
+//	PlayerSkeletalMesh = SkeletalMesh;
+//	OnRep_SetPlayerSkeletalMesh();
+//
+//	PlayerSkeletalMeshLocation = FVector(0.f, 0.f, -CollisionHeight);
+//	OnRep_SetPlayerSkeletalMeshLocation();
+//
+//	FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
+//	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);
+//
+//	PlayerCapsuleRadius = CollisionRadius;
+//	OnRep_SetPlayerCapsuleRadius();
+//
+//	PlayerCapsuleHeight = CollisionHeight;
+//	OnRep_SetPlayerCapsuleHeight();
+//
+//	// PlayerCapsuleSize.Key = PlayerCapsuleRadius, PlayerCapsuleHeight;
+//	// OnRep_SetPlayerCapsuleSize();
+// }
 
 void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
 {
@@ -209,21 +261,21 @@ void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
 }
 
-void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
-{
-	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
-	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
-	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
-	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
-	PlayerSkeletalMeshLocation = GetCapsuleComponent()->GetRelativeLocation();
-	PlayerSkeletalMeshLocation.Z = -PlayerCapsuleHeight;
-
-	OnRep_SetPlayerSkeletalMesh();
-	OnRep_SetPlayerAnimInstance();
-	OnRep_SetPlayerCapsuleHeight();
-	OnRep_SetPlayerCapsuleRadius();
-	OnRep_SetPlayerSkeletalMeshLocation();
-}
+// void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
+//{
+//	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
+//	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
+//	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
+//	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
+//	PlayerSkeletalMeshLocation = GetCapsuleComponent()->GetRelativeLocation();
+//	PlayerSkeletalMeshLocation.Z = -PlayerCapsuleHeight;
+//
+//	OnRep_SetPlayerSkeletalMesh();
+//	OnRep_SetPlayerAnimInstance();
+//	OnRep_SetPlayerCapsuleHeight();
+//	OnRep_SetPlayerCapsuleRadius();
+//	OnRep_SetPlayerSkeletalMeshLocation();
+// }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 {
