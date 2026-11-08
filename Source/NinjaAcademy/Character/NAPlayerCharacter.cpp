@@ -74,6 +74,7 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
+	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 }
 
 void ANAPlayerCharacter::SetActorComponentSetting()
@@ -96,6 +97,11 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
 	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+}
+
+void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
+{
+	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 }
 
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
@@ -121,8 +127,14 @@ void ANAPlayerCharacter::ForceStopRunning()
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
-	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
-	// GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
+{
+	/*FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);*/
+
+	GetMesh()->SetRelativeLocation(PlayerSkeletalMeshLocation);
 }
 
 void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
@@ -135,24 +147,55 @@ void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
 	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
 }
 
+void ANAPlayerCharacter::OnRep_SetPlayerCapsuleSize()
+{
+	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerCapsuleHeight()
+{
+	GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerCapsuleRadius()
+{
+	GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
+}
+
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
+
 	OnRep_SetSkeletalMeshVisibility();
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
-	PlayerSkeletalMesh = SkeletalMesh;
-	PlayerCapsuleHeight = FMath::Max(0.f, CollisionHeight);
-	PlayerCapsuleRadius = FMath::Max(0.f, CollisionRadius);
+	PlayerCapsuleRadius = CollisionRadius;
+	// OnRep_SetPlayerCapsuleRadius();
 
+	PlayerCapsuleHeight = CollisionHeight;
+	// OnRep_SetPlayerCapsuleHeight();
+
+	OnRep_SetPlayerCapsuleSize();
+
+	PlayerSkeletalMeshLocation = FVector::Zero();
+
+	FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);
+
+	PlayerSkeletalMeshLocation.Z -= PlayerCapsuleHeight;
+
+	OnRep_SetPlayerSkeletalMeshLocation();
+
+	PlayerSkeletalMesh = SkeletalMesh;
 	OnRep_SetPlayerSkeletalMesh();
 }
 
 void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
 {
 	PlayerAnimInstance = AnimInstance;
+
 	OnRep_SetPlayerAnimInstance();
 }
 
@@ -164,6 +207,22 @@ void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
+}
+
+void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
+{
+	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
+	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
+	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
+	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
+	PlayerSkeletalMeshLocation = GetCapsuleComponent()->GetRelativeLocation();
+	PlayerSkeletalMeshLocation.Z = -PlayerCapsuleHeight;
+
+	OnRep_SetPlayerSkeletalMesh();
+	OnRep_SetPlayerAnimInstance();
+	OnRep_SetPlayerCapsuleHeight();
+	OnRep_SetPlayerCapsuleRadius();
+	OnRep_SetPlayerSkeletalMeshLocation();
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)

@@ -6,6 +6,7 @@
 
 #include "Character/NAPlayerCharacter.h"
 #include "Character/XRay.h"
+#include "Data/Struct/DisguiseStruct.h"
 
 #include "StudentCharacter.generated.h"
 
@@ -40,6 +41,8 @@ public:
 	void Disguise();
 
 	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
+	void SetDisguiseStaticMeshZLocation(float Location);
+	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 
 	void OnHitByShuriken();
 
@@ -61,8 +64,18 @@ private:
 	UFUNCTION()
 	void OnRep_SetDisguiseStaticMesh();
 
+	UFUNCTION()
+	void OnRep_SetDisguiseStaticMeshLocation();
+
 	UFUNCTION(Server, Reliable)
 	void ServerSetDisguiseStaticMesh(UStaticMesh* StaticMesh);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetDisguiseStaticMeshZLocation(float ZLocation);
+
+	// test
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 
 	void HandleDisguiseInput(const FInputActionValue& InValue);
 
@@ -80,6 +93,9 @@ private:
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
 	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMeshLocation)
+	float DisguiseStaticMeshZLocation;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

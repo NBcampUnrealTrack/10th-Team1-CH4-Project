@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Struct/DisguiseStruct.h"
 #include "GameFramework/Character.h"
 
 #include "NAPlayerCharacter.generated.h"
@@ -42,6 +43,7 @@ public:
 
 public:
 	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
+	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimInstance(UClass* AnimInstance);
 
@@ -53,10 +55,22 @@ private:
 	void OnRep_SetPlayerSkeletalMesh();
 
 	UFUNCTION()
+	void OnRep_SetPlayerSkeletalMeshLocation();
+
+	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
 
 	UFUNCTION()
 	void OnRep_SetPlayerAnimInstance();
+
+	UFUNCTION()
+	void OnRep_SetPlayerCapsuleSize();
+
+	UFUNCTION()
+	void OnRep_SetPlayerCapsuleHeight();
+
+	UFUNCTION()
+	void OnRep_SetPlayerCapsuleRadius();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
@@ -66,6 +80,10 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerAnimInstance(UClass* AnimInstance);
+
+	// test
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
 	UFUNCTION(Server, Reliable)
 	void SetMaxWalkSpeed(float InMaxWalkSpeed);
@@ -90,6 +108,15 @@ protected:
 
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
+
+	/*UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleHeight)
+	float PlayerCapsuleHeight;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleRadius)
+	float PlayerCapsuleRadius;*/
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMeshLocation)
+	FVector PlayerSkeletalMeshLocation;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

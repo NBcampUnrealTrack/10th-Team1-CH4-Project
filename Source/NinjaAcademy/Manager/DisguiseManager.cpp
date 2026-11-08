@@ -161,18 +161,31 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius)
 {
+	/*FAnimalDisguiseData AnimalDisguiseData{};
+	AnimalDisguiseData.SkeletalMesh = SkeletalMesh;
+	AnimalDisguiseData.AnimClass = AnimInstance;
+	AnimalDisguiseData.CollisionHeight = CollisionHeight;
+	AnimalDisguiseData.CollisionRadius = CollisionRadius;*/
+
+	/*FObjectDisguiseData ObjectDisguiseData{};
+	ObjectDisguiseData.StaticMesh = nullptr;*/
+
 	Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
 	Student->SetPlayerAnimInstance(AnimInstance);
+	// Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
 	Student->SetDisguiseStaticMesh(nullptr);
+	// Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
 {
-	Student->SetPlayerSkeletalMeshVisibility(true);
+	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
+
+	/*Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerSkeletalMesh(AnimalDataAsset->Mesh, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
 	Student->SetPlayerAnimInstance(AnimalDataAsset->AnimClass);
-	Student->SetDisguiseStaticMesh(nullptr);
+	Student->SetDisguiseStaticMesh(nullptr);*/
 
 	UAnimalCryingComponent* AnimalCryingComponent = Student->GetAnimalCryingComponent();
 	if (IsValid(AnimalCryingComponent))
@@ -190,18 +203,36 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataA
 
 void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh)
 {
+	UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent();
+	if (!IsValid(DisguiseComponent))
+	{
+		return;
+	}
+
+	float CapsuleHeight = DisguiseComponent->GetDefaultCapsuleHeight();
+
+	/*FObjectDisguiseData ObjectDisguiseData{};
+	ObjectDisguiseData.StaticMesh = StaticMesh;
+	ObjectDisguiseData.ZLocation = -CapsuleHeight;*/
+
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(StaticMesh);
+	Student->SetDisguiseStaticMeshZLocation(-CapsuleHeight);
+	// Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset)
 {
-	Student->SetPlayerSkeletalMeshVisibility(false);
-	Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);
+	ToObject(Student, ObjectDataAsset->Mesh);
+
+	/*Student->SetPlayerSkeletalMeshVisibility(false);
+	Student->SetDisguiseStaticMesh(ObjectDataAsset->Mesh);*/
 }
 
 void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset)
 {
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("AddDisguisePoint Function Called"));
+
 	ANAPlayerState* NAPlayerState = NAPlayerController->GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
 	{
@@ -228,6 +259,10 @@ void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController,
 		return;
 	}
 
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("AddDisguisePoint Function Succeed"));
+
 	int32 Point = DisguisePointRow->Point;
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Point: ") + Point);
+
 	NAPlayerState->SetDisguisePoint(DisguiseID, Point);
 }

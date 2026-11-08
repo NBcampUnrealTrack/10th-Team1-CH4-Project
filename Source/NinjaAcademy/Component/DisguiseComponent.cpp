@@ -9,8 +9,8 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
-#include "Manager/DisguiseManager.h"
 #include "Disguise/NADisguiseObject.h"
+#include "Manager/DisguiseManager.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: DisguiseCooldown(10.f)

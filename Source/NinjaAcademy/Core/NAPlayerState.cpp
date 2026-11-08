@@ -8,6 +8,8 @@
 ANAPlayerState::ANAPlayerState()
 {
 	bReplicates = true;
+
+	DisguisePoints.Empty();
 }
 
 void ANAPlayerState::PostInitializeComponents()
@@ -122,6 +124,7 @@ void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
 {
 	if (StudentScore == NewStudentScore)
 	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("Not Updated"));
 		return;
 	}
 
@@ -173,11 +176,6 @@ void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 
 void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
 {
-	if (!HasAuthority())
-	{
-		return;
-	}
-
 	int32 PointChange{};
 
 	if (DisguisePoints.Contains(ObjectName))

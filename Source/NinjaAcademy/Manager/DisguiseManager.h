@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Struct/DisguiseStruct.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 
 #include "DisguiseManager.generated.h"

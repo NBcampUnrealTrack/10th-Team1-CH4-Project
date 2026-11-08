@@ -67,6 +67,7 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
+	DOREPLIFETIME(ThisClass, DisguiseStaticMeshZLocation);
 }
 
 void AStudentCharacter::PawnClientRestart()
@@ -120,6 +121,16 @@ void AStudentCharacter::Disguise()
 void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
 {
 	ServerSetDisguiseStaticMesh(StaticMesh);
+}
+
+void AStudentCharacter::SetDisguiseStaticMeshZLocation(float Location)
+{
+	ServerSetDisguiseStaticMeshZLocation(Location);
+}
+
+void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
+{
+	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void AStudentCharacter::OnHitByShuriken()
@@ -179,10 +190,39 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 }
 
+void AStudentCharacter::OnRep_SetDisguiseStaticMeshLocation()
+{
+	if (!IsValid(DisguiseStaticMeshComponent))
+	{
+		return;
+	}
+
+	FVector Location = DisguiseStaticMeshComponent->GetRelativeLocation();
+	Location.Z = DisguiseStaticMeshZLocation;
+	DisguiseStaticMeshComponent->SetRelativeLocation(Location);
+}
+
 void AStudentCharacter::ServerSetDisguiseStaticMesh_Implementation(UStaticMesh* StaticMesh)
 {
 	DisguiseStaticMesh = StaticMesh;
+
 	OnRep_SetDisguiseStaticMesh();
+}
+
+void AStudentCharacter::ServerSetDisguiseStaticMeshZLocation_Implementation(float ZLocation)
+{
+	DisguiseStaticMeshZLocation = ZLocation;
+
+	OnRep_SetDisguiseStaticMeshLocation();
+}
+
+void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObjectDisguiseData ObjectDisguiseData)
+{
+	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
+	DisguiseStaticMeshZLocation = ObjectDisguiseData.ZLocation;
+
+	OnRep_SetDisguiseStaticMesh();
+	OnRep_SetDisguiseStaticMeshLocation();
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
