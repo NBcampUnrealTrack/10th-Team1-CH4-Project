@@ -6,6 +6,8 @@
 #include "Blueprint/UserWidget.h"
 #include "NACommandInputWidget.generated.h"
 
+class UMiniGameCommandSlot;
+class UHorizontalBox;
 class UTextBlock;
 enum class EMiniGameCommand : uint8;
 
@@ -14,24 +16,33 @@ class NINJAACADEMY_API UNACommandInputWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
-	public:
+public:
 	// 미니게임의 목표 커맨드를 입력 순서대로 화면에 표시함.
 	void SetCommandSequence(const TArray<EMiniGameCommand>& Commands);
 
-	private:
-		// 위젯 바인딩
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_CommandKey_0;
+	// 커맨드를 맞게 입력했을 때, 가장 앞의 커맨드를 제거함.
+	void PopFrontCommand();
 
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_CommandKey_1;
+private:
+	// 위젯 초기화
+	void InitializeCommandContainer(int32 CommandLength);
 
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_CommandKey_2;
+	void ClearContainer();
 
+protected:
+	// 위젯 바인딩
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_CommandKey_3;
+	TObjectPtr<UHorizontalBox> HorizontalBox_CommandContainer;
 
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_CommandKey_4;
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<UMiniGameCommandSlot> MiniGameCommandSlotClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor HeadCommandColor = FLinearColor(0.3f, 0.5f, 0.9f, 1.f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FLinearColor NormalCommandColor = FLinearColor(0.61f, 0.73f, 1.f, 1.f);
+
+	UPROPERTY()
+	TArray<TObjectPtr<UMiniGameCommandSlot>> CommandSlots;
 };

@@ -171,12 +171,15 @@ void AStudentCharacter::RecoverFromFaint()
 
 void AStudentCharacter::ActivateXRay()
 {
+	DisguiseStaticMeshComponent->SetRenderCustomDepth(true);
+	DisguiseStaticMeshComponent->SetCustomDepthStencilValue(CUSTOM_STENCIL_XRAY);
 	GetMesh()->SetRenderCustomDepth(true);
 	GetMesh()->SetCustomDepthStencilValue(CUSTOM_STENCIL_XRAY);
 }
 
 void AStudentCharacter::DeactivateXRay()
 {
+	DisguiseStaticMeshComponent->SetRenderCustomDepth(false);
 	GetMesh()->SetRenderCustomDepth(false);
 }
 

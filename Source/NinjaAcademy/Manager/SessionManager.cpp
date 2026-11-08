@@ -124,6 +124,14 @@ void USessionManager::FinishSessionOperation()
 
 			DestroySessionDelegateHandle.Reset();
 		}
+
+		if (UpdateSessionDelegateHandle.IsValid() == true)
+		{
+			SessionInterface->ClearOnUpdateSessionCompleteDelegate_Handle(
+				UpdateSessionDelegateHandle);
+
+			UpdateSessionDelegateHandle.Reset();
+		}
 	}
 
 	CurrentOperation = ESessionOperation::None;
@@ -371,6 +379,59 @@ bool USessionManager::IsBusy() const
 	return CurrentOperation != ESessionOperation::None;
 }
 
+FOnlineSessionSettings* USessionManager::GetSessionSettings() const
+{
+	if (SessionInterface.IsValid() == false)
+	{
+		return nullptr;
+	}
+
+	FNamedOnlineSession* NamedSession = SessionInterface->GetNamedSession(NAME_GameSession);
+
+	if (NamedSession == nullptr)
+	{
+		return nullptr;
+	}
+
+	return &NamedSession->SessionSettings;
+}
+
+bool USessionManager::UpdateSessionSettings(FOnlineSessionSettings& NewSettings)
+{
+	if (SessionInterface.IsValid() == false)
+	{
+		return false;
+	}
+
+	if (HasNamedSession() == false)
+	{
+		return false;
+	}
+
+	if (StartSessionOperation(ESessionOperation::Update) == false)
+	{
+		return false;
+	}
+
+	UpdateSessionDelegateHandle = SessionInterface->AddOnUpdateSessionCompleteDelegate_Handle(
+		FOnUpdateSessionCompleteDelegate::CreateUObject(
+			this,
+			&USessionManager::HandleUpdateSessionComplete));
+
+	const bool bStarted = SessionInterface->UpdateSession(
+		NAME_GameSession,
+		NewSettings,
+		true);
+
+	if (bStarted == false)
+	{
+		FinishSessionOperation();
+		return false;
+	}
+
+	return true;
+}
+
 void USessionManager::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
@@ -420,6 +481,17 @@ void USessionManager::HandleDestroySessionComplete(
 	FinishSessionOperation();
 
 	OnDestroySessionComplete.Broadcast(
+		SessionName,
+		bWasSuccessful);
+}
+
+void USessionManager::HandleUpdateSessionComplete(
+	FName SessionName,
+	bool bWasSuccessful)
+{
+	FinishSessionOperation();
+
+	OnUpdateSessionComplete.Broadcast(
 		SessionName,
 		bWasSuccessful);
 }

@@ -4,6 +4,7 @@
 #include "UI/NAUIManagerSubsystem.h"
 #include "Components/Button.h"
 #include "Engine/LocalPlayer.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 {
@@ -97,7 +98,7 @@ void UNAMainMenuWidget::HandleJoinClicked()
 // QUIT 버튼
 void UNAMainMenuWidget::HandleQuitClicked()
 {
-	UE_LOG(LogTemp, Warning, TEXT("QUIT Clicked"));
+	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
 }
 
 // SETTINGS 버튼

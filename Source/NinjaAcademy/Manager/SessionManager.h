@@ -19,7 +19,8 @@ enum class ESessionOperation : uint8
 	Create,
 	Find,
 	Join,
-	Destroy
+	Destroy,
+	Update,
 };
 
 // 세션 생성 완료
@@ -42,6 +43,12 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 // 세션 제거 완료
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnDestroySessionComplete,
+	FName,
+	bool);
+
+// 세션 설정 업데이트 완료
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnUpdateSessionComplete,
 	FName,
 	bool);
 
@@ -91,12 +98,19 @@ public:
 	// 현재 세션 작업 진행 여부
 	bool IsBusy() const;
 
+	// 현재 세션 설정 반환
+	FOnlineSessionSettings* GetSessionSettings() const;
+
+	// 세션 설정 업데이트 (반영 성공 여부 반환)
+	bool UpdateSessionSettings(FOnlineSessionSettings& NewSettings);
+
 public:
 	// 세션 작업 완료 이벤트
 	FOnCreateSessionComplete OnCreateSessionComplete;
 	FOnFindSessionsComplete OnFindSessionsComplete;
 	FOnJoinSessionComplete OnJoinSessionComplete;
 	FOnDestroySessionComplete OnDestroySessionComplete;
+	FOnUpdateSessionComplete OnUpdateSessionComplete;
 
 	// Steam 초대 수락 이벤트
 	FOnSessionInviteAccepted OnSessionInviteAccepted;
@@ -129,6 +143,11 @@ private:
 		FName SessionName,
 		bool bWasSuccessful);
 
+	// 세션 설정 업데이트 완료
+	void HandleUpdateSessionComplete(
+		FName SessionName,
+		bool bWasSuccessful);
+
 	// 세션 초대 수락
 	void HandleSessionUserInviteAccepted(
 		const bool bWasSuccessful,
@@ -151,6 +170,7 @@ private:
 	FDelegateHandle FindSessionsDelegateHandle;
 	FDelegateHandle JoinSessionDelegateHandle;
 	FDelegateHandle DestroySessionDelegateHandle;
+	FDelegateHandle UpdateSessionDelegateHandle;
 
 	// 초대 수락 델리게이트 핸들
 	FDelegateHandle InviteAcceptedDelegateHandle;

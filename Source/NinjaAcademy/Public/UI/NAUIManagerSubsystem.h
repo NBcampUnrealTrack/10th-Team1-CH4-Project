@@ -4,9 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
+#include "UI/NAResultWidget.h"
 #include "NAUIManagerSubsystem.generated.h"
 
 class UUserWidget;
+enum class EGamePhase : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
@@ -14,6 +16,17 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 	GENERATED_BODY()
 
 	public:
+		virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+		virtual void Deinitialize() override;
+		virtual void PlayerControllerChanged(APlayerController* NewPlayerController) override;
+
+		UFUNCTION(BlueprintCallable, Category = "UI")
+		UUserWidget* ShowEscMenu();
+
+		UFUNCTION(BlueprintCallable, Category = "UI")
+		UNAResultWidget* ShowMatchResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
+			const TArray<FNAProfessorResult>& Professors);
+
 		// UI 화면 표시
 		UFUNCTION(BlueprintCallable, Category = "UI")
 		UUserWidget* ShowScreen(TSubclassOf<UUserWidget> WidgetClass);
@@ -48,6 +61,24 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 		void ClosePopup();
 
 	private:
+		void HandleGamePhaseUpdated(EGamePhase Phase);
+
+		UPROPERTY()
+		TSoftClassPtr<UUserWidget> EscMenuClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_EscMenu.WBP_EscMenu_C"))};
+
+		UPROPERTY()
+		TSoftClassPtr<UNAResultWidget> ResultScreenClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_ResultScreen.WBP_ResultScreen_C"))};
+
+		UPROPERTY()
+		TSoftClassPtr<UUserWidget> GameHUDClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_GameHUDWidget.WBP_GameHUDWidget_C"))};
+
+		UPROPERTY()
+		TSoftClassPtr<UUserWidget> LobbyHUDClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_LobbyHUDWidget.WBP_LobbyHUDWidget_C"))};
+
 		// 현재 화면에 표시 중인 스크린,
 		// (Transient)는 변수를 실행 중에만 사용하고 저장 데이터에는 기록하지 않음.
 		UPROPERTY(Transient)
