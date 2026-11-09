@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -7,6 +7,7 @@
 #include "NAMainMenuWidget.generated.h"
 
 class UButton;
+class UEditableText;
 
 UCLASS()
 class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
@@ -54,6 +55,14 @@ class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 	void HandleCreditsClicked();
 
 	private:
+	void BindNicknameInput();
+
+	UFUNCTION()
+	void HandleNicknameCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UEditableText> NicknameInput;
+
 	// HOST 클릭할 때 표시할 위젯
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> HostMenuClass;

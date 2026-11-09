@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -24,6 +24,8 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void ReceivedPlayer() override;
+	virtual void OnRep_PlayerState() override;
 
 	virtual void OnPossess(APawn* InPawn) override;
 
@@ -54,6 +56,8 @@ public:
 	TObjectPtr<UInputMappingContext> AnimalMappingContext;
 
 private:
+	void InitializeNickname();
+
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
 };
