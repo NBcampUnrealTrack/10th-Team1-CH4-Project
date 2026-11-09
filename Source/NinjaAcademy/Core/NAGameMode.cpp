@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAGameMode.h"
 
@@ -144,39 +144,27 @@ void ANAGameMode::StartPreparation()
 	// 역할 할당
 	AssignPlayerRoles();
 
-	// 준비 시간 설정
+	// 게임 준비 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	NAGameState->SetPreparationTimeRemaining(GameSettingManager->PreparationDuration);
+	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PreparationDuration;
+	NAGameState->SetPreparationEndServerTime(PreparationEndServerTime);
 
 	// Preparation 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
-		PreparationTimeTimerHandle,
+		PreparationTimerHandle,
 		this,
-		&ThisClass::UpdatePreparationTime,
-		PreparationTimeUpdateInterval,
-		true);
+		&ThisClass::HandlePreparationTimerExpired,
+		GameSettingManager->PreparationDuration,
+		false);
 }
 
-void ANAGameMode::UpdatePreparationTime()
-{
-	const float PreparationTimeRemaining = NAGameState->GetPreparationTimeRemaining();
-
-	// Preparation 단계 종료
-	if (PreparationTimeRemaining <= 0.f)
-	{
-		OnPreparationFinished();
-	}
-
-	NAGameState->SetPreparationTimeRemaining(PreparationTimeRemaining - PreparationTimeUpdateInterval);
-}
-
-void ANAGameMode::OnPreparationFinished()
+void ANAGameMode::HandlePreparationTimerExpired()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Preparation Finished"));
 
-	GetWorldTimerManager().ClearTimer(PreparationTimeTimerHandle);
+	GetWorldTimerManager().ClearTimer(PreparationTimerHandle);
 
-	StartGame();
+	StartPlayPhase();
 }
 
 void ANAGameMode::AssignPlayerRoles()
@@ -222,44 +210,37 @@ void ANAGameMode::AssignPlayerRoles()
 	}
 }
 
-void ANAGameMode::StartGame()
+void ANAGameMode::StartPlayPhase()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Started"));
 
-	// InProgress 단계 설정
-	NAGameState->SetGamePhase(EGamePhase::InProgress);
+	// Play 단계 설정
+	NAGameState->SetGamePhase(EGamePhase::Play);
 
-	// 게임 시간 설정
+	// 게임 플레이 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	NAGameState->SetGameTimeRemaining(GameSettingManager->GameDuration);
+	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PlayDuration;
+	NAGameState->SetPlayEndServerTime(PlayEndServerTime);
 
-	// InProgress 타이머 업데이트
+	// Play 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
-		GameTimeTimerHandle,
+		PlayTimerHandle,
 		this,
-		&ThisClass::UpdateGameTime,
-		GameTimeUpdateInterval,
-		true);
+		&ThisClass::HandlePlayTimerExpired,
+		GameSettingManager->PlayDuration,
+		false);
 }
 
-void ANAGameMode::UpdateGameTime()
+void ANAGameMode::HandlePlayTimerExpired()
 {
-	const float GameTimeRemaining = NAGameState->GetGameTimeRemaining();
-
-	// Preparation 단계 종료
-	if (GameTimeRemaining <= 0.f)
-	{
-		OnGameFinished();
-	}
-
-	NAGameState->SetGameTimeRemaining(GameTimeRemaining - GameTimeUpdateInterval);
+	HandleGameFinished();
 }
 
-void ANAGameMode::OnGameFinished()
+void ANAGameMode::HandleGameFinished()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
 
-	GetWorldTimerManager().ClearTimer(GameTimeTimerHandle);
+	GetWorldTimerManager().ClearTimer(PlayTimerHandle);
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
@@ -279,5 +260,5 @@ void ANAGameMode::ReturnToLobby()
 
 void ANAGameMode::HandleAllStudentsEliminated()
 {
-	OnGameFinished();
+	HandleGameFinished();
 }

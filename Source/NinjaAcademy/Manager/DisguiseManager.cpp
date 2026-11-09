@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/DisguiseManager.h"
 
@@ -157,6 +157,7 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 		DisguiseComponent->GetDefaultAnimClass(),
 		DisguiseComponent->GetDefaultCapsuleHeight(),
 		DisguiseComponent->GetDefaultCapsuleRadius());
+	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius)
@@ -208,6 +209,11 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataA
 	{
 		AnimalEatingComponent->SetMontage(AnimalDataAsset->EatMontage);
 	}
+
+	if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
+	{
+		DisguiseComponent->SetPlayerForm(EPlayerFormType::Animal);
+	}
 }
 
 void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh)
@@ -229,6 +235,7 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticM
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(StaticMesh);
 	Student->SetDisguiseStaticMeshZLocation(-CapsuleHeight);
+	DisguiseComponent->SetPlayerForm(EPlayerFormType::Object);
 	// Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 

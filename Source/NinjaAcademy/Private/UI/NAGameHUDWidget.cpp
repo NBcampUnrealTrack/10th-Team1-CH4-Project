@@ -6,13 +6,13 @@
 #include "AI/NAAnimalBase.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Component/DisguiseComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/NAGameState.h"
-#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "Manager/GameEventManager.h"
+#include "TimerManager.h"
 
 void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
 {
@@ -29,15 +29,11 @@ void UNAGameHUDWidget::NativeConstruct()
 
 	MatchTimerText = Cast<UTextBlock>(GetWidgetFromName(TEXT("TXT_MatchTimer")));
 
-	if (UGameInstance* GameInstance = GetGameInstance())
+	DisplayedMatchSeconds = INDEX_NONE;
+	if (UWorld* World = GetWorld(); World && MatchTimerText)
 	{
-		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
-		{
-			const auto RefreshOnUpdate = [this](auto) { RefreshMatchTimer(); };
-			Events->OnGamePhaseUpdated.AddWeakLambda(this, RefreshOnUpdate);
-			Events->OnPreparationTimeRemainingUpdated.AddWeakLambda(this, RefreshOnUpdate);
-			Events->OnGameTimeRemainingUpdated.AddWeakLambda(this, RefreshOnUpdate);
-		}
+		World->GetTimerManager().SetTimer(
+			MatchTimerRefreshHandle, this, &ThisClass::RefreshMatchTimer, 0.1f, true);
 	}
 
 	RefreshMatchTimer();
@@ -57,16 +53,12 @@ void UNAGameHUDWidget::NativeDestruct()
 		PlayerController->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePossessedPawnChanged);
 	}
 
-	if (UGameInstance* GameInstance = GetGameInstance())
+	if (UWorld* World = GetWorld())
 	{
-		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
-		{
-			Events->OnGamePhaseUpdated.RemoveAll(this);
-			Events->OnPreparationTimeRemainingUpdated.RemoveAll(this);
-			Events->OnGameTimeRemainingUpdated.RemoveAll(this);
-		}
+		World->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
 	}
 
+	UnbindPlayerForm();
 	Super::NativeDestruct();
 }
 
@@ -79,26 +71,34 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 		return;
 	}
 
-	float RemainingTime;
+	double EndServerTime;
 	switch (GameState->GetGamePhase())
 	{
 	case EGamePhase::Preparation:
-		RemainingTime = GameState->GetPreparationTimeRemaining();
+		EndServerTime = GameState->GetPreparationEndServerTime();
 		break;
-	case EGamePhase::InProgress:
-		RemainingTime = GameState->GetGameTimeRemaining();
+	case EGamePhase::Play:
+		EndServerTime = GameState->GetPlayEndServerTime();
 		break;
 	default:
 		return;
 	}
 
-	const int32 TotalSeconds = FMath::CeilToInt(FMath::Max(0.f, RemainingTime));
+	const double RemainingTime = EndServerTime > 0.0 ? EndServerTime - GameState->GetServerWorldTimeSeconds() : 0.0;
+	const int32 TotalSeconds = FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
+	if (TotalSeconds == DisplayedMatchSeconds)
+	{
+		return;
+	}
+
+	DisplayedMatchSeconds = TotalSeconds;
 	MatchTimerText->SetText(FText::FromString(FString::Printf(
 		TEXT("%02d:%02d"), TotalSeconds / 60, TotalSeconds % 60)));
 }
 
 void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
 {
+	UnbindPlayerForm();
 	if (!NewPawn)
 	{
 		return;
@@ -108,13 +108,49 @@ void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* Ne
 	{
 		SetActionState(EGameHUDActionState::Professor);
 	}
-	else if (NewPawn->IsA<AStudentCharacter>())
+	else if (const AStudentCharacter* Student = Cast<AStudentCharacter>(NewPawn))
 	{
-		SetActionState(EGameHUDActionState::Student);
+		if (UDisguiseComponent* Disguise = Student->GetDisguiseComponent())
+		{
+			ObservedDisguiseComponent = Disguise;
+			Disguise->OnPlayerFormChanged.AddUObject(this, &ThisClass::HandlePlayerFormChanged);
+			HandlePlayerFormChanged(Disguise->GetPlayerForm());
+		}
+		else
+		{
+			SetActionState(EGameHUDActionState::Student);
+		}
 	}
 	else if (NewPawn->IsA<ANAAnimalBase>())
 	{
 		SetActionState(EGameHUDActionState::Animal);
 	}
+}
+
+void UNAGameHUDWidget::HandlePlayerFormChanged(EPlayerFormType Form)
+{
+	switch (Form)
+	{
+	case EPlayerFormType::Animal:
+		SetActionState(EGameHUDActionState::Animal);
+		break;
+	case EPlayerFormType::Object:
+		SetActionState(EGameHUDActionState::Object);
+		break;
+	case EPlayerFormType::Student:
+		SetActionState(EGameHUDActionState::Student);
+		break;
+	default:
+		break;
+	}
+}
+
+void UNAGameHUDWidget::UnbindPlayerForm()
+{
+	if (UDisguiseComponent* Disguise = ObservedDisguiseComponent.Get())
+	{
+		Disguise->OnPlayerFormChanged.RemoveAll(this);
+	}
+	ObservedDisguiseComponent.Reset();
 }
 

@@ -57,7 +57,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		ShowHUD(LobbyHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::Preparation:
-	case EGamePhase::InProgress:
+	case EGamePhase::Play:
 		ShowHUD(GameHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::MainMenu:
