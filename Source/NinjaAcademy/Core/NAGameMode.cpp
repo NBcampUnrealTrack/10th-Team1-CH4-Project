@@ -261,6 +261,12 @@ void ANAGameMode::ReturnToLobby()
 
 void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 {
+	// Play 단계 확인
+	if (NAGameState->GetGamePhase() != EGamePhase::Play)
+	{
+		return;
+	}
+
 	UE_LOG(LogTemp, Warning, TEXT("Reason: %s"),
 		   *StaticEnum<EGameEndReason>()->GetNameStringByValue(static_cast<int64>(Reason)));
 
