@@ -224,6 +224,8 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticM
 	ObjectDisguiseData.StaticMesh = StaticMesh;
 	ObjectDisguiseData.ZLocation = -CapsuleHeight;*/
 
+	// Student->SetPlayerCapsuleHeight(10.f); // test
+
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(StaticMesh);
 	Student->SetDisguiseStaticMeshZLocation(-CapsuleHeight);

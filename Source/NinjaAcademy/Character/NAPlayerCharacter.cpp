@@ -164,6 +164,16 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
 void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 {
 	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
+
+	ECollisionResponse PawnCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
+	ECollisionResponse VisibilityCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
+	ECollisionResponse CameraCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, CameraCollisionResponse);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, CameraCollisionResponse);
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()

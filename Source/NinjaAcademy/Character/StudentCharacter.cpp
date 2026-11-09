@@ -15,6 +15,7 @@
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/PlayerFormType.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 
@@ -34,7 +35,7 @@ void AStudentCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+	// DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
 
 	SetActorComponentSetting();
 }
@@ -190,7 +191,17 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 		return;
 	}
 
+	if (DisguiseStaticMeshComponent->CanCharacterStepUpOn == ECanBeCharacterBase::ECB_Yes)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("CanCharacterStepUpOn"));
+	}
+
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
+	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Pawn);
+	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
+	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
 }
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMeshLocation()
