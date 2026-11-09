@@ -154,7 +154,7 @@ void ANAPlayerController::ChangeStateToSpectator()
 	ChangeState(NAME_Spectating);
 	ClientGotoState(NAME_Spectating);
 
-	SetSpectateTarget(GetNextViewablePlayer(1));
+	SwitchSpectateTarget(1);
 }
 
 void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target)
@@ -165,6 +165,7 @@ void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* T
 
 void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
 {
+	SpectateTarget = Target;
 	SetViewTarget(Target);
 	ClientSetSpectateTarget(Target);
 }
@@ -181,4 +182,9 @@ void ANAPlayerController::ApplySpectateViewTarget()
 	{
 		SetViewTarget(TargetPawn);
 	}
+}
+
+void ANAPlayerController::SwitchSpectateTarget(int32 Dir)
+{
+	SetSpectateTarget(GetNextViewablePlayer(Dir));
 }

@@ -113,9 +113,15 @@ protected:
 protected:
 	void ReturnToLobby();
 
+private:
+	void SwitchSpectatorsWatching(const APlayerState* LostTarget);
+
 	/* Event Handlers */
 protected:
 	// 모든 학생 제압 완료 이벤트 핸들러
 	UFUNCTION()
 	void HandleAllStudentsEliminated();
+
+	UFUNCTION()
+	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
 };

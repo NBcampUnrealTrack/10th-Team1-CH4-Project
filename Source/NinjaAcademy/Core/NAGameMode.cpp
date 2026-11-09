@@ -126,6 +126,7 @@ void ANAGameMode::BindGameEvents()
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
 }
 
 void ANAGameMode::UnbindGameEvents()
@@ -138,6 +139,7 @@ void ANAGameMode::UnbindGameEvents()
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
+	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 }
 
 void ANAGameMode::StartPreparation()
@@ -283,7 +285,29 @@ void ANAGameMode::ReturnToLobby()
 	NAAdvancedFriendsGameInstance->TravelToLobby();
 }
 
+void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
+{
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		{
+			continue;
+		}
+
+		NAPC->SwitchSpectateTarget(1);
+	}
+}
+
 void ANAGameMode::HandleAllStudentsEliminated()
 {
 	OnGameFinished();
+}
+
+void ANAGameMode::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)
+{
+	if (bNewAliveState == false)
+	{
+		SwitchSpectatorsWatching(NAPlayerState);
+	}
 }
