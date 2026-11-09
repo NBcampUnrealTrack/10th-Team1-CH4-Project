@@ -11,6 +11,7 @@
 class UGameEventManager;
 class UGameSettingManager;
 class ANAGameState;
+class ANAPlayerState;
 
 UCLASS()
 class NINJAACADEMY_API ANAGameMode : public AGameModeBase
@@ -52,6 +53,8 @@ protected:
 
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+
+	virtual bool CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget) override;
 
 	/* GameEventManager */
 private:
@@ -105,12 +108,18 @@ protected:
 	// 로비 복귀
 	void ReturnToLobby();
 
+private:
+	void SwitchSpectatorsWatching(const APlayerState* LostTarget);
+
 	/* Event Handlers */
 protected:
 	// 모든 학생 제압 완료 이벤트 핸들러
 	UFUNCTION()
 	void HandleAllStudentsEliminated();
 
+	UFUNCTION()
+	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
+  
 protected:
 	void StartSpawnDisguiseActors();
 };
