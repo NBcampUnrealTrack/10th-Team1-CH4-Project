@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAGameMode.h"
 
@@ -164,7 +164,7 @@ void ANAGameMode::HandlePreparationTimerExpired()
 
 	GetWorldTimerManager().ClearTimer(PreparationTimerHandle);
 
-	StartPlay();
+	StartPlayPhase();
 }
 
 void ANAGameMode::AssignPlayerRoles()
@@ -210,7 +210,7 @@ void ANAGameMode::AssignPlayerRoles()
 	}
 }
 
-void ANAGameMode::StartPlay()
+void ANAGameMode::StartPlayPhase()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Started"));
 

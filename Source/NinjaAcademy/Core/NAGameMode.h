@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -91,7 +91,7 @@ protected:
 
 protected:
 	// 플레이 단계 시작
-	void StartPlay();
+	void StartPlayPhase();
 
 	// 플레이 타이머 만료 콜백
 	void HandlePlayTimerExpired();
