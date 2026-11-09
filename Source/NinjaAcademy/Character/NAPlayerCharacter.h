@@ -167,6 +167,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
 	float RunSpeed;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Offset")
+	float NicknameOffset;
+
 #pragma region Cosmetic
 
 public:
