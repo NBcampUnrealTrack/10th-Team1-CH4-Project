@@ -12,18 +12,6 @@
 enum class EGamePhase : uint8;
 class ANAPlayerState;
 
-/* NALobbyGameMode */
-
-// 로비 카운트다운 시작 알림 델리게이트
-DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnLobbyCountdownStarted,
-	double // LobbyCountdownEndServerTime
-);
-
-// 로비 카운트다운 중단 알림 델리게이트
-DECLARE_MULTICAST_DELEGATE(
-	FOnLobbyCountdownStopped);
-
 /* NAGameState */
 
 // GamePhase 변경 이벤트
@@ -143,10 +131,6 @@ class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	/* NALobbyGameMode */
-	FOnLobbyCountdownStarted OnLobbyCountdownStarted;
-	FOnLobbyCountdownStopped OnLobbyCountdownStopped;
-
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
 

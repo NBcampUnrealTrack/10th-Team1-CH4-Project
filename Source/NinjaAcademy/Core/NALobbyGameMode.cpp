@@ -151,9 +151,9 @@ void ANALobbyGameMode::StartLobbyCountdown()
 	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 불가
 	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(false);
 
-	// OnLobbyCountdownStarted 이벤트 송출
+	// 로비 카운드다운 종료 서버 시각 설정
 	const double LobbyCountdownEndServerTime = NAGameState->GetServerWorldTimeSeconds() + LobbyCountdownDuration;
-	GameEventManager->OnLobbyCountdownStarted.Broadcast(LobbyCountdownEndServerTime);
+	NAGameState->SetLobbyCountdownEndServerTime(LobbyCountdownEndServerTime);
 
 	// 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
@@ -181,8 +181,8 @@ void ANALobbyGameMode::StopLobbyCountdown()
 	// 카운트다운 시간 초기화
 	NAGameState->SetLobbyCountdownEndServerTime(0.0);
 
-	// 카운트다운 종료 알림
-	GameEventManager->OnLobbyCountdownStopped.Broadcast();
+	// 카운트다운 취소 알림
+	NAGameState->SetLobbyCountdownEndServerTime(0.0);
 }
 
 void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
