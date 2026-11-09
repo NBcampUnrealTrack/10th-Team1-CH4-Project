@@ -1,14 +1,16 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "NAAdvancedFriendsGameInstance.h"
 
 #include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/SessionManager.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -492,6 +494,15 @@ void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()
 	if (MapPath.IsEmpty() == true)
 	{
 		return;
+	}
+
+	if (ULocalPlayer* LocalPlayer = GetFirstGamePlayer())
+	{
+		if (UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>())
+		{
+			UIManager->ClosePopup();
+			UIManager->CloseCurrentScreen();
+		}
 	}
 
 	UGameplayStatics::OpenLevel(

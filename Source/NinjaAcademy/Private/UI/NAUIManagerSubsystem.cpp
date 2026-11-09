@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -398,8 +398,9 @@ void UNAUIManagerSubsystem::ClosePopup()
 		return;
 	}
 
-	// 기존 메뉴로 입력 포커스 복귀
-	if (IsValid(CurrentScreen))
+	// 현재 플레이어 화면에 표시 중인 메뉴에만 입력 포커스를 복구한다.
+	if (IsValid(CurrentScreen) && CurrentScreen->GetOwningPlayer() == PC &&
+		CurrentScreen->IsInViewport())
 	{
 		FInputModeUIOnly InputMode;
 		InputMode.SetWidgetToFocus(CurrentScreen->TakeWidget());
