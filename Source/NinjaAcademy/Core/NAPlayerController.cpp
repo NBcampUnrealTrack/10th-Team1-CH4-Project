@@ -4,6 +4,7 @@
 
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
+#include "GameFramework/PlayerState.h"
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
@@ -142,4 +143,12 @@ void ANAPlayerController::ChangeStateToSpectator()
 
 	ChangeState(NAME_Spectating);
 	ClientGotoState(NAME_Spectating);
+
+	SetSpectateTarget(GetNextViewablePlayer(1));
+}
+
+void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
+{
+	SetViewTarget(Target);
+	ClientSetViewTarget(Target);
 }
