@@ -54,6 +54,12 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
+bool ANAGameMode::CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget)
+{
+	const ANAPlayerState* NAPS = Cast<ANAPlayerState>(ViewTarget);
+	return NAPS && NAPS->IsAlive() && Viewer->PlayerState != ViewTarget;
+}
+
 void ANAGameMode::PostInitializeComponents()
 {
 	// GameEventManager 이벤트 바인딩
