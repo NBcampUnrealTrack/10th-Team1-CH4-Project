@@ -151,7 +151,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, ReadyPlayerCount);
 	DOREPLIFETIME(ThisClass, LobbyCountdownEndServerTime);
 	DOREPLIFETIME(ThisClass, PreparationEndServerTime);
-	DOREPLIFETIME(ThisClass, GameEndServerTime);
+	DOREPLIFETIME(ThisClass, PlayEndServerTime);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
 	DOREPLIFETIME(ThisClass, RemainingStudentCount);
@@ -395,12 +395,12 @@ void ANAGameState::SetPreparationEndServerTime(double NewPreparationEndServerTim
 	GetGameEventManager()->OnPreparationEndServerTimeUpdated.Broadcast(PreparationEndServerTime);
 }
 
-void ANAGameState::OnRep_GameEndServerTime()
+void ANAGameState::OnRep_PlayEndServerTime()
 {
-	GetGameEventManager()->OnGameEndServerTimeUpdated.Broadcast(GameEndServerTime);
+	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
 }
 
-void ANAGameState::SetGameEndServerTime(double NewGameEndServerTime)
+void ANAGameState::SetPlayEndServerTime(double NewPlayEndServerTime)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -409,14 +409,14 @@ void ANAGameState::SetGameEndServerTime(double NewGameEndServerTime)
 	}
 
 	// 동일한 값 변경 방지
-	if (GameEndServerTime == NewGameEndServerTime)
+	if (PlayEndServerTime == NewPlayEndServerTime)
 	{
 		return;
 	}
 
-	GameEndServerTime = FMath::Max(0.0, NewGameEndServerTime);
+	PlayEndServerTime = FMath::Max(0.0, NewPlayEndServerTime);
 
-	GetGameEventManager()->OnGameEndServerTimeUpdated.Broadcast(GameEndServerTime);
+	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
 }
 
 void ANAGameState::OnRep_ProfessorCount()

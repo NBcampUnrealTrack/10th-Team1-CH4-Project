@@ -72,7 +72,7 @@ void UDisguiseComponent::HandleDisguiseInput()
 		{
 			TryToDisguiseInLobby();
 		}
-		else if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::InProgress)
+		else if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
 		{
 			TryToDisguiseInPlay();
 		}

@@ -74,27 +74,27 @@ protected:
 	FTimerHandle PreparationTimerHandle;
 
 protected:
-	// 게임 준비 단계 시작
+	// 준비 단계 시작
 	void StartPreparation();
 
-	// 게임 준비 타이머 만료 콜백
+	// 준비 타이머 만료 콜백
 	void HandlePreparationTimerExpired();
 
 protected:
 	// 플레이어 역할 할당
 	void AssignPlayerRoles();
 
-	/* InProgress 단계 */
+	/* Play 단계 */
 protected:
-	// 게임 타이머
-	FTimerHandle GameTimerHandle;
+	// 플레이 타이머
+	FTimerHandle PlayTimerHandle;
 
 protected:
-	// 게임 플레이 단계 시작
-	void StartGame();
+	// 플레이 단계 시작
+	void StartPlay();
 
-	// 게임 플레이 타이머 만료 콜백
-	void HandleGameTimerExpired();
+	// 플레이 타이머 만료 콜백
+	void HandlePlayTimerExpired();
 
 	/* Finished 단계 */
 protected:

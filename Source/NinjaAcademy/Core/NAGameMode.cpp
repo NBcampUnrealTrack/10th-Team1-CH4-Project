@@ -164,7 +164,7 @@ void ANAGameMode::HandlePreparationTimerExpired()
 
 	GetWorldTimerManager().ClearTimer(PreparationTimerHandle);
 
-	StartGame();
+	StartPlay();
 }
 
 void ANAGameMode::AssignPlayerRoles()
@@ -210,28 +210,28 @@ void ANAGameMode::AssignPlayerRoles()
 	}
 }
 
-void ANAGameMode::StartGame()
+void ANAGameMode::StartPlay()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Started"));
 
-	// InProgress 단계 설정
-	NAGameState->SetGamePhase(EGamePhase::InProgress);
+	// Play 단계 설정
+	NAGameState->SetGamePhase(EGamePhase::Play);
 
 	// 게임 플레이 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const double GameEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GameDuration;
-	NAGameState->SetGameEndServerTime(GameEndServerTime);
+	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PlayDuration;
+	NAGameState->SetPlayEndServerTime(PlayEndServerTime);
 
-	// InProgress 타이머 업데이트
+	// Play 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
-		GameTimerHandle,
+		PlayTimerHandle,
 		this,
-		&ThisClass::HandleGameTimerExpired,
-		GameSettingManager->GameDuration,
+		&ThisClass::HandlePlayTimerExpired,
+		GameSettingManager->PlayDuration,
 		false);
 }
 
-void ANAGameMode::HandleGameTimerExpired()
+void ANAGameMode::HandlePlayTimerExpired()
 {
 	HandleGameFinished();
 }
@@ -240,7 +240,7 @@ void ANAGameMode::HandleGameFinished()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
 
-	GetWorldTimerManager().ClearTimer(GameTimerHandle);
+	GetWorldTimerManager().ClearTimer(PlayTimerHandle);
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);

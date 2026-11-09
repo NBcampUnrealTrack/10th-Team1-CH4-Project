@@ -135,20 +135,20 @@ public:
 
 	void SetPreparationEndServerTime(double NewPreparationEndServerTime);
 
-	/* InProgress - Timer */
+	/* Play - Timer */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_GameEndServerTime)
-	double GameEndServerTime = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_PlayEndServerTime)
+	double PlayEndServerTime = 0.f;
 
 	UFUNCTION()
-	void OnRep_GameEndServerTime();
+	void OnRep_PlayEndServerTime();
 
 public:
-	FORCEINLINE double GetGameEndServerTime() const { return GameEndServerTime; }
+	FORCEINLINE double GetPlayEndServerTime() const { return PlayEndServerTime; }
 
-	void SetGameEndServerTime(double NewGameEndServerTime);
+	void SetPlayEndServerTime(double NewPlayEndServerTime);
 
-	/* Preparation & InProgress - Player Role */
+	/* Preparation & Play - Player Role */
 
 	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
 	UPROPERTY()
@@ -185,7 +185,7 @@ protected:
 	UFUNCTION()
 	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
 
-	/* InProgress - Remaining Student Count */
+	/* Play - Remaining Student Count */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_RemainingStudentCount)
 	int32 RemainingStudentCount = 0;

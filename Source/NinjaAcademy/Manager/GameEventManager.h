@@ -50,9 +50,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	double // NewPreparationEndServerTime
 );
 
-// GameEndServerTime 변경 이벤트
+// PlayEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnGameEndServerTimeUpdated,
+	FOnPlayEndServerTimeUpdated,
 	double // NewGameEndServerTime
 );
 
@@ -140,7 +140,7 @@ public:
 
 	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
 	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
-	FOnGameEndServerTimeUpdated OnGameEndServerTimeUpdated;
+	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 
