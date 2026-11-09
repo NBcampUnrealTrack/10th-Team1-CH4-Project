@@ -5,9 +5,10 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/TextBlock.h"
 #include "Core/NAPlayerState.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
-#include "GameFramework/PlayerController.h"
+#include "Manager/GameEventManager.h"
 #include "TimerManager.h"
 
 UNAPlayerNameComponent::UNAPlayerNameComponent()
@@ -27,7 +28,23 @@ void UNAPlayerNameComponent::BeginPlay()
 		return;
 	}
 
-	// PlayerState and the nickname can arrive after BeginPlay on clients.
+	if (UGameInstance* GameInstance = GetWorld()->GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerNicknameUpdated.AddWeakLambda(this,
+				[this](const ANAPlayerState* UpdatedState, const FString&)
+				{
+					const APawn* Pawn = Cast<APawn>(GetOwner());
+					if (Pawn && Pawn->GetPlayerState() == UpdatedState)
+					{
+						RefreshPlayerName();
+					}
+				});
+		}
+	}
+
+	// PlayerState and the widget can become available after BeginPlay on clients.
 	GetWorld()->GetTimerManager().SetTimer(
 		RefreshTimer, this, &ThisClass::RefreshPlayerName, 0.2f, true);
 	RefreshPlayerName();
@@ -35,6 +52,13 @@ void UNAPlayerNameComponent::BeginPlay()
 
 void UNAPlayerNameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UGameInstance* GameInstance = GetWorld()->GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerNicknameUpdated.RemoveAll(this);
+		}
+	}
 	GetWorld()->GetTimerManager().ClearTimer(RefreshTimer);
 	Super::EndPlay(EndPlayReason);
 }
@@ -43,21 +67,9 @@ void UNAPlayerNameComponent::RefreshPlayerName()
 {
 	const APawn* Pawn = Cast<APawn>(GetOwner());
 	const ANAPlayerState* NameState = Pawn ? Pawn->GetPlayerState<ANAPlayerState>() : nullptr;
-	const APlayerController* LocalController = GetWorld()->GetFirstPlayerController();
-	const APlayerState* LocalState = LocalController && LocalController->IsLocalController()
-		? LocalController->GetPlayerState<APlayerState>()
-		: nullptr;
-
-	if (!NameState || !LocalState)
+	if (!NameState)
 	{
 		SetVisibility(false);
-		return;
-	}
-
-	if (NameState == LocalState)
-	{
-		SetVisibility(false);
-		GetWorld()->GetTimerManager().ClearTimer(RefreshTimer);
 		return;
 	}
 

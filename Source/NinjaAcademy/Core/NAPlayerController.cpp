@@ -47,14 +47,15 @@ void ANAPlayerController::InitializeNickname()
 
 	ANAPlayerState* State = GetPlayerState<ANAPlayerState>();
 	UGameInstance* GameInstance = GetGameInstance();
-	if (!State || !GameInstance || !State->GetNickname().IsEmpty())
+	if (!State || !GameInstance)
 	{
 		return;
 	}
 
 	const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
 	const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr;
-	if (SaveGame && !SaveGame->PlayerData.Nickname.IsEmpty())
+	if (SaveGame && !SaveGame->PlayerData.Nickname.IsEmpty() &&
+		SaveGame->PlayerData.Nickname != State->GetNickname())
 	{
 		State->SetPlayerNickname(SaveGame->PlayerData.Nickname);
 	}

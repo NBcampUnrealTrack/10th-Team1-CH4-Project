@@ -77,8 +77,13 @@ void UNAMainMenuWidget::BindNicknameInput()
 
 void UNAMainMenuWidget::HandleNicknameCommitted(const FText& Text, ETextCommit::Type CommitMethod)
 {
+	if (CommitMethod != ETextCommit::OnEnter && CommitMethod != ETextCommit::OnUserMovedFocus)
+	{
+		return;
+	}
+
 	const FString Nickname = Text.ToString().TrimStartAndEnd();
-	if (CommitMethod != ETextCommit::OnEnter || Nickname.IsEmpty())
+	if (Nickname.IsEmpty())
 	{
 		return;
 	}
