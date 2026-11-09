@@ -148,11 +148,11 @@ void AStudentCharacter::OnHitByShuriken()
 	}
 	SetLifeSpan(2.f); // 사망 이펙트 등을 출력할 시간
 	
-	MulticastDisableStundent();
+	MulticastDisableStudent();
 	//ClientGetFaint(); // 테스트용 5초 기절
 }
 
-void AStudentCharacter::MulticastDisableStundent_Implementation()
+void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
 	DisablePawn();
 }
