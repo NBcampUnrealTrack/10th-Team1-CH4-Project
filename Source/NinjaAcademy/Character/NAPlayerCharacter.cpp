@@ -16,13 +16,19 @@
 ANAPlayerCharacter::ANAPlayerCharacter()
 	: WalkSpeed(300.f)
 	, RunSpeed(600.f)
+	, NicknameOffset(10.f)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	bReplicates = true;
 
+	PlayerSkeletalMeshLocation = GetMesh()->GetRelativeLocation();
+	PlayerCapsuleHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	PlayerCapsuleRadius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
-	NAPlayerNameComponent->SetupAttachment(GetRootComponent(), FName(TEXT("socket_nickname")));
+	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
+	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -196,6 +202,7 @@ void ANAPlayerCharacter::OnRep_SetPlayerCapsuleHeight()
 	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
 	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
 	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleHeight, PlayerCapsuleRadius);
+	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerCapsuleRadius()
