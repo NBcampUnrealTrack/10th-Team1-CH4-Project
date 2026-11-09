@@ -35,6 +35,7 @@ public:
 
 	void ChangeStateToSpectator();
 	void SetSpectateTarget(APlayerState* Target);
+	virtual void SetViewTarget(class AActor* NewViewTarget, FViewTargetTransitionParams TransitionParams = FViewTargetTransitionParams()) override;
 
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 

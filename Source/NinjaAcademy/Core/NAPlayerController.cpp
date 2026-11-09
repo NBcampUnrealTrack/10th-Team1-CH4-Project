@@ -152,3 +152,11 @@ void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
 	SetViewTarget(Target);
 	ClientSetViewTarget(Target);
 }
+
+void ANAPlayerController::SetViewTarget(class AActor* NewViewTarget, FViewTargetTransitionParams TransitionParams)
+{
+	UE_LOG(LogTemp, Warning, TEXT("SetViewTarget -> %s (Local=%d, Authority=%d)"),
+		   *GetNameSafe(NewViewTarget), IsLocalController(), HasAuthority());
+	FDebug::DumpStackTraceToLog(ELogVerbosity::Warning);
+	Super::SetViewTarget(NewViewTarget, TransitionParams);
+}
