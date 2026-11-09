@@ -138,18 +138,23 @@ void AStudentCharacter::OnHitByShuriken()
 {
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
 
-	// if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
-	//{
-	//	NAPS->SetAlive(false);
-	// }
-	//Destroy();
+	if (ANAPlayerState* NAPS = GetPlayerState<ANAPlayerState>())
+	{
+		NAPS->SetAlive(false);
+	}
 	if (ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController()))
 	{
 		NAPC->ChangeStateToSpectator();
 	}
-	SetLifeSpan(2.f);
+	SetLifeSpan(2.f); // 사망 이펙트 등을 출력할 시간
+	
+	MulticastDisableStundent();
+	//ClientGetFaint(); // 테스트용 5초 기절
+}
 
-	//ClientGetFaint();
+void AStudentCharacter::MulticastDisableStundent_Implementation()
+{
+	DisablePawn();
 }
 
 void AStudentCharacter::ClientGetFaint_Implementation()
