@@ -111,44 +111,44 @@ protected:
 
 	/* Lobby - Countdown */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
-	float LobbyCountdownTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownEndServerTime)
+	double LobbyCountdownEndServerTime = 0.0;
 
 	UFUNCTION()
-	void OnRep_LobbyCountdownTimeRemaining();
+	void OnRep_LobbyCountdownEndServerTime();
 
 public:
-	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
+	FORCEINLINE double GetLobbyCountdownEndServerTime() const { return LobbyCountdownEndServerTime; }
 
-	void SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining);
+	void SetLobbyCountdownEndServerTime(double NewLobbyCountdownEndServerTime);
 
 	/* Preparation - Timer */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_PreparationTimeRemaining)
-	float PreparationTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_PreparationEndServerTime)
+	double PreparationEndServerTime = 0.0;
 
 	UFUNCTION()
-	void OnRep_PreparationTimeRemaining();
+	void OnRep_PreparationEndServerTime();
 
 public:
-	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
+	FORCEINLINE double GetPreparationEndServerTime() const { return PreparationEndServerTime; }
 
-	void SetPreparationTimeRemaining(float NewPreparationTimeRemaining);
+	void SetPreparationEndServerTime(double NewPreparationEndServerTime);
 
-	/* InProgress - Timer */
+	/* Play - Timer */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_GameTimeRemaining)
-	float GameTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_PlayEndServerTime)
+	double PlayEndServerTime = 0.f;
 
 	UFUNCTION()
-	void OnRep_GameTimeRemaining();
+	void OnRep_PlayEndServerTime();
 
 public:
-	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
+	FORCEINLINE double GetPlayEndServerTime() const { return PlayEndServerTime; }
 
-	void SetGameTimeRemaining(float NewGameTimeRemaining);
+	void SetPlayEndServerTime(double NewPlayEndServerTime);
 
-	/* Preparation & InProgress - Player Role */
+	/* Preparation & Play - Player Role */
 
 	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
 	UPROPERTY()
@@ -185,7 +185,7 @@ protected:
 	UFUNCTION()
 	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
 
-	/* InProgress - Remaining Student Count */
+	/* Play - Remaining Student Count */
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_RemainingStudentCount)
 	int32 RemainingStudentCount = 0;
