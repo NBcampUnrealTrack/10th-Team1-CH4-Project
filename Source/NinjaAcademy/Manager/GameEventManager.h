@@ -44,16 +44,16 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	double // NewLobbyCountdownEndServerTime
 );
 
-// PreparationTimeRemaining 변경 이벤트
+// PreparationEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnPreparationTimeRemainingUpdated,
-	float // NewPreparationTimeRemaining
+	FOnPreparationEndServerTimeUpdated,
+	double // NewPreparationEndServerTime
 );
 
-// GameTimeRemaining 변경 이벤트
+// GameEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnGameTimeRemainingUpdated,
-	float // NewGameTimeRemaining
+	FOnGameEndServerTimeUpdated,
+	double // NewGameEndServerTime
 );
 
 // 각 역할 수 변경 이벤트
@@ -139,8 +139,8 @@ public:
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
 
 	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
-	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
-	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
+	FOnGameEndServerTimeUpdated OnGameEndServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 

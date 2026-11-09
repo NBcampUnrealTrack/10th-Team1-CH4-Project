@@ -124,29 +124,29 @@ public:
 
 	/* Preparation - Timer */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_PreparationTimeRemaining)
-	float PreparationTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_PreparationEndServerTime)
+	double PreparationEndServerTime = 0.0;
 
 	UFUNCTION()
-	void OnRep_PreparationTimeRemaining();
+	void OnRep_PreparationEndServerTime();
 
 public:
-	FORCEINLINE float GetPreparationTimeRemaining() const { return PreparationTimeRemaining; }
+	FORCEINLINE double GetPreparationEndServerTime() const { return PreparationEndServerTime; }
 
-	void SetPreparationTimeRemaining(float NewPreparationTimeRemaining);
+	void SetPreparationEndServerTime(double NewPreparationEndServerTime);
 
 	/* InProgress - Timer */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_GameTimeRemaining)
-	float GameTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_GameEndServerTime)
+	double GameEndServerTime = 0.f;
 
 	UFUNCTION()
-	void OnRep_GameTimeRemaining();
+	void OnRep_GameEndServerTime();
 
 public:
-	FORCEINLINE float GetGameTimeRemaining() const { return GameTimeRemaining; }
+	FORCEINLINE double GetGameEndServerTime() const { return GameEndServerTime; }
 
-	void SetGameTimeRemaining(float NewGameTimeRemaining);
+	void SetGameEndServerTime(double NewGameEndServerTime);
 
 	/* Preparation & InProgress - Player Role */
 

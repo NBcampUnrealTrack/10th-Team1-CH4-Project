@@ -70,21 +70,15 @@ protected:
 
 	/* Preparation 단계 */
 protected:
-	// 준비 시간 업데이트 간격
-	float PreparationTimeUpdateInterval = 1.f;
-
 	// 준비 타이머
-	FTimerHandle PreparationTimeTimerHandle;
+	FTimerHandle PreparationTimerHandle;
 
 protected:
-	// 준비 단계 시작
+	// 게임 준비 단계 시작
 	void StartPreparation();
 
-	// 준비 시간 업데이트
-	void UpdatePreparationTime();
-
-	// 준비 단계 종료 이벤트 핸들러
-	void OnPreparationFinished();
+	// 게임 준비 타이머 만료 콜백
+	void HandlePreparationTimerExpired();
 
 protected:
 	// 플레이어 역할 할당
@@ -92,23 +86,23 @@ protected:
 
 	/* InProgress 단계 */
 protected:
-	// 게임  시간 업데이트 간격
-	float GameTimeUpdateInterval = 1.f;
-
 	// 게임 타이머
-	FTimerHandle GameTimeTimerHandle;
+	FTimerHandle GameTimerHandle;
 
 protected:
-	// 게임 단계 시작
+	// 게임 플레이 단계 시작
 	void StartGame();
 
-	// 게임 시간 업데이트
-	void UpdateGameTime();
+	// 게임 플레이 타이머 만료 콜백
+	void HandleGameTimerExpired();
 
-	// 게임 단계 종료 이벤트 핸들러
-	void OnGameFinished();
+	/* Finished 단계 */
+protected:
+	// 게임 종료 콜백
+	void HandleGameFinished();
 
 protected:
+	// 로비 복귀
 	void ReturnToLobby();
 
 	/* Event Handlers */
