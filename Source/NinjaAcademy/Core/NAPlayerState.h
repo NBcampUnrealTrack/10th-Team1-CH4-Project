@@ -90,7 +90,7 @@ protected:
 protected:
 	/* Common Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerNickname)
-	FString PlayerNickname = "";
+	FString PlayerNickname = "Unknown";
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetRoleType)
 	ERoleType RoleType = ERoleType::None;

@@ -22,6 +22,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	bReplicates = true;
 
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
+	NAPlayerNameComponent->SetupAttachment(GetRootComponent(), FName(TEXT("socket_nickname")));
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
