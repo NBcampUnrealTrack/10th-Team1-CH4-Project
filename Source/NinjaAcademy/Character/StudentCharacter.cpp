@@ -11,6 +11,7 @@
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
@@ -78,6 +79,16 @@ void AStudentCharacter::PawnClientRestart()
 	{
 		InteractionComponent->SetComponentTickEnabled(true);
 	}
+}
+
+bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
+{
+	if (IsValid(DisguiseStaticMesh))
+	{
+		return true;
+	}
+
+	return Super::CanBeBaseForCharacter(Pawn);
 }
 
 void AStudentCharacter::SetActorComponentSetting()
@@ -198,10 +209,13 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Pawn);
-	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
-	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_PhysicsBody);
+	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
+	// DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
+
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 }
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMeshLocation()

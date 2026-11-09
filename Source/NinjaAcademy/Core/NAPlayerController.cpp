@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAPlayerController.h"
 
@@ -89,6 +89,7 @@ void ANAPlayerController::SetInputMappingContext()
 
 	Subsystem->AddMappingContext(MoveMappingContext, 0);
 	Subsystem->AddMappingContext(LookMappingContext, 0);
+	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
 	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
 
