@@ -527,7 +527,7 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 
 void ANAGameState::OnRep_RemainingStudentCount()
 {
-	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnAliveStudentCountUpdated.Broadcast(RemainingStudentCount);
 }
 
 void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
@@ -546,7 +546,7 @@ void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
 
 	RemainingStudentCount = NewRemainingStudentCount;
 
-	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnAliveStudentCountUpdated.Broadcast(RemainingStudentCount);
 }
 
 void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)

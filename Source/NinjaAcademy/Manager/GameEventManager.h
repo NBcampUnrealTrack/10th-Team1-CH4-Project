@@ -63,9 +63,9 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	int32      // NewCount
 );
 
-// 남은 학생 수 변경 이벤트
+// 살아있는 학생 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnRemainingStudentCountUpdated,
+	FOnAliveStudentCountUpdated,
 	float // NewGameTimeRemaining
 );
 
@@ -144,7 +144,7 @@ public:
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 
-	FOnRemainingStudentCountUpdated OnRemainingStudentCountUpdated;
+	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;
 	FOnAllStudentsEliminated OnAllStudentsEliminated;
 
 	/* NAPlayerState 변경 이벤트 */
