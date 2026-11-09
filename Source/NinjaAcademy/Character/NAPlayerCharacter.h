@@ -42,11 +42,8 @@ public:
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
 public:
-	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
-	void SetPlayerSkeletalMeshLocation(FVector Location);
-	// void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
-	void SetPlayerAnimInstance(UClass* AnimInstance);
+	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
@@ -56,33 +53,17 @@ private:
 	void OnRep_SetPlayerSkeletalMesh();
 
 	UFUNCTION()
-	void OnRep_SetPlayerSkeletalMeshLocation();
-
-	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
 
-	UFUNCTION()
-	void OnRep_SetPlayerAnimInstance();
-
 private:
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMeshLocation(FVector Location);
-
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
 
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimInstance(UClass* AnimInstance);
-
-	// test
-	/*UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);*/
+	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
 	UFUNCTION(Server, Reliable)
-	void SetMaxWalkSpeed(float InMaxWalkSpeed);
+	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
 
 private:
 	void HandleMoveInput(const FInputActionValue& InValue);
@@ -94,16 +75,16 @@ private:
 	void HandleExitInput(const FInputActionValue& InValue);
 
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
-	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMeshLocation)
-	FVector PlayerSkeletalMeshLocation;
-
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
 	bool bIsSkeletalMeshVisible = true;
 
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerAnimInstance)
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
+	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
+
+	UPROPERTY(Replicated)
+	FVector PlayerSkeletalMeshLocation;
+
+	UPROPERTY(Replicated)
 	TObjectPtr<UClass> PlayerAnimInstance;
 
 	UPROPERTY(Replicated)

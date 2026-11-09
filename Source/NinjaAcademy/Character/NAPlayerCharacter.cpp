@@ -40,7 +40,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	Camera->bUsePawnControlRotation = false;
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 
-	SetMaxWalkSpeed(WalkSpeed);
+	ServerSetMaxWalkSpeed(WalkSpeed);
 }
 
 void ANAPlayerCharacter::BeginPlay()
@@ -79,9 +79,9 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
+	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
-	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
@@ -104,36 +104,21 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 	}
 }
 
-void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
-{
-	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
-}
-
-// void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
-//{
-//	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
-// }
-
-void ANAPlayerCharacter::SetPlayerSkeletalMeshLocation(FVector Location)
-{
-	ServerSetPlayerSkeletalMeshLocation(Location);
-}
-
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 {
 	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
 }
 
-void ANAPlayerCharacter::SetPlayerAnimInstance(UClass* AnimInstance)
+void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
 {
-	ServerSetPlayerAnimInstance(AnimInstance);
+	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 }
 
 void ANAPlayerCharacter::ForceStopRunning()
 {
 	if (!HasAuthority())
 	{
-		SetMaxWalkSpeed(WalkSpeed);
+		ServerSetMaxWalkSpeed(WalkSpeed);
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -149,10 +134,7 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
 	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
 	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
-}
 
-void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
-{
 	GetMesh()->SetRelativeLocation(PlayerSkeletalMeshLocation);
 
 	// 메시 위치 스무딩을 방지하기 위한 코드
@@ -160,6 +142,8 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
 	// Simulated Proxy(다른 클라이언트)에서는 CharacterMovementComponent가 메시의 상대 위치를 BaseTranslationOffset을 기준으로 매 프레임 다시 계산해 덮어씀
 	// GetRelativeLocation() 값은 PlayerSkeletalMeshLocation여도 실제 렌더링 위치는 이전 값으로 보임
 	BaseTranslationOffset = PlayerSkeletalMeshLocation;
+
+	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
 }
 
 void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
@@ -177,43 +161,24 @@ void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, CameraCollisionResponse);
 }
 
-void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
-{
-	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
-}
-
-void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
-{
-	PlayerSkeletalMesh = SkeletalMesh;
-	PlayerCapsuleHeight = CollisionHeight;
-	PlayerCapsuleRadius = CollisionRadius;
-	OnRep_SetPlayerSkeletalMesh();
-
-	PlayerSkeletalMeshLocation = FVector(0.f, 0.f, -CollisionHeight);
-	OnRep_SetPlayerSkeletalMeshLocation();
-}
-
-void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshLocation_Implementation(FVector Location)
-{
-	PlayerSkeletalMeshLocation = Location;
-	OnRep_SetPlayerSkeletalMeshLocation();
-}
-
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
-
 	OnRep_SetSkeletalMeshVisibility();
 }
 
-void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
+void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
 {
-	PlayerAnimInstance = AnimInstance;
+	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
+	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
+	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
+	PlayerSkeletalMeshLocation = AnimalDisguiseData.SkeletalMeshLocation;
+	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
 
-	OnRep_SetPlayerAnimInstance();
+	OnRep_SetPlayerSkeletalMesh();
 }
 
-void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
+void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 {
 	if (!IsValid(GetCharacterMovement()))
 	{
@@ -222,22 +187,6 @@ void ANAPlayerCharacter::SetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
 
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
 }
-
-// void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
-//{
-//	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
-//	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
-//	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
-//	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
-//	PlayerSkeletalMeshLocation = GetCapsuleComponent()->GetRelativeLocation();
-//	PlayerSkeletalMeshLocation.Z = -PlayerCapsuleHeight;
-//
-//	OnRep_SetPlayerSkeletalMesh();
-//	OnRep_SetPlayerAnimInstance();
-//	OnRep_SetPlayerCapsuleHeight();
-//	OnRep_SetPlayerCapsuleRadius();
-//	OnRep_SetPlayerSkeletalMeshLocation();
-// }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 {
@@ -262,7 +211,7 @@ void ANAPlayerCharacter::HandleRunInput(const FInputActionValue& InValue)
 {
 	if (!HasAuthority()) // RPC call if client
 	{
-		SetMaxWalkSpeed(RunSpeed);
+		ServerSetMaxWalkSpeed(RunSpeed);
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = RunSpeed; // apply to client
@@ -272,7 +221,7 @@ void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue
 {
 	if (!HasAuthority())
 	{
-		SetMaxWalkSpeed(WalkSpeed);
+		ServerSetMaxWalkSpeed(WalkSpeed);
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;

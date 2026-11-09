@@ -43,8 +43,6 @@ public:
 	void DisablePawn();
 	void Disguise();
 
-	void SetDisguiseStaticMesh(UStaticMesh* StaticMesh);
-	void SetDisguiseStaticMeshZLocation(float Location);
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 
 	void OnHitByShuriken();
@@ -67,19 +65,11 @@ private:
 	UFUNCTION()
 	void OnRep_SetDisguiseStaticMesh();
 
-	UFUNCTION()
-	void OnRep_SetDisguiseStaticMeshLocation();
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetDisguiseStaticMesh(UStaticMesh* StaticMesh);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetDisguiseStaticMeshZLocation(float ZLocation);
-
-	// test
+private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 
+private:
 	void HandleDisguiseInput(const FInputActionValue& InValue);
 
 	void HandleViewInfoInput(const FInputActionValue& InValue);
@@ -97,8 +87,8 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
 	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
 
-	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMeshLocation)
-	float DisguiseStaticMeshZLocation;
+	UPROPERTY(Replicated)
+	FVector DisguiseStaticMeshLocation;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

@@ -36,7 +36,7 @@ void AStudentCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
 
 	SetActorComponentSetting();
 }
@@ -69,7 +69,7 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
-	DOREPLIFETIME(ThisClass, DisguiseStaticMeshZLocation);
+	DOREPLIFETIME(ThisClass, DisguiseStaticMeshLocation);
 }
 
 void AStudentCharacter::PawnClientRestart()
@@ -128,16 +128,6 @@ void AStudentCharacter::Disguise()
 	}
 
 	DisguiseComponent->Disguise();
-}
-
-void AStudentCharacter::SetDisguiseStaticMesh(UStaticMesh* StaticMesh)
-{
-	ServerSetDisguiseStaticMesh(StaticMesh);
-}
-
-void AStudentCharacter::SetDisguiseStaticMeshZLocation(float Location)
-{
-	ServerSetDisguiseStaticMeshZLocation(Location);
 }
 
 void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
@@ -204,44 +194,19 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_PhysicsBody);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
-}
 
-void AStudentCharacter::OnRep_SetDisguiseStaticMeshLocation()
-{
-	if (!IsValid(DisguiseStaticMeshComponent))
-	{
-		return;
-	}
-
-	FVector Location = DisguiseStaticMeshComponent->GetRelativeLocation();
-	Location.Z = DisguiseStaticMeshZLocation;
-	DisguiseStaticMeshComponent->SetRelativeLocation(Location);
-}
-
-void AStudentCharacter::ServerSetDisguiseStaticMesh_Implementation(UStaticMesh* StaticMesh)
-{
-	DisguiseStaticMesh = StaticMesh;
-
-	OnRep_SetDisguiseStaticMesh();
-}
-
-void AStudentCharacter::ServerSetDisguiseStaticMeshZLocation_Implementation(float ZLocation)
-{
-	DisguiseStaticMeshZLocation = ZLocation;
-
-	OnRep_SetDisguiseStaticMeshLocation();
+	DisguiseStaticMeshComponent->SetRelativeLocation(DisguiseStaticMeshLocation);
 }
 
 void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObjectDisguiseData ObjectDisguiseData)
 {
 	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
-	DisguiseStaticMeshZLocation = ObjectDisguiseData.ZLocation;
+	DisguiseStaticMeshLocation = ObjectDisguiseData.StaticMeshLocation;
 
 	OnRep_SetDisguiseStaticMesh();
-	OnRep_SetDisguiseStaticMeshLocation();
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)

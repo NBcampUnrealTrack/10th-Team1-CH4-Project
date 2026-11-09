@@ -12,10 +12,16 @@ struct FAnimalDisguiseData
 	GENERATED_USTRUCT_BODY()
 
 public:
-	USkeletalMesh* SkeletalMesh;
-	UClass* AnimClass;
+	UPROPERTY()
+	TObjectPtr<USkeletalMesh> SkeletalMesh;
+	UPROPERTY()
+	FVector SkeletalMeshLocation;
+	UPROPERTY()
 	float CollisionHeight;
+	UPROPERTY()
 	float CollisionRadius;
+	UPROPERTY()
+	TObjectPtr<UClass> AnimClass;
 };
 
 USTRUCT(BlueprintType)
@@ -24,8 +30,8 @@ struct FObjectDisguiseData
 	GENERATED_USTRUCT_BODY()
 
 public:
-	UStaticMesh* StaticMesh;
-	float ZLocation;
-	float CollisionHeight;
-	float CollisionRadius;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> StaticMesh;
+	UPROPERTY()
+	FVector StaticMeshLocation;
 };
