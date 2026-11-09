@@ -6,8 +6,9 @@
 #include "UI/MiniGameCommandSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
-#include "Components/TextBlock.h"
+#include "Components/ProgressBar.h"
 #include "NinjaAcademy.h"
+
 
 void UNACommandInputWidget::SetCommandSequence(
 	const TArray<EMiniGameCommand>& Commands)
@@ -51,6 +52,13 @@ void UNACommandInputWidget::PopFrontCommand()
 	}
 }
 
+void UNACommandInputWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	ProgressBar_RemainingTime->SetPercent(GetWorld()->GetTimerManager().GetTimerRemaining(RemainingTimeBarHandle) / TimerDuration);
+}
+
 void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
 {
 	ClearContainer();
@@ -73,10 +81,18 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
 			CommandSlot->SetBorderColor(NormalCommandColor);
 		}
 	}
+
+	TimerDuration = 5.f;
+	GetWorld()->GetTimerManager().ClearTimer(RemainingTimeBarHandle);
+	GetWorld()->GetTimerManager().SetTimer(RemainingTimeBarHandle, this, &UNACommandInputWidget::OnTimeOut, TimerDuration, false);
 }
 
 void UNACommandInputWidget::ClearContainer()
 {
 	HorizontalBox_CommandContainer->ClearChildren();
 	CommandSlots.Reset();
+}
+
+void UNACommandInputWidget::OnTimeOut()
+{
 }

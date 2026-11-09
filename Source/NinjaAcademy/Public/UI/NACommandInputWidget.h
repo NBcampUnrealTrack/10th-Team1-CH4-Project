@@ -9,6 +9,7 @@
 class UMiniGameCommandSlot;
 class UHorizontalBox;
 class UTextBlock;
+class UProgressBar;
 enum class EMiniGameCommand : uint8;
 
 UCLASS()
@@ -23,16 +24,22 @@ public:
 	// 커맨드를 맞게 입력했을 때, 가장 앞의 커맨드를 제거함.
 	void PopFrontCommand();
 
+protected:
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
 private:
 	// 위젯 초기화
 	void InitializeCommandContainer(int32 CommandLength);
-
 	void ClearContainer();
+	void OnTimeOut();
 
 protected:
 	// 위젯 바인딩
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHorizontalBox> HorizontalBox_CommandContainer;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> ProgressBar_RemainingTime;
 
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UMiniGameCommandSlot> MiniGameCommandSlotClass;
@@ -45,4 +52,8 @@ protected:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UMiniGameCommandSlot>> CommandSlots;
+
+private:
+	FTimerHandle RemainingTimeBarHandle;
+	float TimerDuration;
 };
