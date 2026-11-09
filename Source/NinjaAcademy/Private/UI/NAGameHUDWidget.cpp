@@ -6,6 +6,7 @@
 #include "AI/NAAnimalBase.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Component/DisguiseComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/NAGameState.h"
@@ -67,6 +68,7 @@ void UNAGameHUDWidget::NativeDestruct()
 		}
 	}
 
+	UnbindPlayerForm();
 	Super::NativeDestruct();
 }
 
@@ -99,6 +101,7 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 
 void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
 {
+	UnbindPlayerForm();
 	if (!NewPawn)
 	{
 		return;
@@ -108,13 +111,49 @@ void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* Ne
 	{
 		SetActionState(EGameHUDActionState::Professor);
 	}
-	else if (NewPawn->IsA<AStudentCharacter>())
+	else if (const AStudentCharacter* Student = Cast<AStudentCharacter>(NewPawn))
 	{
-		SetActionState(EGameHUDActionState::Student);
+		if (UDisguiseComponent* Disguise = Student->GetDisguiseComponent())
+		{
+			ObservedDisguiseComponent = Disguise;
+			Disguise->OnPlayerFormChanged.AddUObject(this, &ThisClass::HandlePlayerFormChanged);
+			HandlePlayerFormChanged(Disguise->GetPlayerForm());
+		}
+		else
+		{
+			SetActionState(EGameHUDActionState::Student);
+		}
 	}
 	else if (NewPawn->IsA<ANAAnimalBase>())
 	{
 		SetActionState(EGameHUDActionState::Animal);
 	}
+}
+
+void UNAGameHUDWidget::HandlePlayerFormChanged(EPlayerFormType Form)
+{
+	switch (Form)
+	{
+	case EPlayerFormType::Animal:
+		SetActionState(EGameHUDActionState::Animal);
+		break;
+	case EPlayerFormType::Object:
+		SetActionState(EGameHUDActionState::Object);
+		break;
+	case EPlayerFormType::Student:
+		SetActionState(EGameHUDActionState::Student);
+		break;
+	default:
+		break;
+	}
+}
+
+void UNAGameHUDWidget::UnbindPlayerForm()
+{
+	if (UDisguiseComponent* Disguise = ObservedDisguiseComponent.Get())
+	{
+		Disguise->OnPlayerFormChanged.RemoveAll(this);
+	}
+	ObservedDisguiseComponent.Reset();
 }
 

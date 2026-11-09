@@ -7,6 +7,8 @@
 #include "NAGameHUDWidget.generated.h"
 
 class APawn;
+class UDisguiseComponent;
+enum class EPlayerFormType : uint8;
 class UTextBlock;
 class UWidgetSwitcher;
 
@@ -26,7 +28,6 @@ class NINJAACADEMY_API UNAGameHUDWidget : public UUserWidget
 
 public:
 	// 상태별 행동 패널 전환
-	// TODO: 사물 변신 확정 시 SetActionState(Object) 호출 연결
 	UFUNCTION(BlueprintCallable, Category = "HUD")
 	void SetActionState(EGameHUDActionState ActionState);
 
@@ -43,6 +44,10 @@ private:
 	void HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn);
 
 	void RefreshMatchTimer();
+	void HandlePlayerFormChanged(EPlayerFormType Form);
+	void UnbindPlayerForm();
+
+	TWeakObjectPtr<UDisguiseComponent> ObservedDisguiseComponent;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> MatchTimerText;

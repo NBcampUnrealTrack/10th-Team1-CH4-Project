@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -6,6 +6,7 @@
 
 #include "AI/NAAnimalBase.h"
 #include "Components/ActorComponent.h"
+#include "Data/Enum/PlayerFormType.h"
 
 #include "DisguiseComponent.generated.h"
 
@@ -17,6 +18,8 @@ class UStudentMinigameComponent;
 class USkeletalMesh;
 class UAnimInstance;
 class UDisguiseDataAsset;
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerFormChanged, EPlayerFormType);
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent), Blueprintable)
 class NINJAACADEMY_API UDisguiseComponent : public UActorComponent
@@ -38,6 +41,10 @@ public:
 
 	void SetOwner(AStudentCharacter* Owner);
 	void SetSetting();
+
+	EPlayerFormType GetPlayerForm() const { return PlayerForm; }
+	void SetPlayerForm(EPlayerFormType NewForm);
+	FOnPlayerFormChanged OnPlayerFormChanged;
 
 	FORCEINLINE UDataTable* GetDisguiseDataTable() const { return DisguiseDataTable; };
 	FORCEINLINE USkeletalMesh* GetDefaultSkeletalMesh() const { return DefaultSkeletalMesh; };
@@ -83,6 +90,7 @@ private:
 	AActor* TargetActor;
 
 	bool bCanDisguise;
+	EPlayerFormType PlayerForm = EPlayerFormType::Student;
 
 	FTimerHandle DisguiseTimer;
 };

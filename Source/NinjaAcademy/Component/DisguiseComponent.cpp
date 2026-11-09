@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Component/DisguiseComponent.h"
 
@@ -208,6 +208,15 @@ void UDisguiseComponent::SetSetting()
 	DefaultAnimClass = OwnerCharacter->GetMesh()->GetAnimClass();
 	DefaultCapsuleHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	DefaultCapsuleRadius = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius();
+}
+
+void UDisguiseComponent::SetPlayerForm(EPlayerFormType NewForm)
+{
+	if (PlayerForm != NewForm)
+	{
+		PlayerForm = NewForm;
+		OnPlayerFormChanged.Broadcast(PlayerForm);
+	}
 }
 
 void UDisguiseComponent::ResetDisguiseCooldown()
