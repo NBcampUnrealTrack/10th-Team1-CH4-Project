@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAGameMode.h"
 
@@ -9,6 +9,7 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
@@ -119,7 +120,7 @@ void ANAGameMode::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+	GameEventManager->OnGameEndRequested.AddUObject(this, &ThisClass::HandleGameEndRequested);
 }
 
 void ANAGameMode::UnbindGameEvents()
@@ -131,7 +132,7 @@ void ANAGameMode::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
-	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
+	GameEventManager->OnGameEndRequested.RemoveAll(this);
 }
 
 void ANAGameMode::StartPreparation()
@@ -233,7 +234,7 @@ void ANAGameMode::StartPlayPhase()
 
 void ANAGameMode::HandlePlayTimerExpired()
 {
-	HandleGameFinished();
+	GetGameEventManager()->OnGameEndRequested.Broadcast(EGameEndReason::TimerExpired);
 }
 
 void ANAGameMode::HandleGameFinished()
@@ -258,7 +259,10 @@ void ANAGameMode::ReturnToLobby()
 	NAAdvancedFriendsGameInstance->TravelToLobby();
 }
 
-void ANAGameMode::HandleAllStudentsEliminated()
+void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 {
+	UE_LOG(LogTemp, Warning, TEXT("Reason: %s"),
+		   *StaticEnum<EGameEndReason>()->GetNameStringByValue(static_cast<int64>(Reason)));
+
 	HandleGameFinished();
 }

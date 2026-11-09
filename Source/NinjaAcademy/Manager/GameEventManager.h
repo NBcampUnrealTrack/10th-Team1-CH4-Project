@@ -10,6 +10,7 @@
 #include "GameEventManager.generated.h"
 
 enum class EGamePhase : uint8;
+enum class EGameEndReason : uint8;
 class ANAPlayerState;
 
 /* NAGameState */
@@ -69,9 +70,11 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	float // NewGameTimeRemaining
 );
 
-// 모든 학생 제압 이벤트
-DECLARE_MULTICAST_DELEGATE(
-	FOnAllStudentsEliminated)
+// 게임 종료 요청 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnGameEndRequested,
+	EGameEndReason // GameEndReason
+);
 
 /* NAPlayerState */
 
@@ -143,9 +146,9 @@ public:
 	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
-
 	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;
-	FOnAllStudentsEliminated OnAllStudentsEliminated;
+
+	FOnGameEndRequested OnGameEndRequested;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;
