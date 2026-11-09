@@ -12,6 +12,8 @@
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Disguise/Spawn/DisguiseSpawnerBase.h"
+#include "EngineUtils.h"
 
 ANAGameMode::ANAGameMode()
 {
@@ -54,6 +56,12 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
+bool ANAGameMode::CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget)
+{
+	const ANAPlayerState* NAPS = Cast<ANAPlayerState>(ViewTarget);
+	return NAPS && NAPS->IsAlive() && Viewer->PlayerState != ViewTarget;
+}
+
 void ANAGameMode::PostInitializeComponents()
 {
 	// GameEventManager 이벤트 바인딩
@@ -68,6 +76,9 @@ void ANAGameMode::BeginPlay()
 
 	// Preparation 시작
 	StartPreparation();
+
+	// 변신가능 동물,물체 스폰시작
+	StartSpawnDisguiseActors();
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -120,6 +131,7 @@ void ANAGameMode::BindGameEvents()
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
 }
 
 void ANAGameMode::UnbindGameEvents()
@@ -132,6 +144,7 @@ void ANAGameMode::UnbindGameEvents()
 
 	// GameEventManager 이벤트 바인딩 해제
 	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
+	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 }
 
 void ANAGameMode::StartPreparation()
@@ -258,7 +271,42 @@ void ANAGameMode::ReturnToLobby()
 	NAAdvancedFriendsGameInstance->TravelToLobby();
 }
 
+void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
+{
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		{
+			continue;
+		}
+
+		NAPC->SwitchSpectateTarget(1);
+	}
+}
+
 void ANAGameMode::HandleAllStudentsEliminated()
 {
 	HandleGameFinished();
+}
+
+void ANAGameMode::StartSpawnDisguiseActors()
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("SpawnStart !")));
+	for (TActorIterator<ADisguiseSpawnerBase> It(GetWorld()); It; ++It)
+	{
+		ADisguiseSpawnerBase* Spawner = *It;
+		if (Spawner)
+		{
+			Spawner->StartSpawn();
+		}
+	}
+}
+
+void ANAGameMode::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)
+{
+	if (bNewAliveState == false)
+	{
+		SwitchSpectatorsWatching(NAPlayerState);
+	}
 }

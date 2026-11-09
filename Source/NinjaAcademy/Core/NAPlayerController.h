@@ -21,18 +21,27 @@ class NINJAACADEMY_API ANAPlayerController : public APlayerController
 
 public:
 	ANAPlayerController();
+	virtual void PawnPendingDestroy(APawn* InPawn) override;
+	virtual void OnRep_Pawn() override;
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void ReceivedPlayer() override;
 	virtual void OnRep_PlayerState() override;
-
 	virtual void OnPossess(APawn* InPawn) override;
 
 public:
 	void SetInputMappingContext();
 	void AddAnimalMappingContext();
 	void RemoveAnimalMappingContext();
+
+	UFUNCTION(Client, Reliable)
+	void ClientSetSpectateTarget(APlayerState* Target);
+	void ChangeStateToSpectator();
+	void SetSpectateTarget(APlayerState* Target);
+	void ApplySpectateViewTarget();
+	void SwitchSpectateTarget(int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
+	FORCEINLINE APlayerState* GetSpectateTarget() const { return SpectateTarget; }
 
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 
@@ -63,4 +72,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
+
+	UPROPERTY(Transient)
+	TObjectPtr<APlayerState> SpectateTarget; // 서버용. 현재 관전 대상
+
+	UPROPERTY(Transient)
+	TObjectPtr<APlayerState> ClientSpectateTarget; // 클라 로컬용. 관전 대상을 캐싱.
 };

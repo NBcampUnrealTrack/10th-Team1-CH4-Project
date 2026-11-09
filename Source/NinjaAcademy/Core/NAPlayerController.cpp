@@ -4,6 +4,7 @@
 
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
+#include "GameFramework/PlayerState.h"
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
@@ -14,6 +15,21 @@
 
 ANAPlayerController::ANAPlayerController()
 {
+}
+
+void ANAPlayerController::PawnPendingDestroy(APawn* InPawn)
+{
+	// 관전 중에 예전 Pawn이 뒤늦게 파괴되는 경우: Inactive로 바꾸지 않고 연결만 끊음
+	if (IsInState(NAME_Spectating))
+	{
+		if (InPawn == GetPawn())
+		{
+			UnPossess();
+		}
+		return;
+	}
+
+	Super::PawnPendingDestroy(InPawn);
 }
 
 void ANAPlayerController::BeginPlay()
@@ -66,6 +82,16 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 	Super::OnPossess(InPawn);
 
 	// NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(InPawn);
+}
+
+void ANAPlayerController::OnRep_Pawn()
+{
+	Super::OnRep_Pawn();
+
+	if (!GetPawn())
+	{
+		ApplySpectateViewTarget();
+	}
 }
 
 void ANAPlayerController::SetInputMappingContext()
@@ -156,4 +182,49 @@ void ANAPlayerController::RemoveAnimalMappingContext()
 	{
 		Subsystem->RemoveMappingContext(AnimalMappingContext);
 	}
+}
+
+void ANAPlayerController::ChangeStateToSpectator()
+{
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	ChangeState(NAME_Spectating);
+	ClientGotoState(NAME_Spectating);
+
+	SwitchSpectateTarget(1);
+}
+
+void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target)
+{
+	ClientSpectateTarget = Target;
+	ApplySpectateViewTarget();
+}
+
+void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
+{
+	SpectateTarget = Target;
+	SetViewTarget(Target);
+	ClientSetSpectateTarget(Target);
+}
+
+void ANAPlayerController::ApplySpectateViewTarget()
+{
+	if (!IsLocalController() || !IsInState(NAME_Spectating) || !ClientSpectateTarget)
+	{
+		return;
+	}
+
+	APawn* TargetPawn = ClientSpectateTarget->GetPawn();
+	if (TargetPawn && GetViewTarget() != TargetPawn)
+	{
+		SetViewTarget(TargetPawn);
+	}
+}
+
+void ANAPlayerController::SwitchSpectateTarget(int32 Dir)
+{
+	SetSpectateTarget(GetNextViewablePlayer(Dir));
 }
