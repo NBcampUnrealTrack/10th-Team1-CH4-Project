@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/TimerHandle.h"
 #include "NAGameHUDWidget.generated.h"
 
 class APawn;
@@ -44,6 +45,8 @@ private:
 	void HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn);
 
 	void RefreshMatchTimer();
+	FTimerHandle MatchTimerRefreshHandle;
+	int32 DisplayedMatchSeconds = INDEX_NONE;
 	void HandlePlayerFormChanged(EPlayerFormType Form);
 	void UnbindPlayerForm();
 
