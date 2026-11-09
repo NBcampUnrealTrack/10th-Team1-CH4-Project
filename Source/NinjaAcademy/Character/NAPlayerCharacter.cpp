@@ -83,7 +83,6 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
-	// DOREPLIFETIME(ThisClass, PlayerCapsuleSize);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 }
@@ -105,34 +104,19 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 	}
 }
 
-// void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
-//{
-//	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
-// }
+void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
+{
+	ServerSetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
+}
 
 // void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
 //{
 //	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 // }
 
-void ANAPlayerCharacter::SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh)
-{
-	ServerSetPlayerSkeletalMesh(SkeletalMesh);
-}
-
 void ANAPlayerCharacter::SetPlayerSkeletalMeshLocation(FVector Location)
 {
 	ServerSetPlayerSkeletalMeshLocation(Location);
-}
-
-void ANAPlayerCharacter::SetPlayerCapsuleHeight(float CollisionHeight)
-{
-	ServerSetPlayerCapsuleHeight(CollisionHeight);
-}
-
-void ANAPlayerCharacter::SetPlayerCapsuleRadius(float CollisionRadius)
-{
-	ServerSetPlayerCapsuleRadius(CollisionRadius);
 }
 
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
@@ -158,6 +142,13 @@ void ANAPlayerCharacter::ForceStopRunning()
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
+
+	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
+	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
+	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
+	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
+	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
+	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMeshLocation()
@@ -191,32 +182,15 @@ void ANAPlayerCharacter::OnRep_SetPlayerAnimInstance()
 	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
 }
 
-// void ANAPlayerCharacter::OnRep_SetPlayerCapsuleSize()
-//{
-//	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
-// }
-
-void ANAPlayerCharacter::OnRep_SetPlayerCapsuleHeight()
-{
-	// GetCapsuleComponent()->SetCapsuleHalfHeight(PlayerCapsuleHeight);
-
-	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
-	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
-	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
-	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
-	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleHeight, PlayerCapsuleRadius);
-	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
-}
-
-void ANAPlayerCharacter::OnRep_SetPlayerCapsuleRadius()
-{
-	GetCapsuleComponent()->SetCapsuleRadius(PlayerCapsuleRadius);
-}
-
-void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh)
+void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
 {
 	PlayerSkeletalMesh = SkeletalMesh;
+	PlayerCapsuleHeight = CollisionHeight;
+	PlayerCapsuleRadius = CollisionRadius;
 	OnRep_SetPlayerSkeletalMesh();
+
+	PlayerSkeletalMeshLocation = FVector(0.f, 0.f, -CollisionHeight);
+	OnRep_SetPlayerSkeletalMeshLocation();
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshLocation_Implementation(FVector Location)
@@ -225,45 +199,12 @@ void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshLocation_Implementation(FVec
 	OnRep_SetPlayerSkeletalMeshLocation();
 }
 
-void ANAPlayerCharacter::ServerSetPlayerCapsuleHeight_Implementation(float CollisionHeight)
-{
-	PlayerCapsuleHeight = CollisionHeight;
-	OnRep_SetPlayerCapsuleHeight();
-}
-
-void ANAPlayerCharacter::ServerSetPlayerCapsuleRadius_Implementation(float CollisionRadius)
-{
-	PlayerCapsuleRadius = CollisionRadius;
-	OnRep_SetPlayerCapsuleRadius();
-}
-
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
 
 	OnRep_SetSkeletalMeshVisibility();
 }
-
-// void ANAPlayerCharacter::ServerSetPlayerSkeletalMesh_Implementation(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius)
-//{
-//	PlayerSkeletalMesh = SkeletalMesh;
-//	OnRep_SetPlayerSkeletalMesh();
-//
-//	PlayerSkeletalMeshLocation = FVector(0.f, 0.f, -CollisionHeight);
-//	OnRep_SetPlayerSkeletalMeshLocation();
-//
-//	FString Message = FString::Printf(TEXT("Location: %f"), PlayerSkeletalMeshLocation.Z);
-//	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, Message);
-//
-//	PlayerCapsuleRadius = CollisionRadius;
-//	OnRep_SetPlayerCapsuleRadius();
-//
-//	PlayerCapsuleHeight = CollisionHeight;
-//	OnRep_SetPlayerCapsuleHeight();
-//
-//	// PlayerCapsuleSize.Key = PlayerCapsuleRadius, PlayerCapsuleHeight;
-//	// OnRep_SetPlayerCapsuleSize();
-// }
 
 void ANAPlayerCharacter::ServerSetPlayerAnimInstance_Implementation(UClass* AnimInstance)
 {
@@ -354,35 +295,26 @@ void ANAPlayerCharacter::HandleExitInput(const FInputActionValue& InValue)
 {
 	if (!IsValid(Controller))
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Controller not exist"));
-
 		return;
 	}
 
 	APlayerController* PlayerController = Cast<APlayerController>(GetController());
 	if (!IsValid(PlayerController))
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("PlayerController not exist"));
-
 		return;
 	}
 
 	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
 	if (!IsValid(LocalPlayer))
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("LocalPlayer not exist"));
-
 		return;
 	}
 
 	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 	if (!IsValid(UIManager))
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("UIManager not exist"));
 		return;
 	}
-
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Handle Exit Input"));
 
 	UIManager->ShowEscMenu();
 }

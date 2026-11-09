@@ -42,11 +42,8 @@ public:
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
 public:
-	// void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
-	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh);
+	void SetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
 	void SetPlayerSkeletalMeshLocation(FVector Location);
-	void SetPlayerCapsuleHeight(float CollisionHeight);
-	void SetPlayerCapsuleRadius(float CollisionRadius);
 	// void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimInstance(UClass* AnimInstance);
@@ -67,30 +64,12 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerAnimInstance();
 
-	/*UFUNCTION()
-	void OnRep_SetPlayerCapsuleSize();*/
-
-	UFUNCTION()
-	void OnRep_SetPlayerCapsuleHeight();
-
-	UFUNCTION()
-	void OnRep_SetPlayerCapsuleRadius();
-
 private:
-	/*UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);*/
-
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh);
+	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshLocation(FVector Location);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerCapsuleHeight(float CollisionHeight);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerCapsuleRadius(float CollisionRadius);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
@@ -127,20 +106,11 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerAnimInstance)
 	TObjectPtr<UClass> PlayerAnimInstance;
 
-	// UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleSize)
-	// TPair<float, float> PlayerCapsuleSize; // Radius, Height
-
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleHeight)
-	float PlayerCapsuleHeight;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleRadius)
-	float PlayerCapsuleRadius;
-
-	/*UPROPERTY(Replicated)
+	UPROPERTY(Replicated)
 	float PlayerCapsuleHeight;
 
 	UPROPERTY(Replicated)
-	float PlayerCapsuleRadius;*/
+	float PlayerCapsuleRadius;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

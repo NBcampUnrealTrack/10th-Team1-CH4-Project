@@ -202,20 +202,11 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 		return;
 	}
 
-	if (DisguiseStaticMeshComponent->CanCharacterStepUpOn == ECanBeCharacterBase::ECB_Yes)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("CanCharacterStepUpOn"));
-	}
-
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_PhysicsBody);
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
-	// DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
-
-	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 }
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMeshLocation()

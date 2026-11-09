@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/DisguiseManager.h"
 
@@ -157,6 +157,7 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 		DisguiseComponent->GetDefaultAnimClass(),
 		DisguiseComponent->GetDefaultCapsuleHeight(),
 		DisguiseComponent->GetDefaultCapsuleRadius());
+
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
@@ -172,12 +173,7 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 	ObjectDisguiseData.StaticMesh = nullptr;*/
 
 	Student->SetPlayerSkeletalMeshVisibility(true);
-
-	Student->SetPlayerCapsuleRadius(CollisionRadius);
-	Student->SetPlayerCapsuleHeight(CollisionHeight);
-
-	// Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
-	Student->SetPlayerSkeletalMesh(SkeletalMesh);
+	Student->SetPlayerSkeletalMesh(SkeletalMesh, CollisionHeight, CollisionRadius);
 
 	FVector Location = FVector(0.f, 0.f, -CollisionHeight);
 	Student->SetPlayerSkeletalMeshLocation(Location);
@@ -229,8 +225,6 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticM
 	/*FObjectDisguiseData ObjectDisguiseData{};
 	ObjectDisguiseData.StaticMesh = StaticMesh;
 	ObjectDisguiseData.ZLocation = -CapsuleHeight;*/
-
-	// Student->SetPlayerCapsuleHeight(10.f); // test
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetDisguiseStaticMesh(StaticMesh);
