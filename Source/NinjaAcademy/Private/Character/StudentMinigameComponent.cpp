@@ -235,7 +235,7 @@ void UStudentMinigameComponent::AddMiniGameUI()
 	if (APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController()))
 	{
 		MiniGameUIInstance = CreateWidget<UNACommandInputWidget>(PC, MiniGameUIClass);
-		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand);
+		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
 		MiniGameUIInstance->AddToViewport();
 	}
 }
