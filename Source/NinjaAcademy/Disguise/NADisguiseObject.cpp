@@ -54,7 +54,7 @@ bool ANADisguiseObject::CanDisguise_Implementation(AActor* Player) const
 
 	if (bIsOverlapeed)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSometing")));
+		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSomething")));
 		return false;
 	}
 

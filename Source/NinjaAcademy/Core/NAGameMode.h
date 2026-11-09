@@ -110,4 +110,7 @@ protected:
 	// 모든 학생 제압 완료 이벤트 핸들러
 	UFUNCTION()
 	void HandleAllStudentsEliminated();
+
+protected:
+	void StartSpawnDisguiseActors();
 };
