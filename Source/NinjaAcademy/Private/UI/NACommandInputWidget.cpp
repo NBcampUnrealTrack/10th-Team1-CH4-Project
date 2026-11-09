@@ -6,13 +6,13 @@
 #include "UI/MiniGameCommandSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
-#include "Components/TextBlock.h"
+#include "Components/ProgressBar.h"
 #include "NinjaAcademy.h"
 
-void UNACommandInputWidget::SetCommandSequence(
-	const TArray<EMiniGameCommand>& Commands)
+
+void UNACommandInputWidget::SetCommandSequence(const TArray<EMiniGameCommand>& Commands, float InMiniGameDuration)
 {
-	InitializeCommandContainer(Commands.Num());
+	InitializeCommandContainer(Commands.Num(), InMiniGameDuration);
 
 	for (int32 KeyIndex = 0; KeyIndex < Commands.Num(); ++KeyIndex)
 	{
@@ -51,7 +51,14 @@ void UNACommandInputWidget::PopFrontCommand()
 	}
 }
 
-void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
+void UNACommandInputWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	ProgressBar_RemainingTime->SetPercent(GetWorld()->GetTimerManager().GetTimerRemaining(RemainingTimeBarHandle) / TimerDuration);
+}
+
+void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength, float InMiniGameDuration)
 {
 	ClearContainer();
 
@@ -73,6 +80,10 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength)
 			CommandSlot->SetBorderColor(NormalCommandColor);
 		}
 	}
+
+	TimerDuration = InMiniGameDuration;
+	GetWorld()->GetTimerManager().ClearTimer(RemainingTimeBarHandle);
+	GetWorld()->GetTimerManager().SetTimer(RemainingTimeBarHandle, TimerDuration, false);
 }
 
 void UNACommandInputWidget::ClearContainer()
