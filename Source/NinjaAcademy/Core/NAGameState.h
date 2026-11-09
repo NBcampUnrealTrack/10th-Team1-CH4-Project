@@ -111,16 +111,16 @@ protected:
 
 	/* Lobby - Countdown */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownTimeRemaining)
-	float LobbyCountdownTimeRemaining = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownEndServerTime)
+	double LobbyCountdownEndServerTime = 0.0;
 
 	UFUNCTION()
-	void OnRep_LobbyCountdownTimeRemaining();
+	void OnRep_LobbyCountdownEndServerTime();
 
 public:
-	FORCEINLINE float GetLobbyCountdownTimeRemaining() const { return LobbyCountdownTimeRemaining; }
+	FORCEINLINE double GetLobbyCountdownEndServerTime() const { return LobbyCountdownEndServerTime; }
 
-	void SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining);
+	void SetLobbyCountdownEndServerTime(double NewLobbyCountdownEndServerTime);
 
 	/* Preparation - Timer */
 protected:

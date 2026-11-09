@@ -149,7 +149,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, MaxPlayerCount);
 	DOREPLIFETIME(ThisClass, CurrentPlayerCount);
 	DOREPLIFETIME(ThisClass, ReadyPlayerCount);
-	DOREPLIFETIME(ThisClass, LobbyCountdownTimeRemaining);
+	DOREPLIFETIME(ThisClass, LobbyCountdownEndServerTime);
 	DOREPLIFETIME(ThisClass, PreparationTimeRemaining);
 	DOREPLIFETIME(ThisClass, GameTimeRemaining);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
@@ -347,12 +347,12 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 	SetReadyPlayerCount(NewReadyPlayerCount);
 }
 
-void ANAGameState::OnRep_LobbyCountdownTimeRemaining()
+void ANAGameState::OnRep_LobbyCountdownEndServerTime()
 {
-	GetGameEventManager()->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+	GetGameEventManager()->OnLobbyCountdownEndServerTimeUpdated.Broadcast(LobbyCountdownEndServerTime);
 }
 
-void ANAGameState::SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRemaining)
+void ANAGameState::SetLobbyCountdownEndServerTime(double NewLobbyCountdownEndServerTime)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -361,14 +361,14 @@ void ANAGameState::SetLobbyCountdownTimeRemaining(float NewLobbyCountdownTimeRem
 	}
 
 	// 동일한 값 변경 방지
-	if (LobbyCountdownTimeRemaining == NewLobbyCountdownTimeRemaining)
+	if (LobbyCountdownEndServerTime == NewLobbyCountdownEndServerTime)
 	{
 		return;
 	}
 
-	LobbyCountdownTimeRemaining = FMath::Max(0.f, NewLobbyCountdownTimeRemaining);
+	LobbyCountdownEndServerTime = NewLobbyCountdownEndServerTime;
 
-	GetGameEventManager()->OnLobbyCountdownTimeRemainingUpdated.Broadcast(LobbyCountdownTimeRemaining);
+	GetGameEventManager()->OnLobbyCountdownEndServerTimeUpdated.Broadcast(LobbyCountdownEndServerTime);
 }
 
 void ANAGameState::OnRep_PreparationTimeRemaining()

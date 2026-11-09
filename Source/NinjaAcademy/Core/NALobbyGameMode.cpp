@@ -31,7 +31,7 @@ void ANALobbyGameMode::BeginPlay()
 	{
 		// NAGameState 초기 설정
 		NAGameState->SetGamePhase(EGamePhase::Lobby);
-		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+		NAGameState->SetLobbyCountdownEndServerTime(0.0);
 	}
 
 	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 가능
@@ -152,33 +152,16 @@ void ANALobbyGameMode::StartLobbyCountdown()
 	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(false);
 
 	// OnLobbyCountdownStarted 이벤트 송출
-	GameEventManager->OnLobbyCountdownStarted.Broadcast();
+	const double LobbyCountdownEndServerTime = NAGameState->GetServerWorldTimeSeconds() + LobbyCountdownDuration;
+	GameEventManager->OnLobbyCountdownStarted.Broadcast(LobbyCountdownEndServerTime);
 
 	// 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
 		LobbyCountdownTimerHandle,
 		this,
-		&ThisClass::UpdateLobbyCountdown,
-		LobbyCountdownUpdateInterval,
-		true);
-}
-
-void ANALobbyGameMode::UpdateLobbyCountdown()
-{
-	const float LobbyCountdownTimeRemaining = NAGameState->GetLobbyCountdownTimeRemaining();
-
-	// 카운트다운 종료
-	if (LobbyCountdownTimeRemaining <= 0.f)
-	{
-		GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
-
-		OnLobbyCountdownCompleted();
-	}
-
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
-
-	UE_LOG(LogTemp, Warning, TEXT("Lobby Countdown: %.1f"),
-		   NAGameState->GetLobbyCountdownTimeRemaining());
+		&ThisClass::HandleLobbyCountdownTimerExpired,
+		LobbyCountdownDuration,
+		false);
 }
 
 void ANALobbyGameMode::StopLobbyCountdown()
@@ -196,13 +179,13 @@ void ANALobbyGameMode::StopLobbyCountdown()
 	GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
 
 	// 카운트다운 시간 초기화
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+	NAGameState->SetLobbyCountdownEndServerTime(0.0);
 
 	// 카운트다운 종료 알림
 	GameEventManager->OnLobbyCountdownStopped.Broadcast();
 }
 
-void ANALobbyGameMode::OnLobbyCountdownCompleted()
+void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 {
 	// 게임 설정 매니저
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();

@@ -15,8 +15,10 @@ class ANAPlayerState;
 /* NALobbyGameMode */
 
 // 로비 카운트다운 시작 알림 델리게이트
-DECLARE_MULTICAST_DELEGATE(
-	FOnLobbyCountdownStarted);
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnLobbyCountdownStarted,
+	double // LobbyCountdownEndServerTime
+);
 
 // 로비 카운트다운 중단 알림 델리게이트
 DECLARE_MULTICAST_DELEGATE(
@@ -48,10 +50,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	int32 // NewReadyPlayerCount
 );
 
-// LobbyCountdownTimeRemaining 변경 이벤트
+// LobbyCountdownEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnLobbyCountdownTimeRemainingUpdated,
-	float // NewLobbyCountdownTimeRemaining
+	FOnLobbyCountdownEndServerTimeUpdated,
+	double // NewLobbyCountdownEndServerTime
 );
 
 // PreparationTimeRemaining 변경 이벤트
@@ -152,7 +154,7 @@ public:
 	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
 
-	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
+	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
 	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
 	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
 
