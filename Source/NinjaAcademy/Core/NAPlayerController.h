@@ -26,6 +26,8 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void ReceivedPlayer() override;
+	virtual void OnRep_PlayerState() override;
 	virtual void OnPossess(APawn* InPawn) override;
 
 public:
@@ -50,6 +52,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input")
 	TObjectPtr<UInputMappingContext> LookMappingContext;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input")
+	TObjectPtr<UInputMappingContext> AdditionalMappingContext;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Student")
 	TObjectPtr<UInputMappingContext> StudentInteractionMappingContext;
 
@@ -63,6 +68,8 @@ public:
 	TObjectPtr<UInputMappingContext> AnimalMappingContext;
 
 private:
+	void InitializeNickname();
+
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
 

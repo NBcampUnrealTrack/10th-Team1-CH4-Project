@@ -24,7 +24,6 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	// 상대 이름을 표시하거나 자신의 이름표를 숨기면 초기화 타이머를 종료한다.
 	void RefreshPlayerName();
 
 	FTimerHandle RefreshTimer;

@@ -32,6 +32,8 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PawnClientRestart() override;
 
+	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
+
 protected:
 	virtual void SetActorComponentSetting() override;
 

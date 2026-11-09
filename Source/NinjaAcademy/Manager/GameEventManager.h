@@ -12,16 +12,6 @@
 enum class EGamePhase : uint8;
 class ANAPlayerState;
 
-/* NALobbyGameMode */
-
-// 로비 카운트다운 시작 알림 델리게이트
-DECLARE_MULTICAST_DELEGATE(
-	FOnLobbyCountdownStarted);
-
-// 로비 카운트다운 중단 알림 델리게이트
-DECLARE_MULTICAST_DELEGATE(
-	FOnLobbyCountdownStopped);
-
 /* NAGameState */
 
 // GamePhase 변경 이벤트
@@ -48,22 +38,22 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	int32 // NewReadyPlayerCount
 );
 
-// LobbyCountdownTimeRemaining 변경 이벤트
+// LobbyCountdownEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnLobbyCountdownTimeRemainingUpdated,
-	float // NewLobbyCountdownTimeRemaining
+	FOnLobbyCountdownEndServerTimeUpdated,
+	double // NewLobbyCountdownEndServerTime
 );
 
-// PreparationTimeRemaining 변경 이벤트
+// PreparationEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnPreparationTimeRemainingUpdated,
-	float // NewPreparationTimeRemaining
+	FOnPreparationEndServerTimeUpdated,
+	double // NewPreparationEndServerTime
 );
 
-// GameTimeRemaining 변경 이벤트
+// PlayEndServerTime 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnGameTimeRemainingUpdated,
-	float // NewGameTimeRemaining
+	FOnPlayEndServerTimeUpdated,
+	double // NewGameEndServerTime
 );
 
 // 각 역할 수 변경 이벤트
@@ -141,10 +131,6 @@ class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	/* NALobbyGameMode */
-	FOnLobbyCountdownStarted OnLobbyCountdownStarted;
-	FOnLobbyCountdownStopped OnLobbyCountdownStopped;
-
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
 
@@ -152,9 +138,9 @@ public:
 	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
 	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
 
-	FOnLobbyCountdownTimeRemainingUpdated OnLobbyCountdownTimeRemainingUpdated;
-	FOnPreparationTimeRemainingUpdated OnPreparationTimeRemainingUpdated;
-	FOnGameTimeRemainingUpdated OnGameTimeRemainingUpdated;
+	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
+	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
+	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 

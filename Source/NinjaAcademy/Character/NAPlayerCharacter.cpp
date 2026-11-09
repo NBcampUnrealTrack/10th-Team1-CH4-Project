@@ -12,16 +12,24 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 ANAPlayerCharacter::ANAPlayerCharacter()
 	: WalkSpeed(300.f)
 	, RunSpeed(600.f)
+	, NicknameOffset(10.f)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	bReplicates = true;
 
+	PlayerSkeletalMeshLocation = GetMesh()->GetRelativeLocation();
+	PlayerCapsuleHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	PlayerCapsuleRadius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
+	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
+	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -59,6 +67,8 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EnhancedInput->BindAction(RunAction, ETriggerEvent::Canceled, this, &ANAPlayerCharacter::HandleStopRunningInput);
 
 		EnhancedInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleLookInput);
+
+		EnhancedInput->BindAction(ExitAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleExitInput);
 
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Triggered, this, &ACharacter::Jump);
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
@@ -195,6 +205,7 @@ void ANAPlayerCharacter::OnRep_SetPlayerCapsuleHeight()
 	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
 	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
 	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleHeight, PlayerCapsuleRadius);
+	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerCapsuleRadius()
@@ -337,6 +348,43 @@ void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)
 
 	AddControllerYawInput(LookInput.X);
 	AddControllerPitchInput(LookInput.Y);
+}
+
+void ANAPlayerCharacter::HandleExitInput(const FInputActionValue& InValue)
+{
+	if (!IsValid(Controller))
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Controller not exist"));
+
+		return;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!IsValid(PlayerController))
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("PlayerController not exist"));
+
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("LocalPlayer not exist"));
+
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+	if (!IsValid(UIManager))
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("UIManager not exist"));
+		return;
+	}
+
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Handle Exit Input"));
+
+	UIManager->ShowEscMenu();
 }
 
 void ANAPlayerCharacter::MulticastPlayHitEffects_Implementation(const FVector& HitImpactLocation) const

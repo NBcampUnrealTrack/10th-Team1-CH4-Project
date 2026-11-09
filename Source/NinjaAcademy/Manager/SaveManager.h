@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -33,11 +33,12 @@ protected:
 	/* Save & Load */
 protected:
 	void LoadGame();
-	void SaveGame();
+	bool SaveGame();
 
 	/* Getters */
 public:
 	const UNASaveGame* GetSaveGame() const;
+	bool SaveNickname(const FString& Nickname);
 
 	/* Event Handlers */
 protected:

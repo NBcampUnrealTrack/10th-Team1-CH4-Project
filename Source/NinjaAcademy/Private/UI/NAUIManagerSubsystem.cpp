@@ -1,6 +1,7 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAUIManagerSubsystem.h"
+
 #include "Blueprint/UserWidget.h"
 #include "Core/NAGameState.h"
 #include "Engine/GameInstance.h"
@@ -56,7 +57,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		ShowHUD(LobbyHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::Preparation:
-	case EGamePhase::InProgress:
+	case EGamePhase::Play:
 		ShowHUD(GameHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::MainMenu:
@@ -69,11 +70,12 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 
 UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
 	return ShowPopup(EscMenuClass.LoadSynchronous());
 }
 
 UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,
-	const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors)
+														 const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors)
 {
 	UClass* WidgetClass = ResultScreenClass.LoadSynchronous();
 	if (!WidgetClass)
@@ -94,7 +96,7 @@ UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,
 
 // 새로운 화면 표시
 UUserWidget* UNAUIManagerSubsystem::ShowScreen(
-		TSubclassOf<UUserWidget> WidgetClass)
+	TSubclassOf<UUserWidget> WidgetClass)
 {
 	// 팝업이 열려 있으면 화면 전환 차단 // WBP로도 전환 막음. 2중으로 막음.
 	if (IsValid(CurrentPopup))
@@ -316,6 +318,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowPopup(
 {
 	if (!WidgetClass)
 	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("WidgetClass not exist"));
 		return nullptr;
 	}
 
@@ -366,6 +369,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowPopup(
 	PC->SetInputMode(InputMode);
 	PC->bShowMouseCursor = true;
 
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Show Pop up"));
 	return CurrentPopup.Get();
 }
 

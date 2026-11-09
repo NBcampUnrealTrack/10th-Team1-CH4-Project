@@ -54,7 +54,7 @@ public:
 	float PreparationDuration = 30.f;
 
 	// 게임 플레이 시간
-	float GameDuration = 300.f;
+	float PlayDuration = 300.f;
 
 	/**
 	 * Map

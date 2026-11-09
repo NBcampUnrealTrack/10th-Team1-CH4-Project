@@ -1,8 +1,9 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/SaveManager.h"
 
 #include "Core/NAPlayerState.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Save/NASaveGame.h"
@@ -72,12 +73,12 @@ void USaveManager::LoadGame()
 	OnSaveGameLoaded.Broadcast();
 }
 
-void USaveManager::SaveGame()
+bool USaveManager::SaveGame()
 {
 	// LoadedSaveGame 유효성 검증
 	if (IsValid(LoadedSaveGame) == false)
 	{
-		return;
+		return false;
 	}
 
 	// 저장
@@ -90,6 +91,26 @@ void USaveManager::SaveGame()
 	{
 		UE_LOG(LogTemp, Error, TEXT("[Save Manager] Failed to save game"));
 	}
+
+	return bSaveSucceeded;
+}
+
+bool USaveManager::SaveNickname(const FString& Nickname)
+{
+	if (!IsValid(LoadedSaveGame) || Nickname.IsEmpty())
+	{
+		return false;
+	}
+
+	FString PreviousNickname = LoadedSaveGame->PlayerData.Nickname;
+	LoadedSaveGame->PlayerData.Nickname = Nickname;
+	if (SaveGame())
+	{
+		return true;
+	}
+
+	LoadedSaveGame->PlayerData.Nickname = MoveTemp(PreviousNickname);
+	return false;
 }
 
 const UNASaveGame* USaveManager::GetSaveGame() const
@@ -106,7 +127,10 @@ void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerSta
 	}
 
 	// 로컬 플레이어 검증
-	const ANAPlayerState* LocalPlayerState = GetGameInstance()->GetFirstLocalPlayerController()->GetPlayerState<ANAPlayerState>();
+	const APlayerController* LocalController = GetGameInstance()->GetFirstLocalPlayerController();
+	const ANAPlayerState* LocalPlayerState = LocalController
+		? LocalController->GetPlayerState<ANAPlayerState>()
+		: nullptr;
 
 	if (NAPlayerState != LocalPlayerState)
 	{

@@ -76,6 +76,7 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerCapsuleRadius();
 
+private:
 	/*UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMesh(USkeletalMesh* SkeletalMesh, float CollisionHeight, float CollisionRadius);*/
 
@@ -104,10 +105,14 @@ private:
 	UFUNCTION(Server, Reliable)
 	void SetMaxWalkSpeed(float InMaxWalkSpeed);
 
+private:
 	void HandleMoveInput(const FInputActionValue& InValue);
 	void HandleRunInput(const FInputActionValue& InValue);
 	void HandleStopRunningInput(const FInputActionValue& InValue);
+
 	void HandleLookInput(const FInputActionValue& InValue);
+
+	void HandleExitInput(const FInputActionValue& InValue);
 
 protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
@@ -160,12 +165,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> JumpAction;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
+	TObjectPtr<UInputAction> ExitAction;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
 	float WalkSpeed;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
 	float RunSpeed;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Offset")
+	float NicknameOffset;
 
 #pragma region Cosmetic
 

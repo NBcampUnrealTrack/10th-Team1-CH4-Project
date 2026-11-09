@@ -8,6 +8,10 @@
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NAPlayerState.h"
+#include "Engine/GameInstance.h"
+#include "Manager/SaveManager.h"
+#include "Save/NASaveGame.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -36,6 +40,41 @@ void ANAPlayerController::BeginPlay()
 	SetInputMode(GameModeInput);
 
 	SetInputMappingContext();
+}
+
+void ANAPlayerController::ReceivedPlayer()
+{
+	Super::ReceivedPlayer();
+	InitializeNickname();
+}
+
+void ANAPlayerController::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	InitializeNickname();
+}
+
+void ANAPlayerController::InitializeNickname()
+{
+	if (!GetLocalPlayer())
+	{
+		return;
+	}
+
+	ANAPlayerState* State = GetPlayerState<ANAPlayerState>();
+	UGameInstance* GameInstance = GetGameInstance();
+	if (!State || !GameInstance)
+	{
+		return;
+	}
+
+	const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
+	const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr;
+	if (SaveGame && !SaveGame->PlayerData.Nickname.IsEmpty() &&
+		SaveGame->PlayerData.Nickname != State->GetNickname())
+	{
+		State->SetPlayerNickname(SaveGame->PlayerData.Nickname);
+	}
 }
 
 void ANAPlayerController::OnPossess(APawn* InPawn)
@@ -76,6 +115,7 @@ void ANAPlayerController::SetInputMappingContext()
 
 	Subsystem->AddMappingContext(MoveMappingContext, 0);
 	Subsystem->AddMappingContext(LookMappingContext, 0);
+	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
 	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
 

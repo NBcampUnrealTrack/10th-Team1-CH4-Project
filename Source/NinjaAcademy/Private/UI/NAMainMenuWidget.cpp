@@ -1,14 +1,21 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 #include "UI/NAMainMenuWidget.h"
 
 #include "UI/NAUIManagerSubsystem.h"
 #include "Components/Button.h"
+#include "Components/EditableText.h"
+#include "Core/NAPlayerState.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/PlayerController.h"
+#include "Manager/SaveManager.h"
+#include "Save/NASaveGame.h"
 #include "Engine/LocalPlayer.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 {
 	Super::NativeOnInitialized();
+	BindNicknameInput();
 	// 하단 메뉴(호스트, 파인드, 조인) 바인딩
 	if (Btn_Host)
 	{
@@ -46,6 +53,54 @@ if (Btn_Find)
 	{
 		Btn_Credits->OnClicked.AddDynamic(
 			this, &UNAMainMenuWidget::HandleCreditsClicked);
+	}
+}
+
+void UNAMainMenuWidget::BindNicknameInput()
+{
+	NicknameInput = Cast<UEditableText>(GetWidgetFromName(TEXT("ETB_PlayerName")));
+	if (!NicknameInput)
+	{
+		return;
+	}
+
+	NicknameInput->OnTextCommitted.AddDynamic(this, &ThisClass::HandleNicknameCommitted);
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
+		if (const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr)
+		{
+			NicknameInput->SetText(FText::FromString(SaveGame->PlayerData.Nickname));
+		}
+	}
+}
+
+void UNAMainMenuWidget::HandleNicknameCommitted(const FText& Text, ETextCommit::Type CommitMethod)
+{
+	if (CommitMethod != ETextCommit::OnEnter && CommitMethod != ETextCommit::OnUserMovedFocus)
+	{
+		return;
+	}
+
+	const FString Nickname = Text.ToString().TrimStartAndEnd();
+	if (Nickname.IsEmpty())
+	{
+		return;
+	}
+
+	UGameInstance* GameInstance = GetGameInstance();
+	USaveManager* SaveManager = GameInstance ? GameInstance->GetSubsystem<USaveManager>() : nullptr;
+	if (!SaveManager || !SaveManager->SaveNickname(Nickname))
+	{
+		return;
+	}
+
+	NicknameInput->SetText(FText::FromString(Nickname));
+
+	APlayerController* Controller = GetOwningPlayer();
+	if (ANAPlayerState* State = Controller ? Controller->GetPlayerState<ANAPlayerState>() : nullptr)
+	{
+		State->SetPlayerNickname(Nickname);
 	}
 }
 
