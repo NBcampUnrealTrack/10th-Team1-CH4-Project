@@ -45,6 +45,16 @@ void ANAPlayerController::OnPossess(APawn* InPawn)
 	// NAPlayerCharacter = CastChecked<ANAPlayerCharacter>(InPawn);
 }
 
+void ANAPlayerController::OnRep_Pawn()
+{
+	Super::OnRep_Pawn();
+
+	if (!GetPawn())
+	{
+		ApplySpectateViewTarget();
+	}
+}
+
 void ANAPlayerController::SetInputMappingContext()
 {
 	if (!IsLocalController())
@@ -147,16 +157,28 @@ void ANAPlayerController::ChangeStateToSpectator()
 	SetSpectateTarget(GetNextViewablePlayer(1));
 }
 
+void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target)
+{
+	ClientSpectateTarget = Target;
+	ApplySpectateViewTarget();
+}
+
 void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
 {
 	SetViewTarget(Target);
-	ClientSetViewTarget(Target);
+	ClientSetSpectateTarget(Target);
 }
 
-void ANAPlayerController::SetViewTarget(class AActor* NewViewTarget, FViewTargetTransitionParams TransitionParams)
+void ANAPlayerController::ApplySpectateViewTarget()
 {
-	UE_LOG(LogTemp, Warning, TEXT("SetViewTarget -> %s (Local=%d, Authority=%d)"),
-		   *GetNameSafe(NewViewTarget), IsLocalController(), HasAuthority());
-	FDebug::DumpStackTraceToLog(ELogVerbosity::Warning);
-	Super::SetViewTarget(NewViewTarget, TransitionParams);
+	if (!IsLocalController() || !IsInState(NAME_Spectating) || !ClientSpectateTarget)
+	{
+		return;
+	}
+
+	APawn* TargetPawn = ClientSpectateTarget->GetPawn();
+	if (TargetPawn && GetViewTarget() != TargetPawn)
+	{
+		SetViewTarget(TargetPawn);
+	}
 }
