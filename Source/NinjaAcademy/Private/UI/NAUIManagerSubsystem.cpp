@@ -3,12 +3,14 @@
 #include "UI/NAUIManagerSubsystem.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Character/StudentCharacter.h"
 #include "Core/NAGameState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
+#include "UI/NADisguiseListWidget.h"
 
 void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -33,12 +35,14 @@ void UNAUIManagerSubsystem::Deinitialize()
 		}
 	}
 
+	HideDisguiseList();
 	Super::Deinitialize();
 }
 
 void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
 {
 	Super::PlayerControllerChanged(NewPlayerController);
+	HideDisguiseList();
 
 	if (NewPlayerController)
 	{
@@ -51,6 +55,11 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 
 void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 {
+	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
+	{
+		HideDisguiseList();
+	}
+
 	switch (Phase)
 	{
 	case EGamePhase::Lobby:
@@ -72,6 +81,42 @@ UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
 	return ShowPopup(EscMenuClass.LoadSynchronous());
+}
+
+void UNAUIManagerSubsystem::ShowDisguiseList()
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (!PC || !Cast<AStudentCharacter>(PC->GetPawn()))
+	{
+		return;
+	}
+
+	if (IsValid(CurrentDisguiseList) && CurrentDisguiseList->GetOwningPlayer() == PC &&
+		CurrentDisguiseList->IsInViewport())
+	{
+		CurrentDisguiseList->RefreshDisguiseList();
+		return;
+	}
+
+	HideDisguiseList();
+	if (UClass* WidgetClass = DisguiseListClass.LoadSynchronous())
+	{
+		UNADisguiseListWidget* Widget = CreateWidget<UNADisguiseListWidget>(PC, WidgetClass);
+		if (Widget && Widget->AddToPlayerScreen(5))
+		{
+			CurrentDisguiseList = Widget;
+		}
+	}
+}
+
+void UNAUIManagerSubsystem::HideDisguiseList()
+{
+	if (IsValid(CurrentDisguiseList))
+	{
+		CurrentDisguiseList->RemoveFromParent();
+	}
+	CurrentDisguiseList = nullptr;
 }
 
 UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,

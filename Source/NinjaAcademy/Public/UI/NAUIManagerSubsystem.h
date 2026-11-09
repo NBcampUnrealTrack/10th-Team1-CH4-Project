@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -8,6 +8,7 @@
 #include "NAUIManagerSubsystem.generated.h"
 
 class UUserWidget;
+class UNADisguiseListWidget;
 enum class EGamePhase : uint8;
 
 UCLASS()
@@ -22,6 +23,12 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 
 		UFUNCTION(BlueprintCallable, Category = "UI")
 		UUserWidget* ShowEscMenu();
+
+		UFUNCTION(BlueprintCallable, Category = "UI")
+		void ShowDisguiseList();
+
+		UFUNCTION(BlueprintCallable, Category = "UI")
+		void HideDisguiseList();
 
 		UFUNCTION(BlueprintCallable, Category = "UI")
 		UNAResultWidget* ShowMatchResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
@@ -78,6 +85,13 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 		UPROPERTY()
 		TSoftClassPtr<UUserWidget> LobbyHUDClass{FSoftObjectPath(
 			TEXT("/Game/NinjaAcademy/UI/WBP_LobbyHUDWidget.WBP_LobbyHUDWidget_C"))};
+
+		UPROPERTY()
+		TSoftClassPtr<UNADisguiseListWidget> DisguiseListClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_DisguiseList.WBP_DisguiseList_C"))};
+
+		UPROPERTY(Transient)
+		TObjectPtr<UNADisguiseListWidget> CurrentDisguiseList;
 
 		// 현재 화면에 표시 중인 스크린,
 		// (Transient)는 변수를 실행 중에만 사용하고 저장 데이터에는 기록하지 않음.
