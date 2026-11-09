@@ -11,6 +11,7 @@
 class UGameEventManager;
 class UGameSettingManager;
 class ANAGameState;
+class ANAPlayerState;
 
 UCLASS()
 class NINJAACADEMY_API ANAGameMode : public AGameModeBase
