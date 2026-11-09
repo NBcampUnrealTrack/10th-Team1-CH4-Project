@@ -32,6 +32,8 @@ public:
 	void AddAnimalMappingContext();
 	void RemoveAnimalMappingContext();
 
+	void ChangeStateToSpectator();
+
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
 
 public:

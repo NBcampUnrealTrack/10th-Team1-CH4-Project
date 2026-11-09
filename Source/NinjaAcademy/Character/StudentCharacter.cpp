@@ -142,9 +142,14 @@ void AStudentCharacter::OnHitByShuriken()
 	//{
 	//	NAPS->SetAlive(false);
 	// }
-	// Destroy();
+	//Destroy();
+	if (ANAPlayerController* NAPC = Cast<ANAPlayerController>(GetController()))
+	{
+		NAPC->ChangeStateToSpectator();
+	}
+	SetLifeSpan(2.f);
 
-	ClientGetFaint();
+	//ClientGetFaint();
 }
 
 void AStudentCharacter::ClientGetFaint_Implementation()

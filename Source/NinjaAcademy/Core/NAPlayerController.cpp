@@ -117,3 +117,14 @@ void ANAPlayerController::RemoveAnimalMappingContext()
 		Subsystem->RemoveMappingContext(AnimalMappingContext);
 	}
 }
+
+void ANAPlayerController::ChangeStateToSpectator()
+{
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	ChangeState(NAME_Spectating);
+	ClientGotoState(NAME_Spectating);
+}
