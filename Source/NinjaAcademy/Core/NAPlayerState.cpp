@@ -171,7 +171,16 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 {
-	ServerSetStudentScore(StudentScore + ScoreChange);
+	const int32 NewStudentScore = StudentScore + ScoreChange;
+
+	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
+	if (HasAuthority() == false)
+	{
+		StudentScore = NewStudentScore;
+		OnRep_SetStudentScore();
+	}
+
+	ServerSetStudentScore(NewStudentScore);
 }
 
 void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
