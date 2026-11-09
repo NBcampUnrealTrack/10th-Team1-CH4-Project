@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -7,6 +7,7 @@
 #include "NAGameHUDWidget.generated.h"
 
 class APawn;
+class UTextBlock;
 class UWidgetSwitcher;
 
 UENUM(BlueprintType)
@@ -40,6 +41,11 @@ private:
 	// 새 Pawn 유형에 따른 행동 패널 선택
 	UFUNCTION()
 	void HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn);
+
+	void RefreshMatchTimer();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> MatchTimerText;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidgetSwitcher> WS_ActionPanels;
