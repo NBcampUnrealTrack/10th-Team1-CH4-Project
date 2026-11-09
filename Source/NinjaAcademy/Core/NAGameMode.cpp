@@ -242,6 +242,7 @@ void ANAGameMode::HandleGameFinished()
 	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
 
 	GetWorldTimerManager().ClearTimer(PlayTimerHandle);
+	GetWorldTimerManager().ClearTimer(PreparationTimerHandle);
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
@@ -262,13 +263,18 @@ void ANAGameMode::ReturnToLobby()
 void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 {
 	// Play 단계 확인
-	if (NAGameState->GetGamePhase() != EGamePhase::Play)
+	if (NAGameState->GetGamePhase() != EGamePhase::Preparation &&
+		NAGameState->GetGamePhase() != EGamePhase::Play)
 	{
 		return;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("Reason: %s"),
-		   *StaticEnum<EGameEndReason>()->GetNameStringByValue(static_cast<int64>(Reason)));
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("Reason: %s (%d)"),
+		*UEnum::GetValueAsString(Reason),
+		static_cast<int32>(Reason));
 
 	HandleGameFinished();
 }
