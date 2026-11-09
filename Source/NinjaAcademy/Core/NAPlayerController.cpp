@@ -12,6 +12,21 @@ ANAPlayerController::ANAPlayerController()
 {
 }
 
+void ANAPlayerController::PawnPendingDestroy(APawn* InPawn)
+{
+	// 관전 중에 예전 Pawn이 뒤늦게 파괴되는 경우: Inactive로 바꾸지 않고 연결만 끊음
+	if (IsInState(NAME_Spectating))
+	{
+		if (InPawn == GetPawn())
+		{
+			UnPossess();
+		}
+		return;
+	}
+
+	Super::PawnPendingDestroy(InPawn);
+}
+
 void ANAPlayerController::BeginPlay()
 {
 	Super::BeginPlay();

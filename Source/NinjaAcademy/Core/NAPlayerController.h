@@ -21,6 +21,7 @@ class NINJAACADEMY_API ANAPlayerController : public APlayerController
 
 public:
 	ANAPlayerController();
+	virtual void PawnPendingDestroy(APawn* InPawn) override;
 
 protected:
 	virtual void BeginPlay() override;
