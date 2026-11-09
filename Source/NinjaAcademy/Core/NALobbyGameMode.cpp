@@ -31,7 +31,7 @@ void ANALobbyGameMode::BeginPlay()
 	{
 		// NAGameState 초기 설정
 		NAGameState->SetGamePhase(EGamePhase::Lobby);
-		NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+		NAGameState->SetLobbyCountdownEndServerTime(0.0);
 	}
 
 	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 가능
@@ -151,34 +151,17 @@ void ANALobbyGameMode::StartLobbyCountdown()
 	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 불가
 	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(false);
 
-	// OnLobbyCountdownStarted 이벤트 송출
-	GameEventManager->OnLobbyCountdownStarted.Broadcast();
+	// 로비 카운드다운 종료 서버 시각 설정
+	const double LobbyCountdownEndServerTime = NAGameState->GetServerWorldTimeSeconds() + LobbyCountdownDuration;
+	NAGameState->SetLobbyCountdownEndServerTime(LobbyCountdownEndServerTime);
 
 	// 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
 		LobbyCountdownTimerHandle,
 		this,
-		&ThisClass::UpdateLobbyCountdown,
-		LobbyCountdownUpdateInterval,
-		true);
-}
-
-void ANALobbyGameMode::UpdateLobbyCountdown()
-{
-	const float LobbyCountdownTimeRemaining = NAGameState->GetLobbyCountdownTimeRemaining();
-
-	// 카운트다운 종료
-	if (LobbyCountdownTimeRemaining <= 0.f)
-	{
-		GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
-
-		OnLobbyCountdownCompleted();
-	}
-
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCountdownTimeRemaining - LobbyCountdownUpdateInterval);
-
-	UE_LOG(LogTemp, Warning, TEXT("Lobby Countdown: %.1f"),
-		   NAGameState->GetLobbyCountdownTimeRemaining());
+		&ThisClass::HandleLobbyCountdownTimerExpired,
+		LobbyCountdownDuration,
+		false);
 }
 
 void ANALobbyGameMode::StopLobbyCountdown()
@@ -196,13 +179,13 @@ void ANALobbyGameMode::StopLobbyCountdown()
 	GetWorldTimerManager().ClearTimer(LobbyCountdownTimerHandle);
 
 	// 카운트다운 시간 초기화
-	NAGameState->SetLobbyCountdownTimeRemaining(LobbyCoundownTime);
+	NAGameState->SetLobbyCountdownEndServerTime(0.0);
 
-	// 카운트다운 종료 알림
-	GameEventManager->OnLobbyCountdownStopped.Broadcast();
+	// 카운트다운 취소 알림
+	NAGameState->SetLobbyCountdownEndServerTime(0.0);
 }
 
-void ANALobbyGameMode::OnLobbyCountdownCompleted()
+void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 {
 	// 게임 설정 매니저
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
@@ -211,7 +194,7 @@ void ANALobbyGameMode::OnLobbyCountdownCompleted()
 	GameSettingManager->GameMapType = EGameMapType::Default;
 	GameSettingManager->TargetProfessorCount = 1;
 	GameSettingManager->PreparationDuration = 10.f;
-	GameSettingManager->GameDuration = 30.f;
+	GameSettingManager->PlayDuration = 30.f;
 	// ...
 
 	// 설정된 게임 맵의 GameMapType

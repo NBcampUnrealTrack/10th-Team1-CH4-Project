@@ -52,13 +52,10 @@ protected:
 	// 게임 이벤트 바인딩 해제
 	void UnbindGameEvents();
 
-	/* Lobby */
+	/* Countdown */
 protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float LobbyCoundownTime = 5.f;
-
-	// 로비 카운트다운 업데이트 간격
-	float LobbyCountdownUpdateInterval = 0.1f;
+	float LobbyCountdownDuration = 5.f;
 
 	// 로비 카운트다운 타이머
 	FTimerHandle LobbyCountdownTimerHandle;
@@ -73,14 +70,11 @@ protected:
 	// 로비 카운트다운 시작
 	void StartLobbyCountdown();
 
-	// 로비 카운트다운 업데이트
-	void UpdateLobbyCountdown();
-
 	// 로비 카운트다운 중단
 	void StopLobbyCountdown();
 
-	// 로비 카운트 다운 완료 이벤트 핸들러
-	void OnLobbyCountdownCompleted();
+	// 로비 카운트다운 타이머 만료 콜백
+	void HandleLobbyCountdownTimerExpired();
 
 	/* Event Handlers */
 protected:
@@ -92,8 +86,9 @@ protected:
 	UFUNCTION()
 	void HandleReadyPlayerCountUpdated(int32 NewReadyPlayerCount);
 
+	/* Game Start */
 private:
-	// 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
+	// 플레이어들에게 교수 또는 학생의 역할을 규칙에 따라 할당
 	void AssignRole();
 
 	/* Debug */
