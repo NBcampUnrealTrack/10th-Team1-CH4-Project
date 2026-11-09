@@ -12,6 +12,8 @@
 #include "Data/Enum/RoleType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Disguise/Spawn/DisguiseSpawnerBase.h"
+#include "EngineUtils.h"
 
 ANAGameMode::ANAGameMode()
 {
@@ -68,6 +70,9 @@ void ANAGameMode::BeginPlay()
 
 	// Preparation 시작
 	StartPreparation();
+
+	// 변신가능 동물,물체 스폰시작
+	StartSpawnDisguiseActors();
 }
 
 void ANAGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -261,4 +266,17 @@ void ANAGameMode::ReturnToLobby()
 void ANAGameMode::HandleAllStudentsEliminated()
 {
 	HandleGameFinished();
+}
+
+void ANAGameMode::StartSpawnDisguiseActors()
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("SpawnStart !")));
+	for (TActorIterator<ADisguiseSpawnerBase> It(GetWorld()); It; ++It)
+	{
+		ADisguiseSpawnerBase* Spawner = *It;
+		if (Spawner)
+		{
+			Spawner->StartSpawn();
+		}
+	}
 }
