@@ -267,6 +267,12 @@ void ANAGameMode::HandleGameFinished()
 		ReturnToLobbyTimerHandle, this, &ThisClass::ReturnToLobby, ResultDisplayDuration, false);
 }
 
+bool ANAGameMode::IsPassingScore(int32 Score) const
+{
+	// TEMP: 임시로 50점 이상이면 합격
+	return Score >= 50;
+}
+
 void ANAGameMode::ReturnToLobby()
 {
 	UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
