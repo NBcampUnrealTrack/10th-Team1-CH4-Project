@@ -90,7 +90,7 @@ void ANAPlayerController::OnRep_Pawn()
 {
 	Super::OnRep_Pawn();
 
-	if (!GetPawn())
+	if (!GetPawn()) // 관전 상태인 경우
 	{
 		ApplySpectateViewTarget();
 	}
