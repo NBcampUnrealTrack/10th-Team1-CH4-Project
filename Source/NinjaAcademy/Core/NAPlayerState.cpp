@@ -298,7 +298,7 @@ void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
 		OnRep_SetProfessorScore();
 	}
 
-	ServerSetProfessorScore(ProfessorScore);
+	ServerSetProfessorScore(NewProfessorScore);
 }
 
 UGameEventManager* ANAPlayerState::GetGameEventManager()
@@ -334,14 +334,6 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
-	if (RoleType == ERoleType::Professor)
-	{
-		AProfessorCharacter* Professor = Cast<AProfessorCharacter>(GetPawn());
-		if (IsValid(Professor))
-		{
-			GameEventManager->OnPlayerAliveStateUpdated.AddUObject(Professor, &AProfessorCharacter::OnStudentAliveChanged);
-		}
-	}
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -353,8 +345,4 @@ void ANAPlayerState::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
-	if (GameEventManager->OnPlayerAliveStateUpdated.IsBound())
-	{
-		GameEventManager->OnPlayerAliveStateUpdated.Clear();
-	}
 }

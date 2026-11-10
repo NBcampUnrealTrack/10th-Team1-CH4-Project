@@ -24,9 +24,6 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
-	UFUNCTION()
-	void OnStudentAliveChanged(const ANAPlayerState* StudentPlayerState, bool bIsAlive);
-
 	void EliminateStudent();
 
 private:
