@@ -1,0 +1,205 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Data/Enum/GamePhase.h"
+#include "GameFramework/GameStateBase.h"
+
+#include "NAGameState.generated.h"
+
+class UGameEventManager;
+
+UCLASS()
+class NINJAACADEMY_API ANAGameState : public AGameStateBase
+{
+	GENERATED_BODY()
+
+	/* Constructor */
+public:
+	ANAGameState();
+
+	/* AActor Interface */
+protected:
+	virtual void PostInitializeComponents() override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void AddPlayerState(APlayerState* PlayerState) override;
+	virtual void RemovePlayerState(APlayerState* PlayerState) override;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
+	/* GameEventManager */
+private:
+	UPROPERTY()
+	TObjectPtr<UGameEventManager> GameEventManager;
+
+protected:
+	// GameEventManager 반환 - 지연 초기화 (Lazy Initialization) 방식
+	UGameEventManager* GetGameEventManager();
+
+	// 게임 이벤트 바인딩
+	void BindGameEvents();
+
+	// 게임 이벤트 바인딩 해제
+	void UnbindGameEvents();
+
+	/* Game Phase */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_GamePhase)
+	EGamePhase GamePhase = EGamePhase::None;
+
+	UFUNCTION()
+	void OnRep_GamePhase();
+
+public:
+	FORCEINLINE EGamePhase GetGamePhase() const { return GamePhase; }
+
+	void SetGamePhase(EGamePhase NewGamePhase);
+
+	/* Players */
+protected:
+	// Player State 관리 Set
+	UPROPERTY()
+	TSet<const ANAPlayerState*> PlayerStateSet;
+
+	/* Lobby - Max Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_MaxPlayerCount)
+	int32 MaxPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_MaxPlayerCount();
+
+public:
+	FORCEINLINE int32 GetMaxPlayerCount() const { return MaxPlayerCount; }
+
+	void SetMaxPlayerCount(int32 NewMaxPlayerCount);
+
+	/* Lobby - Current Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentPlayerCount)
+	int32 CurrentPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_CurrentPlayerCount();
+
+public:
+	FORCEINLINE int32 GetCurrentPlayerCount() const { return CurrentPlayerCount; }
+
+	void SetCurrentPlayerCount(int32 NewCurrentPlayerCount);
+
+	/* Lobby - Ready Player Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ReadyPlayerCount)
+	int32 ReadyPlayerCount = 0;
+
+	UFUNCTION()
+	void OnRep_ReadyPlayerCount();
+
+public:
+	FORCEINLINE int32 GetReadyPlayerCount() const { return ReadyPlayerCount; }
+
+	void SetReadyPlayerCount(int32 NewReadyPlayerCount);
+
+protected:
+	// Event Handler
+	UFUNCTION()
+	void HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewReadyState);
+
+	/* Lobby - Countdown */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_LobbyCountdownEndServerTime)
+	double LobbyCountdownEndServerTime = 0.0;
+
+	UFUNCTION()
+	void OnRep_LobbyCountdownEndServerTime();
+
+public:
+	FORCEINLINE double GetLobbyCountdownEndServerTime() const { return LobbyCountdownEndServerTime; }
+
+	void SetLobbyCountdownEndServerTime(double NewLobbyCountdownEndServerTime);
+
+	/* Preparation - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_PreparationEndServerTime)
+	double PreparationEndServerTime = 0.0;
+
+	UFUNCTION()
+	void OnRep_PreparationEndServerTime();
+
+public:
+	FORCEINLINE double GetPreparationEndServerTime() const { return PreparationEndServerTime; }
+
+	void SetPreparationEndServerTime(double NewPreparationEndServerTime);
+
+	/* Play - Timer */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_PlayEndServerTime)
+	double PlayEndServerTime = 0.f;
+
+	UFUNCTION()
+	void OnRep_PlayEndServerTime();
+
+public:
+	FORCEINLINE double GetPlayEndServerTime() const { return PlayEndServerTime; }
+
+	void SetPlayEndServerTime(double NewPlayEndServerTime);
+
+	/* Preparation & Play - Player Role */
+
+	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
+	UPROPERTY()
+	TMap<ANAPlayerState*, ERoleType> PlayerRoleMap;
+
+	// Professor Count
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_ProfessorCount)
+	int32 ProfessorCount = 0;
+
+	UFUNCTION()
+	void OnRep_ProfessorCount();
+
+public:
+	FORCEINLINE int32 GetProfessorCount() const { return ProfessorCount; }
+
+	void SetProfessorCount(int32 NewProfessorCount);
+
+	// Student Count
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_StudentCount)
+	int32 StudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_StudentCount();
+
+public:
+	FORCEINLINE int32 GetStudentCount() const { return StudentCount; }
+
+	void SetStudentCount(int32 NewStudentCount);
+
+	// Event Handler
+protected:
+	UFUNCTION()
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
+
+	/* Play - Alive Student Count */
+protected:
+	UPROPERTY(ReplicatedUsing = OnRep_AliveStudentCount)
+	int32 AliveStudentCount = 0;
+
+	UFUNCTION()
+	void OnRep_AliveStudentCount();
+
+public:
+	FORCEINLINE int32 GetAliveStudentCount() const { return AliveStudentCount; }
+
+	void SetAliveStudentCount(int32 NewAliveStudentCount);
+
+	// Event Handlers
+protected:
+	UFUNCTION()
+	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
+};

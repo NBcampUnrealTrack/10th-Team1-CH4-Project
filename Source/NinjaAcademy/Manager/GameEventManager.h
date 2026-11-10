@@ -1,0 +1,183 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Data/Enum/RoleType.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+
+#include "GameEventManager.generated.h"
+
+enum class EGamePhase : uint8;
+enum class EGameEndReason : uint8;
+enum class EGameResult : uint8;
+class ANAPlayerState;
+
+/* NAGameState */
+
+// GamePhase 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnGamePhaseUpdated,
+	EGamePhase // NewGamePhase
+);
+
+// MaxPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnMaxPlayerCountUpdated,
+	int32 // NewMaxPlayerCount
+);
+
+// CurrentPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnCurrentPlayerCountUpdated,
+	int32 // NewCurrentPlayerCount
+);
+
+// ReadyPlayerCount 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnReadyPlayerCountUpdated,
+	int32 // NewReadyPlayerCount
+);
+
+// LobbyCountdownEndServerTime 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnLobbyCountdownEndServerTimeUpdated,
+	double // NewLobbyCountdownEndServerTime
+);
+
+// PreparationEndServerTime 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnPreparationEndServerTimeUpdated,
+	double // NewPreparationEndServerTime
+);
+
+// PlayEndServerTime 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnPlayEndServerTimeUpdated,
+	double // NewGameEndServerTime
+);
+
+// 각 역할 수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleCountUpdated,
+	ERoleType, // RoleType
+	int32      // NewCount
+);
+
+// 살아있는 학생 수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnAliveStudentCountUpdated,
+	float // NewGameTimeRemaining
+);
+
+// 게임 종료 요청 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnGameEndRequested,
+	EGameEndReason // GameEndReason
+);
+
+/* NAPlayerState */
+
+// 플레이어 Nickname 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerNicknameUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	const FString&         // NewNickname
+);
+
+// 플레이어 RoleType 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerRoleTypeUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	ERoleType              // NewRoleType
+);
+
+// 플레이어 Ready 상태 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerReadyStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewReadyState
+);
+
+// 플레이어 Student Score 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerStudentScoreUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	int32 StudentScore     // NewStudentScore
+);
+
+// 플레이어 Disguising 상태 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerDisguisingStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool                   // NewDisguisingState
+);
+
+// 플레이어 Alive 상태 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerAliveStateUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	bool bIsAlive          // NewAliveState
+);
+
+// 플레이어 Professor Score 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerProfessorScoreUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	int32 ProfessorScore   // NewProfessorScore
+);
+
+// 플레이어의 게임 결과 GameResult 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerGameResultUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	EGameResult            // GameResult
+);
+
+/* 멀티플레이 */
+
+// 게임 진행 중 입장 가능 여부 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnJoinInProgressAllowedChanged,
+	bool // bIsAllowed
+);
+
+UCLASS()
+class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	/* NAGameState 변경 이벤트 */
+	FOnGamePhaseUpdated OnGamePhaseUpdated;
+
+	FOnMaxPlayerCountUpdated OnMaxPlayerCountUpdated;
+	FOnCurrentPlayerCountUpdated OnCurrentPlayerCountUpdated;
+	FOnReadyPlayerCountUpdated OnReadyPlayerCountUpdated;
+
+	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
+	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
+	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
+
+	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
+	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;
+
+	FOnGameEndRequested OnGameEndRequested;
+
+	/* NAPlayerState 변경 이벤트 */
+	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;
+	FOnPlayerRoleTypeUpdated OnPlayerRoleTypeUpdated;
+	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
+
+	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
+	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
+	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
+
+	FOnPlayerProfessorScoreUpdated OnPlayerProfessorScoreUpdated;
+
+	FOnPlayerGameResultUpdated OnPlayerGameResultUpdated;
+
+	/* 멀티플레이 이벤트 */
+	FOnJoinInProgressAllowedChanged OnJoinInProgressAllowedChanged;
+};
