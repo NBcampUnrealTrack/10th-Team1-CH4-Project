@@ -18,4 +18,7 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
 	FText DisplayName;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
+	float DefaultSpeed = 300.0f;
 };
