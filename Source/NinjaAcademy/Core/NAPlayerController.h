@@ -38,7 +38,8 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientSetSpectateTarget(APlayerState* Target);
 	UFUNCTION(Server, Reliable)
-	void ServerSwitchSpectateTarget(int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
+	void ServerSwitchSpectateTarget(const int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
+	void SwitchSpectateTarget(const int32 Dir);
 	void ChangeStateToSpectator();
 	void SetSpectateTarget(APlayerState* Target);
 	void ApplySpectateViewTarget();

@@ -266,7 +266,17 @@ void ANAPlayerController::ApplySpectateViewTarget()
 	SetInputMappingContext();
 }
 
-void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(int32 Dir)
+void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(const int32 Dir)
+{
+	if (IsInState(NAME_Spectating) == false)
+	{
+		return;
+	}
+
+	SwitchSpectateTarget(Dir >= 0 ? 1 : -1); // 클라이언트가 보낸 값은 1 or -1로 제한.
+}
+
+void ANAPlayerController::SwitchSpectateTarget(const int32 Dir)
 {
 	SetSpectateTarget(GetNextViewablePlayer(Dir));
 }
