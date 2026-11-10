@@ -12,6 +12,7 @@
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/GameEndReason.h"
+#include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
 #include "Manager/GameEventManager.h"
@@ -261,10 +262,78 @@ void ANAGameMode::HandleGameFinished()
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
 
+	// 모든 교수의 PlayerState
+	TArray<ANAPlayerState*> ProfessorPlayerStates;
+
+	// 교수 패배 여부 (교수 진영은 결과를 공유)
+	bool bIsProfessorDefeated = false;
+
+	// 교수의 패배 여부 확인
+	for (APlayerState* PlayerState : NAGameState->PlayerArray)
+	{
+		ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(PlayerState);
+
+		if (IsValid(NAPlayerState) == false)
+		{
+			continue;
+		}
+
+		const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+		// 학생
+		if (RoleType == ERoleType::Student)
+		{
+			const bool bIsAlive = NAPlayerState->IsAlive();
+			const int32 StudentScore = NAPlayerState->GetStudentScore();
+
+			// 생존 실패
+			if (bIsAlive == false)
+			{
+				NAPlayerState->SetGameResult(EGameResult::Defeat);
+			}
+			// 생존하였으나 최소 점수 획득 실패
+			else if (IsPassingScore(StudentScore) == false)
+			{
+				NAPlayerState->SetGameResult(EGameResult::Defeat);
+			}
+			// 시험 통과
+			else
+			{
+				NAPlayerState->SetGameResult(EGameResult::Victory);
+
+				// 교수 패배 (통과한 학생 존재)
+				bIsProfessorDefeated = true;
+			}
+		}
+		else if (RoleType == ERoleType::Professor)
+		{
+			ProfessorPlayerStates.Add(NAPlayerState);
+		}
+	}
+
+	// 교수의 게임 결과 처리
+	for (ANAPlayerState* NAPlayerState : ProfessorPlayerStates)
+	{
+		NAPlayerState->SetGameResult(bIsProfessorDefeated == true
+										 ? EGameResult::Defeat
+										 : EGameResult::Victory);
+	}
+
 	// TODO: 모두 복귀 준비 완료 or 일정 시간 뒤 진행
+	// TEMP: 10초 뒤 로비 복귀
 	constexpr float ResultDisplayDuration = 10.0f;
 	GetWorldTimerManager().SetTimer(
 		ReturnToLobbyTimerHandle, this, &ThisClass::ReturnToLobby, ResultDisplayDuration, false);
+}
+
+bool ANAGameMode::IsPassingScore(int32 Score) const
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	// 합격 최소 점수
+	const int32 MinPassScore = GameSettingManager->MinPassScore;
+
+	return Score >= MinPassScore;
 }
 
 void ANAGameMode::ReturnToLobby()
@@ -280,12 +349,17 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
-		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating))
 		{
 			continue;
 		}
+		if (NAPC->GetSpectateTarget() != LostTarget) // 현재 관전중인 플레이어가 사망한 게 아니라면 버튼 활성화만 갱신
+		{
+			NAPC->JudgeCanSwitchViewTarget();
+			continue;
+		}
 
-		NAPC->SwitchSpectateTarget(1);
+		NAPC->SwitchSpectateTarget(1); // 현재 관전중인 플레이어가 사망했다면 다음 플레이어 시점으로 넘어감
 	}
 }
 

@@ -11,6 +11,7 @@
 
 enum class EGamePhase : uint8;
 enum class EGameEndReason : uint8;
+enum class EGameResult : uint8;
 class ANAPlayerState;
 
 /* NAGameState */
@@ -127,6 +128,13 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	int32 ProfessorScore   // NewProfessorScore
 );
 
+// 플레이어의 게임 결과 GameResult 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerGameResultUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	EGameResult            // GameResult
+);
+
 /* 멀티플레이 */
 
 // 게임 진행 중 입장 가능 여부 이벤트
@@ -167,6 +175,8 @@ public:
 	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
 
 	FOnPlayerProfessorScoreUpdated OnPlayerProfessorScoreUpdated;
+
+	FOnPlayerGameResultUpdated OnPlayerGameResultUpdated;
 
 	/* 멀티플레이 이벤트 */
 	FOnJoinInProgressAllowedChanged OnJoinInProgressAllowedChanged;

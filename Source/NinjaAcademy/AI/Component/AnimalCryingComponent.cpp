@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/AudioComponent.h"
+#include "Net/UnrealNetwork.h"
 
 UAnimalCryingComponent::UAnimalCryingComponent()
 {
@@ -18,6 +19,14 @@ void UAnimalCryingComponent::BeginPlay()
 	Super::BeginPlay();
 
 	CachedOwner = GetOwner<ACharacter>();
+}
+
+void UAnimalCryingComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, CryMontage);
+	DOREPLIFETIME(ThisClass, CrySound);
 }
 
 void UAnimalCryingComponent::ServerRPCStartCrying_Implementation()
@@ -56,7 +65,7 @@ void UAnimalCryingComponent::MulticastRPCPlayEffect_Implementation()
 	CryAudioComponent = nullptr;
 	if (IsValid(CrySound) == true)
 	{
-		CryAudioComponent = UGameplayStatics::SpawnSoundAtLocation(this, CrySound, CachedOwner->GetActorLocation());
+		CryAudioComponent = UGameplayStatics::SpawnSoundAttached(CrySound, CachedOwner->GetMesh(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 1.0f, 1.0f, 0.0f);
 		if (IsValid(CryAudioComponent) == true)
 		{
 			bIsPlayingSound = true;

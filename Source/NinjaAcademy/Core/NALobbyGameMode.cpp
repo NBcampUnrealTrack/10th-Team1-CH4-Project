@@ -193,8 +193,8 @@ void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 	// TEMP: 임시 게임 설정
 	GameSettingManager->GameMapType = EGameMapType::Default;
 	GameSettingManager->TargetProfessorCount = 1;
-	GameSettingManager->PreparationDuration = 10.f;
-	GameSettingManager->PlayDuration = 30.f;
+	GameSettingManager->PreparationDuration = 30.f;
+	GameSettingManager->PlayDuration = 180.f;
 	// ...
 
 	// 설정된 게임 맵의 GameMapType

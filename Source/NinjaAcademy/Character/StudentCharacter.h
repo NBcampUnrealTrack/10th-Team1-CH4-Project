@@ -42,7 +42,7 @@ public:
 	void Disguise();
 
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
-
+	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
 	void OnHitByShuriken();
 
 	UFUNCTION(NetMulticast, Reliable)
@@ -69,6 +69,8 @@ private:
 private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
 
 private:
 	void HandleDisguiseInput(const FInputActionValue& InValue);

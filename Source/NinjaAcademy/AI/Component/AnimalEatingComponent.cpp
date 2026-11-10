@@ -4,6 +4,7 @@
 #include "AI/Component/AnimalEatingComponent.h"
 #include "GameFramework/Character.h"
 #include "Animation/AnimMontage.h"
+#include "Net/UnrealNetwork.h"
 
 UAnimalEatingComponent::UAnimalEatingComponent()
 {
@@ -51,6 +52,13 @@ void UAnimalEatingComponent::MulticastRPCPlayEffect_Implementation()
 	}
 
 	FinishEating();
+}
+
+void UAnimalEatingComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, EatMontage);
 }
 
 void UAnimalEatingComponent::StartEating()

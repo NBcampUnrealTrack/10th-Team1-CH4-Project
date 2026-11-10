@@ -105,6 +105,9 @@ protected:
 	// 게임 종료 콜백
 	void HandleGameFinished();
 
+	// 합격 최소 점수 달성 여부
+	bool IsPassingScore(int32 Score) const;
+
 private:
 	FTimerHandle ReturnToLobbyTimerHandle;
 
@@ -121,7 +124,7 @@ protected:
 	UFUNCTION()
 	void HandleGameEndRequested(EGameEndReason Reason);
 
-	// 
+	//
 	UFUNCTION()
 	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
 
