@@ -1,4 +1,4 @@
-﻿// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 using UnrealBuildTool;
 
@@ -7,29 +7,14 @@ public class NinjaAcademy : ModuleRules
 	public NinjaAcademy(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+	
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
-		PublicIncludePaths.Add(ModuleDirectory);
-
-		PublicDependencyModuleNames.AddRange(new string[] {
-        // Unreal default
-        "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
-
-        // UI
-        "UMG", "Slate", "SlateCore",
-
-        // Session
-        "OnlineSubsystem", "OnlineSubsystemUtils", "NetCore",
-
-        // AI
-        "AIModule", "NavigationSystem", "GameplayTasks",
-
-		});
-
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] {  });
 
 		// Uncomment if you are using Slate UI
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
-
+		
 		// Uncomment if you are using online features
 		// PrivateDependencyModuleNames.Add("OnlineSubsystem");
 
