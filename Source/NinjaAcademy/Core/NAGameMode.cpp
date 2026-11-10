@@ -328,8 +328,12 @@ void ANAGameMode::HandleGameFinished()
 
 bool ANAGameMode::IsPassingScore(int32 Score) const
 {
-	// TEMP: 임시로 50점 이상이면 합격
-	return Score >= 50;
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	// 합격 최소 점수
+	const int32 MinPassScore = GameSettingManager->MinPassScore;
+
+	return Score >= MinPassScore;
 }
 
 void ANAGameMode::ReturnToLobby()

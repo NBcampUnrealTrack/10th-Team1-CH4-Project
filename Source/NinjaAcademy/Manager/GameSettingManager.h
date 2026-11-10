@@ -45,6 +45,9 @@ public:
 	// 학생의 변신 딜레이
 	float StudentDisguiseCooldown = 15.f;
 
+	// 합격 최소 점수
+	int32 MinPassScore = 50;
+
 	/**
 	 * Durtaion
 	 * 게임 시간 관련 설정
