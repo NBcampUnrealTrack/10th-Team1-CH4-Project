@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GamePhase.h"
 #include "Data/Struct/DisguiseStruct.h"
 #include "GameFramework/Character.h"
 
@@ -49,8 +50,14 @@ public:
 
 	void SetNicknameVisibility();
 
+	void SetCharacterVisibility();
+	void ResetCharacterVisibility();
+
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
+
+	void EnablePawn();
+	void DisablePawn();
 
 private:
 	/* Capsule Component & Skeletal Mesh Component */
@@ -59,10 +66,6 @@ private:
 
 	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
-
-	/* Name Component */
-	/*UFUNCTION()
-	void OnRep_SetNicknameVisibility();*/
 
 private:
 	/* Capsule Component & Skeletal Mesh Component */
@@ -74,10 +77,6 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
-
-	/* Name Component */
-	/*UFUNCTION(Server, Reliable)
-	void ServerSetNicknameVisibility(bool bIsVisible);*/
 
 private:
 	void HandleMoveInput(const FInputActionValue& InValue);

@@ -39,8 +39,6 @@ protected:
 	virtual void SetActorComponentSetting() override;
 
 public:
-	void EnablePawn();
-	void DisablePawn();
 	void Disguise();
 
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);

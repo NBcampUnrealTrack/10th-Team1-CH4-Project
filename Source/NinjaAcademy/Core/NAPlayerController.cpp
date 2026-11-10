@@ -41,6 +41,14 @@ void ANAPlayerController::BeginPlay()
 	SetInputMode(GameModeInput);
 
 	SetInputMappingContext();
+
+	if (IsLocalController())
+	{
+		if (ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+		{
+			PS->RefreshAllNicknameVisibility();
+		}
+	}
 }
 
 void ANAPlayerController::ReceivedPlayer()

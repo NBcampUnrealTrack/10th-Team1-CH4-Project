@@ -71,6 +71,7 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 void ANAPlayerState::OnRep_SetRoleType()
 {
 	RefreshAllNicknameVisibility();
+	// RefreshAllCharacterVisibility();
 	GetGameEventManager()->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
@@ -239,6 +240,7 @@ void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 		if (ANAPlayerCharacter* Character = Cast<ANAPlayerCharacter>(Pawn))
 		{
 			Character->SetNicknameVisibility();
+			// Character->SetCharacterVisibility();
 		}
 	}
 	// 로컬 플레이어의 역할이 바뀐 경우에는 모든 캐릭터 재갱신
@@ -247,6 +249,7 @@ void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
 		{
 			It->SetNicknameVisibility();
+			// It->SetCharacterVisibility();
 		}
 	}
 
@@ -261,10 +264,54 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 void ANAPlayerState::RefreshAllNicknameVisibility()
 {
 	if (!IsValid(GetWorld()))
+	{
 		return;
+	}
+
 	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
 	{
 		It->SetNicknameVisibility();
+	}
+}
+
+void ANAPlayerState::RefreshAllCharacterVisibility()
+{
+	if (!IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+	{
+		It->SetCharacterVisibility();
+	}
+}
+
+void ANAPlayerState::SetAllCharacterVisibility(EGamePhase GamePhase)
+{
+	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
+	{
+		return;
+	}
+
+	if (!IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	if (GamePhase == EGamePhase::Preparation)
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+		{
+			It->SetCharacterVisibility();
+		}
+	}
+	else if (GamePhase == EGamePhase::Play)
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+		{
+			It->ResetCharacterVisibility();
+		}
 	}
 }
 
@@ -371,6 +418,7 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::SetAllCharacterVisibility);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -382,4 +430,8 @@ void ANAPlayerState::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
+	if (GameEventManager->OnGamePhaseUpdated.IsBound())
+	{
+		GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
+	}
 }

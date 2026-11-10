@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GamePhase.h"
 #include "Data/Enum/RoleType.h"
 #include "GameFramework/PlayerState.h"
 
@@ -50,6 +51,8 @@ public:
 	void SetReady(bool bNewReadyState);
 
 	void RefreshAllNicknameVisibility();
+	void RefreshAllCharacterVisibility();
+	void SetAllCharacterVisibility(EGamePhase GamePhase);
 
 	/* Student */
 	void AddStudentScore(int32 ScoreChange);
