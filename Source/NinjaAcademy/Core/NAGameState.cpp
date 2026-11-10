@@ -103,9 +103,13 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 
 	if (IsValid(NAPlayerState) == true)
 	{
-		// 플레이어 정보
+		// 플레이어 ID
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+		// 등록 시점의 RoleType
+		const ERoleType RoleType = PlayerRoleMap.Contains(NAPlayerState) == true
+									   ? PlayerRoleMap[NAPlayerState]
+									   : ERoleType::None;
 
 		// 플레이어 제거
 		PlayerStateSet.Remove(NAPlayerState);
