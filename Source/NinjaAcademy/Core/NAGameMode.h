@@ -105,6 +105,9 @@ protected:
 	// 게임 종료 콜백
 	void HandleGameFinished();
 
+private:
+	FTimerHandle ReturnToLobbyTimerHandle;
+
 protected:
 	// 로비 복귀
 	void ReturnToLobby();

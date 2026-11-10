@@ -262,8 +262,9 @@ void ANAGameMode::HandleGameFinished()
 	NAGameState->SetGamePhase(EGamePhase::Finished);
 
 	// TODO: 모두 복귀 준비 완료 or 일정 시간 뒤 진행
-
-	ReturnToLobby();
+	constexpr float ResultDisplayDuration = 10.0f;
+	GetWorldTimerManager().SetTimer(
+		ReturnToLobbyTimerHandle, this, &ThisClass::ReturnToLobby, ResultDisplayDuration, false);
 }
 
 void ANAGameMode::ReturnToLobby()
