@@ -27,6 +27,8 @@ public:
 	UFUNCTION()
 	void OnStudentAliveChanged(const ANAPlayerState* StudentPlayerState, bool bIsAlive);
 
+	void EliminateStudent();
+
 private:
 	void HandleAttackInput(const FInputActionValue& InValue);
 	void HandleXRaySightInput(const FInputActionValue& InValue);
