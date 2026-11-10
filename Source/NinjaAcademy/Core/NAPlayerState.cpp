@@ -52,8 +52,8 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 
 	if (ANAPlayerState* NewNAPS = Cast<ANAPlayerState>(NewPlayerState))
 	{
-		NewNAPS->PlayerNickname = PlayerNickname;
-		NewNAPS->RoleType = RoleType;
+		NewNAPS->SetPlayerNickname(PlayerNickname);
+		NewNAPS->SetRoleType(RoleType);
 	}
 }
 
