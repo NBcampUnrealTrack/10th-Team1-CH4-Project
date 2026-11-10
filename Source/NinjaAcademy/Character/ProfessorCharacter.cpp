@@ -30,19 +30,6 @@ AProfessorCharacter::AProfessorCharacter()
 void AProfessorCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-
-	if (!IsValid(GetGameInstance()))
-	{
-		return;
-	}
-
-	UGameEventManager* GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-	if (!IsValid(GameEventManager))
-	{
-		return;
-	}
-
-	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &AProfessorCharacter::OnStudentAliveChanged);
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -138,9 +125,9 @@ void AProfessorCharacter::ResetXRaySightCooldown()
 	bCanXRaySight = true;
 }
 
-void AProfessorCharacter::OnStudentAliveChanged(const ANAPlayerState* StudentPlayerState, bool bIsAlive)
+void AProfessorCharacter::EliminateStudent()
 {
-	if (bIsAlive)
+	if (!IsLocallyControlled())
 	{
 		return;
 	}

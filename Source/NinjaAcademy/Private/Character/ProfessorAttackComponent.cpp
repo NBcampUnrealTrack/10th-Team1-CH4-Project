@@ -1,18 +1,15 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "Character/ProfessorAttackComponent.h"
 
+#include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
-
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
-
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-
 }
 
 void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
@@ -124,6 +121,12 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
 				HitStudent->OnHitByShuriken();
+
+				AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
+				if (IsValid(Professor))
+				{
+					Professor->EliminateStudent();
+				}
 			}
 		}
 	}
