@@ -31,6 +31,9 @@ private:
 	void HandleAttackInput(const FInputActionValue& InValue);
 	void HandleXRaySightInput(const FInputActionValue& InValue);
 
+	void HandleViewInfoInput(const FInputActionValue& InValue);
+	void HandleStopViewingInfoInput(const FInputActionValue& InValue);
+
 	// 임시 하이라이트 On/Off 테스트용
 	void ActivateXRay(const FInputActionValue& InValue);
 	void DeactivateXRay(const FInputActionValue& InValue);
@@ -44,6 +47,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
 	TObjectPtr<UInputAction> XRaySightAction;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
+	TObjectPtr<UInputAction> ViewInfoAction;
 
 	// 임시 하이라이트 On/Off 테스트용
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")

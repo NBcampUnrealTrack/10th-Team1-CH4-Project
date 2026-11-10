@@ -54,6 +54,11 @@ void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	{
 		EnhancedInput->BindAction(AttackAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleAttackInput);
 		EnhancedInput->BindAction(XRaySightAction, ETriggerEvent::Triggered, this, &AProfessorCharacter::HandleXRaySightInput);
+
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Started, this, &AProfessorCharacter::HandleViewInfoInput);
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Completed, this, &AProfessorCharacter::HandleStopViewingInfoInput);
+		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Canceled, this, &AProfessorCharacter::HandleStopViewingInfoInput);
+
 		EnhancedInput->BindAction(ActivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::ActivateXRay);
 		EnhancedInput->BindAction(DeactivateHighlightInput, ETriggerEvent::Started, this, &AProfessorCharacter::DeactivateXRay);
 	}
@@ -87,6 +92,26 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 
 	// connect X-ray sight component
 	ProfessorByakuganComponent->ActivateByakuganSkill();
+}
+
+void AProfessorCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
+
+	ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
+	if (!IsValid(NAPlayerState))
+	{
+		return;
+	}
+
+	int32 Score = NAPlayerState->GetProfessorScore();
+	FString Message = FString::Printf(TEXT("Current Professor Score : %d"), Score);
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, Message);
+}
+
+void AProfessorCharacter::HandleStopViewingInfoInput(const FInputActionValue& InValue)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Stop Viewing"));
 }
 
 void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)
