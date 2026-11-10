@@ -68,6 +68,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Animal")
 	TObjectPtr<UInputMappingContext> AnimalMappingContext;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Spectator")
+	TObjectPtr<UInputMappingContext> SpectatorMappingContext;
+
 private:
 	void InitializeNickname();
 

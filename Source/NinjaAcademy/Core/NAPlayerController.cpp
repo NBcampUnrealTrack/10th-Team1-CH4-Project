@@ -114,21 +114,35 @@ void ANAPlayerController::SetInputMappingContext()
 	{
 		return;
 	}
-
-	Subsystem->AddMappingContext(MoveMappingContext, 0);
-	Subsystem->AddMappingContext(LookMappingContext, 0);
+	
+	Subsystem->ClearAllMappings();
 	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
 	NAPlayerCharacter = Cast<ANAPlayerCharacter>(GetPawn());
 
 	if (Cast<AStudentCharacter>(NAPlayerCharacter)) // 학생인 경우 학생 관련 IMC 추가
 	{
+		// 공통 move, look IMC
+		Subsystem->AddMappingContext(MoveMappingContext, 0);
+		Subsystem->AddMappingContext(LookMappingContext, 0);
+
+		// 학생 IMC
 		Subsystem->AddMappingContext(StudentInteractionMappingContext, 0);
 		// 미니게임 IMC는 미니게임 시작 시 추가되므로 여기서는 추가하지 않음
 	}
-	else // 교수인 경우 교수 관련 IMC 추가
+	else if (Cast<AProfessorCharacter>(NAPlayerCharacter))// 교수인 경우 교수 관련 IMC 추가
 	{
+		// 공통 move, look IMC
+		Subsystem->AddMappingContext(MoveMappingContext, 0);
+		Subsystem->AddMappingContext(LookMappingContext, 0);
+
+		// 교수 IMC
 		Subsystem->AddMappingContext(ProfessorMappingContext, 0);
+	}
+	else if (GetSpectatorPawn())
+	{
+		// 관전자 IMC
+		Subsystem->AddMappingContext(SpectatorMappingContext, 0);
 	}
 }
 
@@ -248,6 +262,8 @@ void ANAPlayerController::ApplySpectateViewTarget()
 	{
 		SetViewTarget(TargetPawn);
 	}
+
+	SetInputMappingContext();
 }
 
 void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(int32 Dir)
