@@ -355,6 +355,6 @@ void ANAPlayerState::UnbindGameEvents()
 	// GameEventManager 이벤트 바인딩 해제
 	if (GameEventManager->OnPlayerAliveStateUpdated.IsBound())
 	{
-		GameEventManager->OnPlayerAliveStateUpdated.Clear();
+		GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 	}
 }
