@@ -311,24 +311,17 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 	// 서버 권한 검증
 	if (HasAuthority() == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Has no authority"));
 		return;
 	}
 
 	// NAPlayerState 유효성 검증
 	if (IsValid(NAPlayerState) == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("NAPlayerState is invalid"));
 		return;
 	}
 
 	// 플레이어 ID
 	const int32 PlayerId = NAPlayerState->GetPlayerId();
-
-	UE_LOG(LogTemp, Warning,
-		   TEXT("[HandlePlayerReadyStateUpdated] PlayerId: %d, PlayerState: %s"),
-		   PlayerId,
-		   *GetNameSafe(NAPlayerState));
 
 	// 미등록 플레이어 제외
 	if (PlayerStateSet.Contains(NAPlayerState) == false)
