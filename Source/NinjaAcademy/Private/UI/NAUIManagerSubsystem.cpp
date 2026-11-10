@@ -65,6 +65,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	{
 	case EGamePhase::Lobby:
 		ShowHUD(LobbyHUDClass.LoadSynchronous());
+		HideSpectatorPanel();
 		break;
 	case EGamePhase::Preparation:
 	case EGamePhase::Play:
@@ -72,6 +73,10 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		break;
 	case EGamePhase::MainMenu:
 		HideHUD();
+		HideSpectatorPanel();
+		break;
+	case EGamePhase::Finished:
+		HideSpectatorPanel();
 		break;
 	default:
 		break;
