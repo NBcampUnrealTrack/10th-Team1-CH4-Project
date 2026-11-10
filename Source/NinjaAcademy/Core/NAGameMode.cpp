@@ -1,6 +1,8 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAGameMode.h"
+
+#include "EngineUtils.h"
 
 #include "Algo/RandomShuffle.h"
 #include "Character/ProfessorCharacter.h"
@@ -9,11 +11,11 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/RoleType.h"
+#include "Disguise/Spawn/DisguiseSpawnerBase.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
-#include "Disguise/Spawn/DisguiseSpawnerBase.h"
-#include "EngineUtils.h"
 
 ANAGameMode::ANAGameMode()
 {
@@ -130,7 +132,7 @@ void ANAGameMode::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnAllStudentsEliminated.AddUObject(this, &ThisClass::HandleAllStudentsEliminated);
+	GameEventManager->OnGameEndRequested.AddUObject(this, &ThisClass::HandleGameEndRequested);
 	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
 }
 
@@ -143,7 +145,7 @@ void ANAGameMode::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
-	GameEventManager->OnAllStudentsEliminated.RemoveAll(this);
+	GameEventManager->OnGameEndRequested.RemoveAll(this);
 	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
 }
 
@@ -246,7 +248,7 @@ void ANAGameMode::StartPlayPhase()
 
 void ANAGameMode::HandlePlayTimerExpired()
 {
-	HandleGameFinished();
+	GetGameEventManager()->OnGameEndRequested.Broadcast(EGameEndReason::TimerExpired);
 }
 
 void ANAGameMode::HandleGameFinished()
@@ -254,6 +256,7 @@ void ANAGameMode::HandleGameFinished()
 	UE_LOG(LogTemp, Warning, TEXT("Game Finished"));
 
 	GetWorldTimerManager().ClearTimer(PlayTimerHandle);
+	GetWorldTimerManager().ClearTimer(PreparationTimerHandle);
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
@@ -285,8 +288,22 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 	}
 }
 
-void ANAGameMode::HandleAllStudentsEliminated()
+void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 {
+	// Play 단계 확인
+	if (NAGameState->GetGamePhase() != EGamePhase::Preparation &&
+		NAGameState->GetGamePhase() != EGamePhase::Play)
+	{
+		return;
+	}
+
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("Reason: %s (%d)"),
+		*UEnum::GetValueAsString(Reason),
+		static_cast<int32>(Reason));
+
 	HandleGameFinished();
 }
 
