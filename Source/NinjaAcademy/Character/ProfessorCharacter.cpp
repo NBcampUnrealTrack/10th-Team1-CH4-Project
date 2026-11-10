@@ -127,11 +127,6 @@ void AProfessorCharacter::ResetXRaySightCooldown()
 
 void AProfessorCharacter::EliminateStudent()
 {
-	if (!IsLocallyControlled())
-	{
-		return;
-	}
-
 	if (!IsValid(GetPlayerState()))
 	{
 		return;
