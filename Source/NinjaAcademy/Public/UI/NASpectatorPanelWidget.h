@@ -21,6 +21,9 @@ public:
 	// 다른 관전 대상이 있을 때만 bCanSwitchTarget을 true로 넘깁니다.
 	void SetSpectatorTarget(const FText& UserName, const FText& Role, bool bCanSwitchTarget);
 
+	// 관전 대상 변경 버튼 활성/비활성화
+	void SetEnableSwitchButton(const bool bCanSwitchTarget);
+
 	// 유효한 관전 대상이 없으면 안내 문구를 표시하고 전환 버튼을 비활성화합니다.
 	void ClearSpectatorTarget();
 

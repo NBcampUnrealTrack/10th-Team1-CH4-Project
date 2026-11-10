@@ -349,12 +349,17 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
-		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating))
 		{
 			continue;
 		}
+		if (NAPC->GetSpectateTarget() != LostTarget) // 현재 관전중인 플레이어가 사망한 게 아니라면 버튼 활성화만 갱신
+		{
+			NAPC->JudgeCanSwitchViewTarget();
+			continue;
+		}
 
-		NAPC->SwitchSpectateTarget(1);
+		NAPC->SwitchSpectateTarget(1); // 현재 관전중인 플레이어가 사망했다면 다음 플레이어 시점으로 넘어감
 	}
 }
 

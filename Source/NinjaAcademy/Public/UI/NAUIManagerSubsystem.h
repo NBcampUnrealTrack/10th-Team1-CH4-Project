@@ -9,6 +9,7 @@
 
 class UUserWidget;
 class UNADisguiseListWidget;
+class UNASpectatorPanelWidget;
 enum class EGamePhase : uint8;
 
 UCLASS()
@@ -45,6 +46,8 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 		// 커맨드 입력 표시
 		UUserWidget* ShowCommandInput(TSubclassOf<UUserWidget> WidgetClass);
 
+		// 관전 패널 표시
+		UUserWidget* ShowSpectatorPanel();
 
 		// 현재 UI 화면 닫기
 		UFUNCTION(BlueprintCallable, Category = "UI")
@@ -55,6 +58,9 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 
 		// 커맨드 입력창 숨기기
 		void HideCommandInput();
+
+		// 관전 패널 숨기기
+		void HideSpectatorPanel();
 
 		// 현재 UI를 반환하는 Getter
 		FORCEINLINE UUserWidget* GetCurrentScreen() const { return CurrentScreen.Get();}
@@ -92,6 +98,14 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 
 		UPROPERTY(Transient)
 		TObjectPtr<UNADisguiseListWidget> CurrentDisguiseList;
+
+		UPROPERTY()
+		TSoftClassPtr<UNASpectatorPanelWidget> SpectatorPanelClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_SpectatorPanel.WBP_SpectatorPanel_C"))};
+
+		UPROPERTY(Transient)
+		TObjectPtr<UNASpectatorPanelWidget> CurrentSpectatorPanel = nullptr;
+
 
 		// 현재 화면에 표시 중인 스크린,
 		// (Transient)는 변수를 실행 중에만 사용하고 저장 데이터에는 기록하지 않음.

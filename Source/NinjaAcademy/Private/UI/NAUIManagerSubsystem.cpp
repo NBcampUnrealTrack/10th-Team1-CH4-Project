@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -12,6 +12,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
 #include "UI/NADisguiseListWidget.h"
+#include "UI/NASpectatorPanelWidget.h"
 
 void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -82,6 +83,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			CloseCurrentScreen();
 		}
 		ShowHUD(LobbyHUDClass.LoadSynchronous());
+		HideSpectatorPanel();
 		break;
 	case EGamePhase::Finished:
 	{
@@ -169,6 +171,10 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		break;
 	case EGamePhase::MainMenu:
 		HideHUD();
+		HideSpectatorPanel();
+		break;
+	case EGamePhase::Finished:
+		HideSpectatorPanel();
 		break;
 	default:
 		break;
@@ -444,6 +450,54 @@ UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
 	return CurrentCommandInput.Get();
 }
 
+// 관전 패널 표시
+UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
+{
+	if (!SpectatorPanelClass)
+	{
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC = LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(CurrentSpectatorPanel) && CurrentSpectatorPanel->GetOwningPlayer() == PC &&
+		CurrentSpectatorPanel->IsInViewport())
+	{
+		return CurrentSpectatorPanel.Get();
+	}
+
+	HideSpectatorPanel();
+	if (UClass* WidgetClass = SpectatorPanelClass.LoadSynchronous())
+	{
+		UNASpectatorPanelWidget* Widget = CreateWidget<UNASpectatorPanelWidget>(PC, WidgetClass);
+		if (Widget && Widget->AddToPlayerScreen(2))
+		{
+			CurrentSpectatorPanel = Widget;
+
+			// 입력모드 설정
+			FInputModeGameAndUI InputMode;
+			InputMode.SetHideCursorDuringCapture(false);
+			PC->SetInputMode(InputMode);
+			PC->bShowMouseCursor = true;
+
+			return CurrentSpectatorPanel.Get();
+		}
+	}
+	return nullptr;
+}
+
 // 커맨드 입력창 숨기기
 void UNAUIManagerSubsystem::HideCommandInput()
 {
@@ -453,6 +507,16 @@ void UNAUIManagerSubsystem::HideCommandInput()
 	}
 
 	CurrentCommandInput = nullptr;
+}
+
+// 관전 패널 숨기기
+void UNAUIManagerSubsystem::HideSpectatorPanel()
+{
+	if (IsValid(CurrentSpectatorPanel))
+	{
+		CurrentSpectatorPanel->RemoveFromParent();
+	}
+	CurrentSpectatorPanel = nullptr;
 }
 
 // 새로운 Popup 표시
@@ -550,6 +614,16 @@ void UNAUIManagerSubsystem::ClosePopup()
 		InputMode.SetLockMouseToViewportBehavior(
 			EMouseLockMode::DoNotLock);
 
+		PC->SetInputMode(InputMode);
+		PC->bShowMouseCursor = true;
+	}
+	// 관전중이면 input mode를 관전상태로 설정한다.
+	// TODO: UI 팝업 종류가 늘어나면 분기가 늘어남. InputMode 설정 코드도 중복됨. 깔끔한 해결 방법을 생각할 필요가 있다.
+	else if (IsValid(CurrentSpectatorPanel) && CurrentSpectatorPanel->GetOwningPlayer() == PC &&
+		CurrentSpectatorPanel->IsInViewport())
+	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
 		PC->SetInputMode(InputMode);
 		PC->bShowMouseCursor = true;
 	}

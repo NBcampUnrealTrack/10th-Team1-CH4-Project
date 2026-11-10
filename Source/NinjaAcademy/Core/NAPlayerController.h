@@ -36,11 +36,19 @@ public:
 	void RemoveAnimalMappingContext();
 
 	UFUNCTION(Client, Reliable)
-	void ClientSetSpectateTarget(APlayerState* Target);
+	void ClientSetSpectateTarget(APlayerState* Target, bool bCanSwitchTarget);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSwitchSpectateTarget(const int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
+
+	UFUNCTION(Client, Reliable)
+	void ClientSetEnabledSwitchViewTargetButton(const bool bCanSwitchTarget);
+
+	void SwitchSpectateTarget(const int32 Dir);
 	void ChangeStateToSpectator();
 	void SetSpectateTarget(APlayerState* Target);
 	void ApplySpectateViewTarget();
-	void SwitchSpectateTarget(int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
+	void JudgeCanSwitchViewTarget();
 	FORCEINLINE APlayerState* GetSpectateTarget() const { return SpectateTarget; }
 
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
@@ -66,6 +74,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Animal")
 	TObjectPtr<UInputMappingContext> AnimalMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerController|Input|Spectator")
+	TObjectPtr<UInputMappingContext> SpectatorMappingContext;
 
 private:
 	void InitializeNickname();
