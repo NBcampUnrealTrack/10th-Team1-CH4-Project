@@ -15,6 +15,12 @@ public:
 	UPROPERTY()
 	TObjectPtr<USkeletalMesh> SkeletalMesh;
 	UPROPERTY()
+	TObjectPtr<UAnimMontage> CryMontage;
+	UPROPERTY()
+	TObjectPtr<UAnimMontage> EatMontage;
+	UPROPERTY()
+	TObjectPtr<USoundBase> CrySound;
+	UPROPERTY()
 	FVector SkeletalMeshLocation;
 	UPROPERTY()
 	float CollisionHeight;

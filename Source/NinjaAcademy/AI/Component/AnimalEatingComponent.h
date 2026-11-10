@@ -18,12 +18,13 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-
 public:
 	UFUNCTION(Server, Reliable)
 	void ServerRPCStartEating();
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastRPCPlayEffect();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
 	void StartEating();
 	void FinishEating();
@@ -34,7 +35,7 @@ public:
 	void OnMontageFinished(UAnimMontage* Montage, bool bInterrupted);
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating")
+	UPROPERTY(Replicated)
 	TObjectPtr<UAnimMontage> EatMontage;
 
 private:

@@ -148,6 +148,11 @@ void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDi
 	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
+void AStudentCharacter::SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+{
+	ServerSetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
+}
+
 void AStudentCharacter::OnHitByShuriken()
 {
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("HitByShuriken")));
@@ -230,6 +235,13 @@ void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObject
 	DisguiseStaticMeshLocation = ObjectDisguiseData.StaticMeshLocation;
 
 	OnRep_SetDisguiseStaticMesh();
+}
+
+void AStudentCharacter::ServerSetPlayerAnimalComponent_Implementation(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+{
+	AnimalCryingComponent->SetMontage(CryMontage);
+	AnimalCryingComponent->SetSound(CrySound);
+	AnimalEatingComponent->SetMontage(EatMontage);
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)

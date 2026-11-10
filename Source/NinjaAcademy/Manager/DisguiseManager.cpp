@@ -157,12 +157,15 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 		DisguiseComponent->GetDefaultSkeletalMesh(),
 		DisguiseComponent->GetDefaultAnimClass(),
 		DisguiseComponent->GetDefaultCapsuleHeight(),
-		DisguiseComponent->GetDefaultCapsuleRadius());
+		DisguiseComponent->GetDefaultCapsuleRadius(),
+		nullptr,
+		nullptr,
+		nullptr);
 
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
-void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius)
+void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
 {
 	FAnimalDisguiseData AnimalDisguiseData{};
 	AnimalDisguiseData.SkeletalMesh = SkeletalMesh;
@@ -176,25 +179,13 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 
 	Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
+	Student->SetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
 {
-	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius);
-
-	UAnimalCryingComponent* AnimalCryingComponent = Student->GetAnimalCryingComponent();
-	if (IsValid(AnimalCryingComponent))
-	{
-		AnimalCryingComponent->SetMontage(AnimalDataAsset->CryMontage);
-		AnimalCryingComponent->SetSound(AnimalDataAsset->CrySound);
-	}
-
-	UAnimalEatingComponent* AnimalEatingComponent = Student->GetAnimalEatingComponent();
-	if (IsValid(AnimalEatingComponent))
-	{
-		AnimalEatingComponent->SetMontage(AnimalDataAsset->EatMontage);
-	}
+	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->EatMontage, AnimalDataAsset->CrySound);
 
 	if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
 	{

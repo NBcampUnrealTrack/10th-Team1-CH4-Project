@@ -24,6 +24,8 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastRPCPlayEffect();
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
+
 	void StartCrying();
 	void FinishCrying();
 
@@ -37,10 +39,10 @@ public:
 	void OnAudioFinished(UAudioComponent* AudioComponent);
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
+	UPROPERTY(Replicated)
 	TObjectPtr<UAnimMontage> CryMontage;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crying")
+	UPROPERTY(Replicated)
 	TObjectPtr<USoundBase> CrySound;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Crying")
