@@ -13,6 +13,7 @@
 #include "Component/InteractionComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/PlayerFormType.h"
@@ -232,7 +233,20 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 
 void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 {
-	if (!IsLocallyControlled())
+	if (!IsLocallyControlled() || !IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (!IsValid(NAGameState))
+	{
+		return;
+	}
+
+	EGamePhase GamePhase = NAGameState->GetGamePhase();
+
+	if (GamePhase != EGamePhase::Preparation && GamePhase != EGamePhase::Play)
 	{
 		return;
 	}
