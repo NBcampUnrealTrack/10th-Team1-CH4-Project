@@ -5,6 +5,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -21,6 +22,16 @@ void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
+			const auto RefreshOpenResults = [this](const ANAPlayerState*, auto)
+			{
+				if (Cast<UNAResultWidget>(CurrentScreen.Get()))
+				{
+					HandleGamePhaseUpdated(EGamePhase::Finished);
+				}
+			};
+			Events->OnPlayerProfessorScoreUpdated.AddWeakLambda(this, RefreshOpenResults);
+			Events->OnPlayerStudentScoreUpdated.AddWeakLambda(this, RefreshOpenResults);
+			Events->OnPlayerAliveStateUpdated.AddWeakLambda(this, RefreshOpenResults);
 		}
 	}
 }
@@ -32,6 +43,9 @@ void UNAUIManagerSubsystem::Deinitialize()
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnGamePhaseUpdated.RemoveAll(this);
+			Events->OnPlayerProfessorScoreUpdated.RemoveAll(this);
+			Events->OnPlayerStudentScoreUpdated.RemoveAll(this);
+			Events->OnPlayerAliveStateUpdated.RemoveAll(this);
 		}
 	}
 
@@ -63,8 +77,92 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	switch (Phase)
 	{
 	case EGamePhase::Lobby:
+		if (Cast<UNAResultWidget>(CurrentScreen.Get()))
+		{
+			CloseCurrentScreen();
+		}
 		ShowHUD(LobbyHUDClass.LoadSynchronous());
 		break;
+	case EGamePhase::Finished:
+	{
+		const UWorld* World = GetWorld();
+		const ANAGameState* GameState = World ? World->GetGameState<ANAGameState>() : nullptr;
+		if (!GameState)
+		{
+			break;
+		}
+
+		TArray<const ANAPlayerState*> StudentStates;
+		TArray<FNAProfessorResult> Professors;
+		for (const APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			const ANAPlayerState* Participant = Cast<ANAPlayerState>(PlayerState);
+			if (!IsValid(Participant))
+			{
+				continue;
+			}
+
+			switch (Participant->GetRoleType())
+			{
+			case ERoleType::Student:
+				StudentStates.Add(Participant);
+				break;
+			case ERoleType::Professor:
+			{
+				FNAProfessorResult& Professor = Professors.AddDefaulted_GetRef();
+				Professor.Nickname = FText::FromString(Participant->GetNickname());
+				Professor.SubduedCount = Participant->GetProfessorScore();
+				break;
+			}
+			default:
+				break;
+			}
+		}
+
+		// 프로토타입: 생존 학생은 점수 순위에 따라 학점을 부여하고, 탈락 학생은 F로 처리합니다.
+		StudentStates.Sort([](const ANAPlayerState& Left, const ANAPlayerState& Right)
+		{
+			if (Left.IsAlive() != Right.IsAlive())
+			{
+				return Left.IsAlive();
+			}
+			if (Left.GetStudentScore() != Right.GetStudentScore())
+			{
+				return Left.GetStudentScore() > Right.GetStudentScore();
+			}
+			return Left.GetPlayerId() < Right.GetPlayerId();
+		});
+
+		const TCHAR* const RankGrades[] = { TEXT("A+"), TEXT("B+"), TEXT("C+"), TEXT("D+") };
+		TArray<FNAStudentResult> Students;
+		Students.Reserve(StudentStates.Num());
+		for (int32 Index = 0; Index < StudentStates.Num(); ++Index)
+		{
+			const ANAPlayerState* StudentState = StudentStates[Index];
+			FNAStudentResult& Student = Students.AddDefaulted_GetRef();
+			Student.Nickname = FText::FromString(StudentState->GetNickname());
+			Student.Score = StudentState->GetStudentScore();
+			Student.Grade = FText::FromString(StudentState->IsAlive()
+				? RankGrades[FMath::Min(Index, static_cast<int32>(UE_ARRAY_COUNT(RankGrades)) - 1)]
+				: TEXT("F"));
+		}
+
+		// 프로토타입: 아직 승패판정은 임시상태입니다.
+		if (UNAResultWidget* ExistingResult = Cast<UNAResultWidget>(CurrentScreen.Get()))
+		{
+			ExistingResult->SetResults(false, Students, Professors);
+			break;
+		}
+		if (UNAResultWidget* Result = ShowMatchResults(false, Students, Professors))
+		{
+			Result->SetVisibility(ESlateVisibility::HitTestInvisible);
+			if (APlayerController* PC = Result->GetOwningPlayer())
+			{
+				PC->bShowMouseCursor = false;
+			}
+		}
+		break;
+	}
 	case EGamePhase::Preparation:
 	case EGamePhase::Play:
 		ShowHUD(GameHUDClass.LoadSynchronous());
