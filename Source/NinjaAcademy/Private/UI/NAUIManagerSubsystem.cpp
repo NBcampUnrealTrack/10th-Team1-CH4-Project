@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -382,6 +382,13 @@ UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
 		if (Widget && Widget->AddToPlayerScreen(2))
 		{
 			CurrentSpectatorPanel = Widget;
+
+			// 입력모드 설정
+			FInputModeGameAndUI InputMode;
+			InputMode.SetHideCursorDuringCapture(false);
+			PC->SetInputMode(InputMode);
+			PC->bShowMouseCursor = true;
+
 			return CurrentSpectatorPanel.Get();
 		}
 	}
