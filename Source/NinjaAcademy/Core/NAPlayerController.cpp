@@ -210,7 +210,7 @@ void ANAPlayerController::ChangeStateToSpectator()
 	ChangeState(NAME_Spectating);
 	ClientGotoState(NAME_Spectating);
 
-	ServerSwitchSpectateTarget(1);
+	SwitchSpectateTarget(1);
 }
 
 void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target, bool bCanSwitchTarget)

@@ -280,7 +280,7 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 		{
 			continue;
 		}
-		else if (NAPC->GetSpectateTarget() != LostTarget) // 현재 관전중인 플레이어가 사망한 게 아니라면 버튼 활성화만 갱신
+		if (NAPC->GetSpectateTarget() != LostTarget) // 현재 관전중인 플레이어가 사망한 게 아니라면 버튼 활성화만 갱신
 		{
 			NAPC->JudgeCanSwitchViewTarget();
 			continue;
