@@ -124,7 +124,7 @@ protected:
 	UFUNCTION()
 	void HandleGameEndRequested(EGameEndReason Reason);
 
-	// 
+	//
 	UFUNCTION()
 	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
 
