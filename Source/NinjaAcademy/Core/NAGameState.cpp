@@ -505,6 +505,9 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 	// 역할 업데이트
 	PlayerRoleMap[NAPlayerState] = NewPlayerRole;
 
+	// 생존 여부
+	const bool bIsAlive = NAPlayerState->IsAlive();
+
 	// 이전 역할 수 감소
 	switch (OldPlayerRole)
 	{
@@ -513,6 +516,10 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 		break;
 	case ERoleType::Student:
 		SetStudentCount(StudentCount - 1);
+		if (bIsAlive == true)
+		{
+			SetAliveStudentCount(AliveStudentCount - 1);
+		}
 		break;
 	}
 
@@ -524,6 +531,10 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 		break;
 	case ERoleType::Student:
 		SetStudentCount(StudentCount + 1);
+		if (bIsAlive == true)
+		{
+			SetAliveStudentCount(AliveStudentCount + 1);
+		}
 		break;
 	}
 }
