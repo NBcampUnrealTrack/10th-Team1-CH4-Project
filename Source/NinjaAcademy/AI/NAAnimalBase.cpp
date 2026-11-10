@@ -50,6 +50,11 @@ void ANAAnimalBase::BeginPlay()
 	}
 }
 
+bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
+{
+	return Super::CanBeBaseForCharacter(Pawn);
+}
+
 void ANAAnimalBase::StartEating()
 {
 	if (HasAuthority() == true && EatingComponent)
@@ -75,6 +80,8 @@ void ANAAnimalBase::ApplyAnimalData()
 	{
 		return;
 	}
+
+	GetCharacterMovement()->MaxWalkSpeed = AnimalDataAsset->DefaultSpeed;
 
 	if (EatingComponent)
 	{

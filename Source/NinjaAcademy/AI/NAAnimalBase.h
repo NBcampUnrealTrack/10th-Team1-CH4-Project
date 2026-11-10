@@ -32,6 +32,7 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
+	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
 
 public:
 	UFUNCTION(BlueprintCallable)
