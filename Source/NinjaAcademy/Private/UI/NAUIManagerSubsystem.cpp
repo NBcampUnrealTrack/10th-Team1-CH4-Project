@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
 #include "UI/NADisguiseListWidget.h"
+#include "UI/NASpectatorPanelWidget.h"
 
 void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -346,6 +347,47 @@ UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
 	return CurrentCommandInput.Get();
 }
 
+// 관전 패널 표시
+UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
+{
+	if (!SpectatorPanelClass)
+	{
+		return nullptr;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return nullptr;
+	}
+
+	APlayerController* PC = LocalPlayer->GetPlayerController(LocalPlayer->GetWorld());
+
+	if (!IsValid(PC))
+	{
+		return nullptr;
+	}
+
+	if (IsValid(CurrentSpectatorPanel) && CurrentSpectatorPanel->GetOwningPlayer() == PC &&
+		CurrentSpectatorPanel->IsInViewport())
+	{
+		return CurrentSpectatorPanel.Get();
+	}
+
+	HideSpectatorPanel();
+	if (UClass* WidgetClass = SpectatorPanelClass.LoadSynchronous())
+	{
+		UNASpectatorPanelWidget* Widget = CreateWidget<UNASpectatorPanelWidget>(PC, WidgetClass);
+		if (Widget && Widget->AddToPlayerScreen(2))
+		{
+			CurrentSpectatorPanel = Widget;
+			return CurrentSpectatorPanel.Get();
+		}
+	}
+	return nullptr;
+}
+
 // 커맨드 입력창 숨기기
 void UNAUIManagerSubsystem::HideCommandInput()
 {
@@ -355,6 +397,16 @@ void UNAUIManagerSubsystem::HideCommandInput()
 	}
 
 	CurrentCommandInput = nullptr;
+}
+
+// 관전 패널 숨기기
+void UNAUIManagerSubsystem::HideSpectatorPanel()
+{
+	if (IsValid(CurrentSpectatorPanel))
+	{
+		CurrentSpectatorPanel->RemoveFromParent();
+	}
+	CurrentSpectatorPanel = nullptr;
 }
 
 // 새로운 Popup 표시
