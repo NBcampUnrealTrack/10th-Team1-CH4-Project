@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -11,6 +11,7 @@
 class UGameEventManager;
 class UGameSettingManager;
 class ANAGameState;
+enum class EGameEndReason : uint8;
 class ANAPlayerState;
 
 UCLASS()
@@ -113,13 +114,14 @@ private:
 
 	/* Event Handlers */
 protected:
-	// 모든 학생 제압 완료 이벤트 핸들러
+	// 게임 종료 요청 이벤트 핸들러
 	UFUNCTION()
-	void HandleAllStudentsEliminated();
+	void HandleGameEndRequested(EGameEndReason Reason);
 
+	// 
 	UFUNCTION()
 	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
-  
+
 protected:
 	void StartSpawnDisguiseActors();
 };
