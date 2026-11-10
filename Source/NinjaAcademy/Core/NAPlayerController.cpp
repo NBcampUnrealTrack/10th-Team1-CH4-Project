@@ -12,6 +12,8 @@
 #include "Engine/GameInstance.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
+#include "UI/NAUIManagerSubsystem.h"
+#include "UI/NASpectatorPanelWidget.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -194,13 +196,37 @@ void ANAPlayerController::ChangeStateToSpectator()
 	ChangeState(NAME_Spectating);
 	ClientGotoState(NAME_Spectating);
 
-	SwitchSpectateTarget(1);
+	ServerSwitchSpectateTarget(1);
 }
 
 void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target)
 {
 	ClientSpectateTarget = Target;
 	ApplySpectateViewTarget();
+
+	UNAUIManagerSubsystem* UIManager = GetLocalPlayer()->GetSubsystem<UNAUIManagerSubsystem>();
+	if (IsValid(UIManager))
+	{
+		UUserWidget* Panel = UIManager->ShowSpectatorPanel();
+
+		if (UNASpectatorPanelWidget* SpectatorPanel = Cast<UNASpectatorPanelWidget>(Panel))
+		{
+			if (SpectatorPanel->OnNextRequested.IsBoundToObject(this) == false)
+			{
+				SpectatorPanel->OnNextRequested.AddUObject(this, &ANAPlayerController::ServerSwitchSpectateTarget, 1);
+				SpectatorPanel->OnPreviousRequested.AddUObject(this, &ANAPlayerController::ServerSwitchSpectateTarget, -1);
+			}
+			if (ANAPlayerState* NAPS = Cast<ANAPlayerState>(Target))
+			{
+				FText RoleText = NAPS->GetRoleType() == ERoleType::Professor ? NSLOCTEXT("NASpectatorPanel", "Professor", "교수") : NSLOCTEXT("NASpectatorPanel", "Student", "학생");
+				SpectatorPanel->SetSpectatorTarget(FText::FromString(NAPS->GetNickname()), RoleText, true);
+			}
+			else
+			{
+				SpectatorPanel->ClearSpectatorTarget();
+			}
+		}
+	}
 }
 
 void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
@@ -224,7 +250,7 @@ void ANAPlayerController::ApplySpectateViewTarget()
 	}
 }
 
-void ANAPlayerController::SwitchSpectateTarget(int32 Dir)
+void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(int32 Dir)
 {
 	SetSpectateTarget(GetNextViewablePlayer(Dir));
 }

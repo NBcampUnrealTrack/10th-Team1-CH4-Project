@@ -281,7 +281,7 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 			continue;
 		}
 
-		NAPC->SwitchSpectateTarget(1);
+		NAPC->ServerSwitchSpectateTarget(1);
 	}
 }
 

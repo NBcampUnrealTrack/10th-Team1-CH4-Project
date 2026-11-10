@@ -37,10 +37,11 @@ public:
 
 	UFUNCTION(Client, Reliable)
 	void ClientSetSpectateTarget(APlayerState* Target);
+	UFUNCTION(Server, Reliable)
+	void ServerSwitchSpectateTarget(int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
 	void ChangeStateToSpectator();
 	void SetSpectateTarget(APlayerState* Target);
 	void ApplySpectateViewTarget();
-	void SwitchSpectateTarget(int32 Dir); // 다음(+1)/이전(-1) 대상으로 전환
 	FORCEINLINE APlayerState* GetSpectateTarget() const { return SpectateTarget; }
 
 	FORCEINLINE ANAPlayerCharacter* GetPossessingCharacter() const { return NAPlayerCharacter; }
