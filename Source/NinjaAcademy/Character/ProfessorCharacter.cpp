@@ -8,6 +8,8 @@
 #include "Character/ProfessorAttackComponent.h"
 #include "Character/ProfessorByakuganComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
+#include "Manager/GameEventManager.h"
 
 AProfessorCharacter::AProfessorCharacter()
 	: AttackCooldown(1.f)
@@ -23,6 +25,24 @@ AProfessorCharacter::AProfessorCharacter()
 
 	ProfessorAttackComponent = CreateDefaultSubobject<UProfessorAttackComponent>(TEXT("ProfessorAttackComponent"));
 	ProfessorByakuganComponent = CreateDefaultSubobject<UProfessorByakuganComponent>(TEXT("ProfessorByakuganComponent"));
+}
+
+void AProfessorCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (!IsValid(GetGameInstance()))
+	{
+		return;
+	}
+
+	UGameEventManager* GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
+	if (!IsValid(GameEventManager))
+	{
+		return;
+	}
+
+	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &AProfessorCharacter::OnStudentAliveChanged);
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -91,4 +111,25 @@ void AProfessorCharacter::ResetXRaySightCooldown()
 	GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
 
 	bCanXRaySight = true;
+}
+
+void AProfessorCharacter::OnStudentAliveChanged(const ANAPlayerState* StudentPlayerState, bool bIsAlive)
+{
+	if (bIsAlive)
+	{
+		return;
+	}
+
+	if (!IsValid(GetPlayerState()))
+	{
+		return;
+	}
+
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(GetPlayerState());
+	if (!IsValid(NAPlayerState))
+	{
+		return;
+	}
+
+	NAPlayerState->AddProfessorScore(1);
 }

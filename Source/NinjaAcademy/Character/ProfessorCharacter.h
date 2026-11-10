@@ -20,7 +20,12 @@ public:
 	AProfessorCharacter();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+public:
+	UFUNCTION()
+	void OnStudentAliveChanged(const ANAPlayerState* StudentPlayerState, bool bIsAlive);
 
 private:
 	void HandleAttackInput(const FInputActionValue& InValue);

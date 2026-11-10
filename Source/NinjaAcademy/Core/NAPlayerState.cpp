@@ -2,6 +2,7 @@
 
 #include "Core/NAPlayerState.h"
 
+#include "Character/ProfessorCharacter.h"
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 
@@ -44,6 +45,8 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ThisClass, StudentScore);
 	DOREPLIFETIME(ThisClass, bIsDisguising);
 	DOREPLIFETIME(ThisClass, bIsAlive);
+
+	DOREPLIFETIME(ThisClass, ProfessorScore);
 }
 
 void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
@@ -74,6 +77,11 @@ void ANAPlayerState::OnRep_SetReady()
 
 void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNickname)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (PlayerNickname == NewNickname)
 	{
 		return;
@@ -85,6 +93,11 @@ void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNi
 
 void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (RoleType == NewRoleType)
 	{
 		return;
@@ -96,6 +109,11 @@ void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
 
 void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (bIsReady == bNewReadyState)
 	{
 		return;
@@ -120,8 +138,18 @@ void ANAPlayerState::OnRep_SetAlive()
 	GetGameEventManager()->OnPlayerAliveStateUpdated.Broadcast(this, bIsAlive);
 }
 
+void ANAPlayerState::OnRep_SetProfessorScore()
+{
+	GetGameEventManager()->OnPlayerProfessorScoreUpdated.Broadcast(this, ProfessorScore);
+}
+
 void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (StudentScore == NewStudentScore)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("Not Updated"));
@@ -134,6 +162,11 @@ void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
 
 void ANAPlayerState::ServerSetDisguising_Implementation(bool bNewDisguisingState)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (bIsDisguising == bNewDisguisingState)
 	{
 		return;
@@ -145,6 +178,11 @@ void ANAPlayerState::ServerSetDisguising_Implementation(bool bNewDisguisingState
 
 void ANAPlayerState::ServerSetAlive_Implementation(bool bNewAliveState)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	if (bIsAlive == bNewAliveState)
 	{
 		return;
@@ -152,6 +190,23 @@ void ANAPlayerState::ServerSetAlive_Implementation(bool bNewAliveState)
 
 	bIsAlive = bNewAliveState;
 	OnRep_SetAlive();
+}
+
+void ANAPlayerState::ServerSetProfessorScore_Implementation(int32 NewProfessorScore)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (ProfessorScore == NewProfessorScore)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("ProfessorScore Not Updated"));
+		return;
+	}
+
+	ProfessorScore = NewProfessorScore;
+	OnRep_SetProfessorScore();
 }
 
 void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
@@ -222,6 +277,24 @@ void ANAPlayerState::SetAlive(bool bNewAliveState)
 	ServerSetAlive(bNewAliveState);
 }
 
+void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
+{
+	const int32 NewProfessorScore = ProfessorScore + ScoreChange;
+
+	FString Message = FString::Printf(TEXT("Professor Score : %d"), NewProfessorScore);
+
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, Message);
+
+	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
+	if (HasAuthority() == false)
+	{
+		ProfessorScore = NewProfessorScore;
+		OnRep_SetProfessorScore();
+	}
+
+	ServerSetProfessorScore(ProfessorScore);
+}
+
 UGameEventManager* ANAPlayerState::GetGameEventManager()
 {
 	// 기존에 캐싱된 GameEventManager 반환
@@ -255,6 +328,14 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
+	if (RoleType == ERoleType::Professor)
+	{
+		AProfessorCharacter* Professor = Cast<AProfessorCharacter>(GetPawn());
+		if (IsValid(Professor))
+		{
+			GameEventManager->OnPlayerAliveStateUpdated.AddUObject(Professor, &AProfessorCharacter::OnStudentAliveChanged);
+		}
+	}
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -266,4 +347,8 @@ void ANAPlayerState::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
+	if (GameEventManager->OnPlayerAliveStateUpdated.IsBound())
+	{
+		GameEventManager->OnPlayerAliveStateUpdated.Clear();
+	}
 }

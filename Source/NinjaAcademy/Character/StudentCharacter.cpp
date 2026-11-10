@@ -19,6 +19,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 AStudentCharacter::AStudentCharacter()
 {
@@ -148,9 +149,9 @@ void AStudentCharacter::OnHitByShuriken()
 		NAPC->ChangeStateToSpectator();
 	}
 	SetLifeSpan(2.f); // 사망 이펙트 등을 출력할 시간
-	
+
 	MulticastDisableStudent();
-	//ClientGetFaint(); // 테스트용 5초 기절
+	// ClientGetFaint(); // 테스트용 5초 기절
 }
 
 void AStudentCharacter::MulticastDisableStudent_Implementation()
@@ -236,18 +237,27 @@ void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	// show object list widget
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
-
-	// test code
-	ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
-	if (!IsValid(NAPlayerState))
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!IsValid(PlayerController))
 	{
 		return;
 	}
 
-	FString Message = FString::Printf(TEXT("Current Score : %d"), NAPlayerState->GetStudentScore());
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
+	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+	if (!IsValid(UIManager))
+	{
+		return;
+	}
+
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
+
+	UIManager->ShowDisguiseList();
 }
 
 void AStudentCharacter::HandleStopViewingInfoInput(const FInputActionValue& InValue)
@@ -257,8 +267,27 @@ void AStudentCharacter::HandleStopViewingInfoInput(const FInputActionValue& InVa
 		return;
 	}
 
-	// hide object list widget
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!IsValid(PlayerController))
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+	if (!IsValid(UIManager))
+	{
+		return;
+	}
+
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Stop Viewing"));
+
+	UIManager->HideDisguiseList();
 }
 
 void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)

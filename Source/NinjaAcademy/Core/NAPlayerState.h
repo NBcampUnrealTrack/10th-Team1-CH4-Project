@@ -29,23 +29,33 @@ protected:
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
 public:
+	/* Common */
 	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
 	FORCEINLINE ERoleType GetRoleType() const { return RoleType; }
 	FORCEINLINE bool IsReady() const { return bIsReady; }
 
+	/* Student */
 	FORCEINLINE int32 GetStudentScore() const { return StudentScore; }
 	FORCEINLINE const TMap<FName, int32> GetDisguisePoints() const { return DisguisePoints; }
 	FORCEINLINE bool IsDisguising() const { return bIsDisguising; }
 	FORCEINLINE bool IsAlive() const { return bIsAlive; }
 
+	/* Professor */
+	FORCEINLINE int32 GetProfessorScore() const { return ProfessorScore; }
+
+	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
 	void SetRoleType(ERoleType NewRoleType);
 	void SetReady(bool bNewReadyState);
 
+	/* Student */
 	void AddStudentScore(int32 ScoreChange);
 	void SetDisguisePoint(FName ObjectName, int32 DisguisePoint);
 	void SetDisguising(bool bNewDisguisingState);
 	void SetAlive(bool bNewAliveState);
+
+	/* Professor */
+	void AddProfessorScore(int32 ScoreChange);
 
 protected:
 	/* Common */
@@ -87,6 +97,13 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void ServerSetAlive(bool bNewAliveState);
 
+	/* Professor */
+	UFUNCTION()
+	void OnRep_SetProfessorScore();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetProfessorScore(int32 NewProfessorScore);
+
 protected:
 	/* Common Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerNickname)
@@ -107,6 +124,10 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetAlive)
 	bool bIsAlive = true;
+
+	/* Professor Data */
+	UPROPERTY(ReplicatedUsing = OnRep_SetProfessorScore)
+	int32 ProfessorScore = 0;
 
 private:
 	TMap<FName, int32> DisguisePoints;

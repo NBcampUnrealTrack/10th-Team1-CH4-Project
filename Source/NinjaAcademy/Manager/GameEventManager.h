@@ -100,7 +100,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerStudentScoreUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	int32                  // NewStudentScore
+	int32 StudentScore     // NewStudentScore
 );
 
 // 플레이어 Disguising 상태 변경 이벤트
@@ -114,7 +114,14 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerAliveStateUpdated,
 	const ANAPlayerState*, // NAPlayerState
-	bool                   // NewAliveState
+	bool bIsAlive          // NewAliveState
+);
+
+// 플레이어 Professor Score 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerProfessorScoreUpdated,
+	const ANAPlayerState*, // NAPlayerState
+	int32 ProfessorScore   // NewProfessorScore
 );
 
 /* 멀티플레이 */
@@ -155,6 +162,8 @@ public:
 	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
 	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
 	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
+
+	FOnPlayerProfessorScoreUpdated OnPlayerProfessorScoreUpdated;
 
 	/* 멀티플레이 이벤트 */
 	FOnJoinInProgressAllowedChanged OnJoinInProgressAllowedChanged;
