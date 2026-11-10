@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Core/NAGameMode.h"
 
@@ -276,12 +276,17 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
-		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating))
 		{
 			continue;
 		}
+		else if (NAPC->GetSpectateTarget() != LostTarget)
+		{
+			NAPC->JudgeCanSwitchViewTarget();
+			continue;
+		}
 
-		NAPC->ServerSwitchSpectateTarget(1);
+		NAPC->SwitchSpectateTarget(1);
 	}
 }
 

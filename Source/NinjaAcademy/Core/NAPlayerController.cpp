@@ -213,7 +213,7 @@ void ANAPlayerController::ChangeStateToSpectator()
 	ServerSwitchSpectateTarget(1);
 }
 
-void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target)
+void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* Target, bool bCanSwitchTarget)
 {
 	ClientSpectateTarget = Target;
 	ApplySpectateViewTarget();
@@ -233,7 +233,7 @@ void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* T
 			if (ANAPlayerState* NAPS = Cast<ANAPlayerState>(Target))
 			{
 				FText RoleText = NAPS->GetRoleType() == ERoleType::Professor ? NSLOCTEXT("NASpectatorPanel", "Professor", "교수") : NSLOCTEXT("NASpectatorPanel", "Student", "학생");
-				SpectatorPanel->SetSpectatorTarget(FText::FromString(NAPS->GetNickname()), RoleText, true);
+				SpectatorPanel->SetSpectatorTarget(FText::FromString(NAPS->GetNickname()), RoleText, bCanSwitchTarget);
 			}
 			else
 			{
@@ -247,7 +247,9 @@ void ANAPlayerController::SetSpectateTarget(APlayerState* Target)
 {
 	SpectateTarget = Target;
 	SetViewTarget(Target);
-	ClientSetSpectateTarget(Target);
+
+	APlayerState* Next = GetNextViewablePlayer(1); // 마땅한 다른 대상이 없으면 원래 ViewTarget 반환
+	ClientSetSpectateTarget(Target, Target != Next);
 }
 
 void ANAPlayerController::ApplySpectateViewTarget()
@@ -266,6 +268,12 @@ void ANAPlayerController::ApplySpectateViewTarget()
 	SetInputMappingContext();
 }
 
+void ANAPlayerController::JudgeCanSwitchViewTarget()
+{
+	APlayerState* Next = GetNextViewablePlayer(1); // 마땅한 다른 대상이 없으면 원래 ViewTarget 반환
+	ClientSetEnabledSwitchViewTargetButton(SpectateTarget != Next);
+}
+
 void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(const int32 Dir)
 {
 	if (IsInState(NAME_Spectating) == false)
@@ -274,6 +282,18 @@ void ANAPlayerController::ServerSwitchSpectateTarget_Implementation(const int32 
 	}
 
 	SwitchSpectateTarget(Dir >= 0 ? 1 : -1); // 클라이언트가 보낸 값은 1 or -1로 제한.
+}
+
+void ANAPlayerController::ClientSetEnabledSwitchViewTargetButton_Implementation(const bool bCanSwitchTarget)
+{
+	UNAUIManagerSubsystem* UIManager = GetLocalPlayer()->GetSubsystem<UNAUIManagerSubsystem>();
+	if (IsValid(UIManager))
+	{
+		if (UNASpectatorPanelWidget* Panel = Cast<UNASpectatorPanelWidget>(UIManager->ShowSpectatorPanel()))
+		{
+			Panel->SetEnableSwitchButton(bCanSwitchTarget);
+		}
+	}
 }
 
 void ANAPlayerController::SwitchSpectateTarget(const int32 Dir)

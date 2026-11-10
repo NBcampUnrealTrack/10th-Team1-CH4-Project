@@ -22,6 +22,12 @@ void UNASpectatorPanelWidget::SetSpectatorTarget(const FText& UserName, const FT
 	BTN_Next->SetIsEnabled(bCanSwitchTarget);
 }
 
+void UNASpectatorPanelWidget::SetEnableSwitchButton(const bool bCanSwitchTarget)
+{
+	BTN_Previous->SetIsEnabled(bCanSwitchTarget);
+	BTN_Next->SetIsEnabled(bCanSwitchTarget);
+}
+
 void UNASpectatorPanelWidget::ClearSpectatorTarget()
 {
 	SetSpectatorTarget(NSLOCTEXT("NASpectatorPanel", "NoTarget", "관전할 대상이 없습니다"), FText::GetEmpty(), false);
