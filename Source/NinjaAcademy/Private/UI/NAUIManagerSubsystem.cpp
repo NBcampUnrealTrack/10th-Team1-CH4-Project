@@ -163,6 +163,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 				PC->bShowMouseCursor = false;
 			}
 		}
+		HideSpectatorPanel();
 		break;
 	}
 	case EGamePhase::Preparation:
@@ -171,9 +172,6 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		break;
 	case EGamePhase::MainMenu:
 		HideHUD();
-		HideSpectatorPanel();
-		break;
-	case EGamePhase::Finished:
 		HideSpectatorPanel();
 		break;
 	default:
