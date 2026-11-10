@@ -514,6 +514,8 @@ void UNAUIManagerSubsystem::ClosePopup()
 		PC->SetInputMode(InputMode);
 		PC->bShowMouseCursor = true;
 	}
+	// 관전중이면 input mode를 관전상태로 설정한다.
+	// TODO: UI 팝업 종류가 늘어나면 분기가 늘어남. InputMode 설정 코드도 중복됨. 깔끔한 해결 방법을 생각할 필요가 있다.
 	else if (IsValid(CurrentSpectatorPanel) && CurrentSpectatorPanel->GetOwningPlayer() == PC &&
 		CurrentSpectatorPanel->IsInViewport())
 	{
