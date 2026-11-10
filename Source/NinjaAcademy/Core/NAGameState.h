@@ -185,18 +185,18 @@ protected:
 	UFUNCTION()
 	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerState, ERoleType NewPlayerRole);
 
-	/* Play - Remaining Student Count */
+	/* Play - Alive Student Count */
 protected:
-	UPROPERTY(ReplicatedUsing = OnRep_RemainingStudentCount)
-	int32 RemainingStudentCount = 0;
+	UPROPERTY(ReplicatedUsing = OnRep_AliveStudentCount)
+	int32 AliveStudentCount = 0;
 
 	UFUNCTION()
-	void OnRep_RemainingStudentCount();
+	void OnRep_AliveStudentCount();
 
 public:
-	FORCEINLINE int32 GetRemainingStudentCount() const { return RemainingStudentCount; }
+	FORCEINLINE int32 GetAliveStudentCount() const { return AliveStudentCount; }
 
-	void SetRemainingStudentCount(int32 NewRemainingStudentCount);
+	void SetAliveStudentCount(int32 NewAliveStudentCount);
 
 	// Event Handlers
 protected:

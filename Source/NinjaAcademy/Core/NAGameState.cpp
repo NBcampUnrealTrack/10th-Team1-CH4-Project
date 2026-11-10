@@ -3,6 +3,7 @@
 #include "Core/NAGameState.h"
 
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/GameEndReason.h"
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 
@@ -83,7 +84,7 @@ void ANAGameState::AddPlayerState(APlayerState* PlayerState)
 		if (RoleType == ERoleType::Student &&
 			NAPlayerState->IsAlive() == true)
 		{
-			SetRemainingStudentCount(RemainingStudentCount + 1);
+			SetAliveStudentCount(AliveStudentCount + 1);
 		}
 	}
 }
@@ -102,9 +103,13 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 
 	if (IsValid(NAPlayerState) == true)
 	{
-		// 플레이어 정보
+		// 플레이어 ID
 		const int32 PlayerId = NAPlayerState->GetPlayerId();
-		const ERoleType RoleType = NAPlayerState->GetRoleType();
+
+		// 등록 시점의 RoleType
+		const ERoleType RoleType = PlayerRoleMap.Contains(NAPlayerState) == true
+									   ? PlayerRoleMap[NAPlayerState]
+									   : ERoleType::None;
 
 		// 플레이어 제거
 		PlayerStateSet.Remove(NAPlayerState);
@@ -134,7 +139,7 @@ void ANAGameState::RemovePlayerState(APlayerState* PlayerState)
 		if (RoleType == ERoleType::Student &&
 			NAPlayerState->IsAlive() == true)
 		{
-			SetRemainingStudentCount(RemainingStudentCount - 1);
+			SetAliveStudentCount(AliveStudentCount - 1);
 		}
 	}
 
@@ -154,7 +159,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, PlayEndServerTime);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
-	DOREPLIFETIME(ThisClass, RemainingStudentCount);
+	DOREPLIFETIME(ThisClass, AliveStudentCount);
 }
 
 UGameEventManager* ANAGameState::GetGameEventManager()
@@ -310,24 +315,17 @@ void ANAGameState::HandlePlayerReadyStateUpdated(const ANAPlayerState* NAPlayerS
 	// 서버 권한 검증
 	if (HasAuthority() == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Has no authority"));
 		return;
 	}
 
 	// NAPlayerState 유효성 검증
 	if (IsValid(NAPlayerState) == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("NAPlayerState is invalid"));
 		return;
 	}
 
 	// 플레이어 ID
 	const int32 PlayerId = NAPlayerState->GetPlayerId();
-
-	UE_LOG(LogTemp, Warning,
-		   TEXT("[HandlePlayerReadyStateUpdated] PlayerId: %d, PlayerState: %s"),
-		   PlayerId,
-		   *GetNameSafe(NAPlayerState));
 
 	// 미등록 플레이어 제외
 	if (PlayerStateSet.Contains(NAPlayerState) == false)
@@ -441,6 +439,11 @@ void ANAGameState::SetProfessorCount(int32 NewProfessorCount)
 	ProfessorCount = NewProfessorCount;
 
 	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
+
+	if (ProfessorCount <= 0)
+	{
+		GetGameEventManager()->OnGameEndRequested.Broadcast(EGameEndReason::AllProfessorsEliminated);
+	}
 }
 
 void ANAGameState::OnRep_StudentCount()
@@ -502,6 +505,9 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 	// 역할 업데이트
 	PlayerRoleMap[NAPlayerState] = NewPlayerRole;
 
+	// 생존 여부
+	const bool bIsAlive = NAPlayerState->IsAlive();
+
 	// 이전 역할 수 감소
 	switch (OldPlayerRole)
 	{
@@ -510,6 +516,10 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 		break;
 	case ERoleType::Student:
 		SetStudentCount(StudentCount - 1);
+		if (bIsAlive == true)
+		{
+			SetAliveStudentCount(AliveStudentCount - 1);
+		}
 		break;
 	}
 
@@ -521,16 +531,20 @@ void ANAGameState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* NAPlayerSta
 		break;
 	case ERoleType::Student:
 		SetStudentCount(StudentCount + 1);
+		if (bIsAlive == true)
+		{
+			SetAliveStudentCount(AliveStudentCount + 1);
+		}
 		break;
 	}
 }
 
-void ANAGameState::OnRep_RemainingStudentCount()
+void ANAGameState::OnRep_AliveStudentCount()
 {
-	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnAliveStudentCountUpdated.Broadcast(AliveStudentCount);
 }
 
-void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
+void ANAGameState::SetAliveStudentCount(int32 NewAliveStudentCount)
 {
 	// 서버 권한 검증
 	if (HasAuthority() == false)
@@ -539,14 +553,19 @@ void ANAGameState::SetRemainingStudentCount(int32 NewRemainingStudentCount)
 	}
 
 	// 동일한 값 변경 방지
-	if (RemainingStudentCount == NewRemainingStudentCount)
+	if (AliveStudentCount == NewAliveStudentCount)
 	{
 		return;
 	}
 
-	RemainingStudentCount = NewRemainingStudentCount;
+	AliveStudentCount = NewAliveStudentCount;
 
-	GetGameEventManager()->OnRemainingStudentCountUpdated.Broadcast(RemainingStudentCount);
+	GetGameEventManager()->OnAliveStudentCountUpdated.Broadcast(AliveStudentCount);
+
+	if (AliveStudentCount <= 0)
+	{
+		GetGameEventManager()->OnGameEndRequested.Broadcast(EGameEndReason::AllStudentsEliminated);
+	}
 }
 
 void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState)
@@ -579,11 +598,11 @@ void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerS
 	{
 		if (bNewAliveState == true)
 		{
-			SetRemainingStudentCount(RemainingStudentCount + 1);
+			SetAliveStudentCount(AliveStudentCount + 1);
 		}
 		else
 		{
-			SetRemainingStudentCount(RemainingStudentCount - 1);
+			SetAliveStudentCount(AliveStudentCount - 1);
 		}
 	}
 }
