@@ -211,6 +211,13 @@ void ANAPlayerState::ServerSetProfessorScore_Implementation(int32 NewProfessorSc
 
 void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 {
+	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
+	if (HasAuthority() == false)
+	{
+		PlayerNickname = NewNickname;
+		OnRep_SetPlayerNickname();
+	}
+
 	ServerSetPlayerNickname(NewNickname);
 }
 
@@ -281,8 +288,7 @@ void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
 {
 	const int32 NewProfessorScore = ProfessorScore + ScoreChange;
 
-	FString Message = FString::Printf(TEXT("Professor Score : %d"), NewProfessorScore);
-
+	FString Message = FString::Printf(TEXT("Professor Score : %d, Score Change : %d"), NewProfessorScore, ScoreChange);
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, Message);
 
 	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정

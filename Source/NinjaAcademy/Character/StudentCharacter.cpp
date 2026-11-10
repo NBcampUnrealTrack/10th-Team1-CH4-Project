@@ -85,7 +85,18 @@ void AStudentCharacter::PawnClientRestart()
 
 bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 {
-	if (IsValid(DisguiseStaticMesh))
+	if (!IsValid(GetPlayerState()))
+	{
+		return false;
+	}
+
+	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(GetPlayerState());
+	if (!IsValid(NAPlayerState))
+	{
+		return false;
+	}
+
+	if (NAPlayerState->IsDisguising())
 	{
 		return true;
 	}
