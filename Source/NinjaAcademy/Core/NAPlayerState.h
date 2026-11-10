@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
 #include "GameFramework/PlayerState.h"
 
@@ -28,11 +29,13 @@ protected:
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
+	/* Getters */
 public:
 	/* Common */
 	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
 	FORCEINLINE ERoleType GetRoleType() const { return RoleType; }
 	FORCEINLINE bool IsReady() const { return bIsReady; }
+	FORCEINLINE EGameResult GetGameResult() const { return GameResult; }
 
 	/* Student */
 	FORCEINLINE int32 GetStudentScore() const { return StudentScore; }
@@ -43,10 +46,13 @@ public:
 	/* Professor */
 	FORCEINLINE int32 GetProfessorScore() const { return ProfessorScore; }
 
+	/* Setters */
+public:
 	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
 	void SetRoleType(ERoleType NewRoleType);
 	void SetReady(bool bNewReadyState);
+	void SetGameResult(EGameResult NewGameResult);
 
 	/* Student */
 	void AddStudentScore(int32 ScoreChange);
@@ -57,6 +63,7 @@ public:
 	/* Professor */
 	void AddProfessorScore(int32 ScoreChange);
 
+	/* OnRep */
 protected:
 	/* Common */
 	UFUNCTION()
@@ -68,6 +75,9 @@ protected:
 	UFUNCTION()
 	void OnRep_SetReady();
 
+	UFUNCTION()
+	void OnRep_SetGameResult();
+
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerNickname(const FString& NewNickname);
 
@@ -75,8 +85,10 @@ protected:
 	void ServerSetRoleType(ERoleType NewRoleType);
 
 	UFUNCTION(Server, Reliable)
-
 	void ServerSetReady(bool bNewReadyState);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetGameResult(EGameResult NewGameResult);
 
 	/* Student */
 	UFUNCTION()
@@ -104,6 +116,7 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void ServerSetProfessorScore(int32 NewProfessorScore);
 
+	/* Members */
 protected:
 	/* Common Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerNickname)
@@ -114,6 +127,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetReady)
 	bool bIsReady = false;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetGameResult)
+	EGameResult GameResult = EGameResult::None;
 
 	/* Student Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetStudentScore)

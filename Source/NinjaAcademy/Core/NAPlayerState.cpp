@@ -41,6 +41,7 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ThisClass, PlayerNickname);
 	DOREPLIFETIME(ThisClass, RoleType);
 	DOREPLIFETIME(ThisClass, bIsReady);
+	DOREPLIFETIME(ThisClass, GameResult);
 
 	DOREPLIFETIME(ThisClass, StudentScore);
 	DOREPLIFETIME(ThisClass, bIsDisguising);
@@ -73,6 +74,11 @@ void ANAPlayerState::OnRep_SetRoleType()
 void ANAPlayerState::OnRep_SetReady()
 {
 	GetGameEventManager()->OnPlayerReadyStateUpdated.Broadcast(this, bIsReady);
+}
+
+void ANAPlayerState::OnRep_SetGameResult()
+{
+	GetGameEventManager()->OnPlayerGameResultUpdated.Broadcast(this, GameResult);
 }
 
 void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNickname)
@@ -121,6 +127,22 @@ void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 
 	bIsReady = bNewReadyState;
 	OnRep_SetReady();
+}
+
+void ANAPlayerState::ServerSetGameResult_Implementation(EGameResult NewGameResult)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (GameResult == NewGameResult)
+	{
+		return;
+	}
+
+	GameResult = NewGameResult;
+	OnRep_SetGameResult();
 }
 
 void ANAPlayerState::OnRep_SetStudentScore()
@@ -229,6 +251,11 @@ void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 void ANAPlayerState::SetReady(bool bNewReadyState)
 {
 	ServerSetReady(bNewReadyState);
+}
+
+void ANAPlayerState::SetGameResult(EGameResult NewGameResult)
+{
+	ServerSetGameResult(NewGameResult);
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
