@@ -33,6 +33,8 @@ protected:
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void OnRep_PlayerState() override;
+	virtual void PossessedBy(AController* NewController) override;
 
 protected:
 	virtual void SetActorComponentSetting();
@@ -45,17 +47,25 @@ public:
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
+	void SetNicknameVisibility();
+
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
 
 private:
+	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
 
 	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
 
+	/* Name Component */
+	/*UFUNCTION()
+	void OnRep_SetNicknameVisibility();*/
+
 private:
+	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
 
@@ -64,6 +74,10 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
+
+	/* Name Component */
+	/*UFUNCTION(Server, Reliable)
+	void ServerSetNicknameVisibility(bool bIsVisible);*/
 
 private:
 	void HandleMoveInput(const FInputActionValue& InValue);
@@ -75,6 +89,7 @@ private:
 	void HandleExitInput(const FInputActionValue& InValue);
 
 protected:
+	/* Capsule Component & Skeletal Mesh Component */
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
 	bool bIsSkeletalMeshVisible = true;
 
@@ -92,6 +107,10 @@ protected:
 
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
+
+	/* Name Component */
+	/*UPROPERTY(ReplicatedUsing = OnRep_SetNicknameVisibility)
+	bool bIsNicknameVisible;*/
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

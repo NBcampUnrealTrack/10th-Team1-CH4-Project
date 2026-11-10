@@ -43,10 +43,13 @@ public:
 	/* Professor */
 	FORCEINLINE int32 GetProfessorScore() const { return ProfessorScore; }
 
+public:
 	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
 	void SetRoleType(ERoleType NewRoleType);
 	void SetReady(bool bNewReadyState);
+
+	void RefreshAllNicknameVisibility();
 
 	/* Student */
 	void AddStudentScore(int32 ScoreChange);

@@ -2,14 +2,15 @@
 
 #include "Core/NAPlayerController.h"
 
+#include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "GameFramework/PlayerState.h"
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/PlayerState.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
 
@@ -51,7 +52,16 @@ void ANAPlayerController::ReceivedPlayer()
 void ANAPlayerController::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
+
 	InitializeNickname();
+
+	if (!IsLocalController())
+		return;
+
+	if (ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+	{
+		PS->RefreshAllNicknameVisibility();
+	}
 }
 
 void ANAPlayerController::InitializeNickname()

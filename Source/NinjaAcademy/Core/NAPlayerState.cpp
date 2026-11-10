@@ -2,6 +2,9 @@
 
 #include "Core/NAPlayerState.h"
 
+#include "EngineUtils.h"
+
+#include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
@@ -67,6 +70,7 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
+	RefreshAllNicknameVisibility();
 	GetGameEventManager()->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
@@ -98,10 +102,10 @@ void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
 		return;
 	}
 
-	if (RoleType == NewRoleType)
+	/*if (RoleType == NewRoleType)
 	{
 		return;
-	}
+	}*/
 
 	RoleType = NewRoleType;
 	OnRep_SetRoleType();
@@ -223,12 +227,45 @@ void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 
 void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 {
+	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
+	/*if (HasAuthority() == false)
+	{
+		RoleType = NewRoleType;
+		OnRep_SetRoleType();
+	}*/
+
+	if (APawn* Pawn = GetPawn())
+	{
+		if (ANAPlayerCharacter* Character = Cast<ANAPlayerCharacter>(Pawn))
+		{
+			Character->SetNicknameVisibility();
+		}
+	}
+	// 로컬 플레이어의 역할이 바뀐 경우에는 모든 캐릭터 재갱신
+	if (APlayerController* PC = GetPlayerController(); PC && PC->IsLocalController())
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+		{
+			It->SetNicknameVisibility();
+		}
+	}
+
 	ServerSetRoleType(NewRoleType);
 }
 
 void ANAPlayerState::SetReady(bool bNewReadyState)
 {
 	ServerSetReady(bNewReadyState);
+}
+
+void ANAPlayerState::RefreshAllNicknameVisibility()
+{
+	if (!IsValid(GetWorld()))
+		return;
+	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+	{
+		It->SetNicknameVisibility();
+	}
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
