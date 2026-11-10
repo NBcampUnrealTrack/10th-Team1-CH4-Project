@@ -514,6 +514,14 @@ void UNAUIManagerSubsystem::ClosePopup()
 		PC->SetInputMode(InputMode);
 		PC->bShowMouseCursor = true;
 	}
+	else if (IsValid(CurrentSpectatorPanel) && CurrentSpectatorPanel->GetOwningPlayer() == PC &&
+		CurrentSpectatorPanel->IsInViewport())
+	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(InputMode);
+		PC->bShowMouseCursor = true;
+	}
 	else
 	{
 		PC->SetInputMode(FInputModeGameOnly());
