@@ -11,7 +11,6 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Net/UnrealNetwork.h"
 
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
@@ -21,13 +20,6 @@ UStudentMinigameComponent::UStudentMinigameComponent()
 void UStudentMinigameComponent::BeginPlay()
 {
 	Super::BeginPlay();
-}
-
-void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	DOREPLIFETIME(ThisClass, TargetMiniGameCommand);
 }
 
 void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
@@ -141,16 +133,6 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	}
 }
 
-void UStudentMinigameComponent::OnRep_TargetMiniGameCommand()
-{
-	if (OwnerCharacter->IsLocallyControlled() == false)
-	{
-		return;
-	}
-
-	StartMiniGame();
-}
-
 void UStudentMinigameComponent::StartMiniGame()
 {
 	// 임시로 TargetMiniGameCommand를 로그로 출력
@@ -260,10 +242,21 @@ void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const
 		NewCommand.Add(static_cast<EMiniGameCommand>(RandomIndex));
 	}
 
-	TargetMiniGameCommand = NewCommand;
+	// 미니게임을 요청한 플레이어에게만 전달한다. 리슨 서버 호스트가 요청한 경우에는 로컬에서 바로 실행된다.
+	ClientStartMiniGame(NewCommand);
+}
 
-	if (OwnerCharacter->IsLocallyControlled() == true)
+void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<EMiniGameCommand>& NewCommand)
+{
+	// RPC가 도착하기 전에 조종 권한을 잃은 경우(예: 수리검에 맞아 탈락)에는 미니게임을 시작하지 않는다.
+	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
+	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
 	{
-		StartMiniGame();
+		return;
 	}
+
+	TargetMiniGameCommand = NewCommand;
+	InputMiniGameCommand.Reset();
+
+	StartMiniGame();
 }
