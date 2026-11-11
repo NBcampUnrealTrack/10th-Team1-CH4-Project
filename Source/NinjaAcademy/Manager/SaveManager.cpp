@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/SaveManager.h"
 
@@ -70,7 +70,7 @@ void USaveManager::LoadGame()
 	}
 
 	// 로드 완료 이벤트
-	OnSaveGameLoaded.Broadcast();
+	OnSaveGameLoaded.Broadcast(LoadedSaveGame);
 }
 
 bool USaveManager::SaveGame()
@@ -129,8 +129,8 @@ void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerSta
 	// 로컬 플레이어 검증
 	const APlayerController* LocalController = GetGameInstance()->GetFirstLocalPlayerController();
 	const ANAPlayerState* LocalPlayerState = LocalController
-		? LocalController->GetPlayerState<ANAPlayerState>()
-		: nullptr;
+												 ? LocalController->GetPlayerState<ANAPlayerState>()
+												 : nullptr;
 
 	if (NAPlayerState != LocalPlayerState)
 	{

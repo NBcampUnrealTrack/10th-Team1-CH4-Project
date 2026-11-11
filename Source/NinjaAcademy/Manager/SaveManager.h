@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -13,8 +13,10 @@ class ANAPlayerState;
 struct FPlayerData;
 
 // SaveGame 로드 이벤트
-DECLARE_MULTICAST_DELEGATE(
-	FOnSaveGameLoaded);
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnSaveGameLoaded,
+	const UNASaveGame* // SaveGame
+);
 
 UCLASS()
 class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
