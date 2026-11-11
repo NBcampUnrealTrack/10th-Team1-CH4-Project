@@ -19,6 +19,11 @@ void ANAPlayerState::PostInitializeComponents()
 	BindGameEvents();
 
 	Super::PostInitializeComponents();
+
+	if (IsValid(GetGameEventManager()) == true)
+	{
+		GameEventManager->OnPlayerStateReady.Broadcast(this);
+	}
 }
 
 void ANAPlayerState::BeginPlay()
@@ -32,6 +37,16 @@ void ANAPlayerState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	UnbindGameEvents();
 
 	Super::EndPlay(EndPlayReason);
+}
+
+void ANAPlayerState::PostNetInit()
+{
+	Super::PostNetInit();
+
+	if (IsValid(GetGameEventManager()) == true)
+	{
+		GameEventManager->OnPlayerStateReady.Broadcast(this);
+	}
 }
 
 void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
