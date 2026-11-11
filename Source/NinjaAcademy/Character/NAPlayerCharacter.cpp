@@ -35,6 +35,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->SetupAttachment(GetRootComponent());
+	
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->bUsePawnControlRotation = false;
@@ -46,6 +47,11 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	StartLocation = GetActorLocation();
 }
 
 void ANAPlayerCharacter::Tick(float DeltaTime)
@@ -124,6 +130,11 @@ void ANAPlayerCharacter::ForceStopRunning()
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
+void ANAPlayerCharacter::ReturnToStartPoint()
+{
+	SetActorLocation(StartLocation);
+}
+
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
@@ -155,10 +166,10 @@ void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 	ECollisionResponse CameraCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
 	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
 	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, CameraCollisionResponse);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, CameraCollisionResponse);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECR_Ignore);
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
