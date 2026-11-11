@@ -146,6 +146,18 @@ void ANAPlayerCharacter::RefreshNicknameVisibility()
 		return;
 	}
 
+	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (!IsValid(NAGameState))
+	{
+		return;
+	}
+
+	EGamePhase GamePhase = NAGameState->GetGamePhase();
+	if (GamePhase == EGamePhase::Lobby)
+	{
+		return;
+	}
+
 	const ANAPlayerState* ViewerPlayerState = ANAPlayerState::GetLocalViewerPlayerState(GetWorld());
 	const ANAPlayerState* TargetPlayerState = GetPlayerState<ANAPlayerState>();
 	if (!IsValid(ViewerPlayerState) || !IsValid(TargetPlayerState))

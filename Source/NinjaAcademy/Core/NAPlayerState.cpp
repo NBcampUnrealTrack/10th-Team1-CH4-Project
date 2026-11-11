@@ -7,6 +7,8 @@
 #include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NAGameState.h"
+#include "Core/NALobbyGameMode.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
@@ -63,7 +65,19 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 	if (ANAPlayerState* NewNAPS = Cast<ANAPlayerState>(NewPlayerState))
 	{
 		NewNAPS->SetPlayerNickname(PlayerNickname);
-		NewNAPS->SetRoleType(RoleType);
+
+		UWorld* DestinationWorld = NewNAPS->GetWorld();
+		if (!IsValid(DestinationWorld))
+		{
+			return;
+		}
+
+		bool bTravelToLobby = DestinationWorld && DestinationWorld->GetAuthGameMode<ANALobbyGameMode>() != nullptr;
+
+		if (!bTravelToLobby)
+		{
+			NewNAPS->SetRoleType(RoleType);
+		}
 	}
 }
 
