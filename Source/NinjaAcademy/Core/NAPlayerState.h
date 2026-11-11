@@ -32,6 +32,8 @@ protected:
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
+	virtual void ClientInitialize(AController* C) override;
+
 	/* Save */
 protected:
 	// 로드된 세이브 적용

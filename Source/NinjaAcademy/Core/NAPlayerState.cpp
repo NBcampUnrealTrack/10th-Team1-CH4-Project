@@ -27,8 +27,19 @@ void ANAPlayerState::PostInitializeComponents()
 		GameEventManager->OnPlayerStateReady.Broadcast(this);
 	}
 
+	// 서버에서 원격 클라이언트의 PlayerState에는 세이브를 적용하지 않음
+	// 리슨 서버의 세이브(호스트 닉네임)가 접속한 클라이언트에 덮어써지는 것을 방지
+	// 원격 클라이언트의 닉네임은 Seamless Travel 시 CopyProperties, 최초 접속 시 ClientInitialize에서 전달됨
+	const APlayerController* OwningController = Cast<APlayerController>(GetOwner());
+	const bool bIsRemotePlayerOnServer =
+		HasAuthority() == true &&
+		(IsValid(OwningController) == false || OwningController->IsLocalController() == false);
+
 	// 로드된 세이브 적용
-	ApplyLoadedSaveGame();
+	if (bIsRemotePlayerOnServer == false)
+	{
+		ApplyLoadedSaveGame();
+	}
 }
 
 void ANAPlayerState::BeginPlay()
@@ -79,6 +90,16 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 		NewNAPS->SetPlayerNickname(PlayerNickname);
 		NewNAPS->SetRoleType(RoleType);
 	}
+}
+
+void ANAPlayerState::ClientInitialize(AController* C)
+{
+	// Super에서 Owner가 설정되어 이후부터 Server RPC 전송 가능
+	Super::ClientInitialize(C);
+
+	// 클라이언트가 가진 자신의 닉네임을 서버에 전달
+	// PostInitializeComponents 시점에는 Owner가 없어 Server RPC가 전달되지 않으므로 여기서 다시 동기화
+	SetPlayerNickname(PlayerNickname);
 }
 
 void ANAPlayerState::ApplyLoadedSaveGame()
