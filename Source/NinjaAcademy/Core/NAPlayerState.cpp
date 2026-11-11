@@ -2,7 +2,15 @@
 
 #include "Core/NAPlayerState.h"
 
+#include "EngineUtils.h"
+
+#include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
+#include "Core/NAGameState.h"
+#include "Core/NALobbyGameMode.h"
+#include "Engine/Engine.h"
+#include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/SaveManager.h"
 #include "Net/UnrealNetwork.h"
@@ -27,8 +35,19 @@ void ANAPlayerState::PostInitializeComponents()
 		GameEventManager->OnPlayerStateReady.Broadcast(this);
 	}
 
+	// 서버에서 원격 클라이언트의 PlayerState에는 세이브를 적용하지 않음
+	// 리슨 서버의 세이브(호스트 닉네임)가 접속한 클라이언트에 덮어써지는 것을 방지
+	// 원격 클라이언트의 닉네임은 Seamless Travel 시 CopyProperties, 최초 접속 시 ClientInitialize에서 전달됨
+	const APlayerController* OwningController = Cast<APlayerController>(GetOwner());
+	const bool bIsRemotePlayerOnServer =
+		HasAuthority() == true &&
+		(IsValid(OwningController) == false || OwningController->IsLocalController() == false);
+
 	// 로드된 세이브 적용
-	ApplyLoadedSaveGame();
+	if (bIsRemotePlayerOnServer == false)
+	{
+		ApplyLoadedSaveGame();
+	}
 }
 
 void ANAPlayerState::BeginPlay()
@@ -77,8 +96,30 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 	if (ANAPlayerState* NewNAPS = Cast<ANAPlayerState>(NewPlayerState))
 	{
 		NewNAPS->SetPlayerNickname(PlayerNickname);
-		NewNAPS->SetRoleType(RoleType);
+
+		UWorld* DestinationWorld = NewNAPS->GetWorld();
+		if (!IsValid(DestinationWorld))
+		{
+			return;
+		}
+
+		bool bTravelToLobby = DestinationWorld && DestinationWorld->GetAuthGameMode<ANALobbyGameMode>() != nullptr;
+
+		if (!bTravelToLobby)
+		{
+			NewNAPS->SetRoleType(RoleType);
+		}
 	}
+}
+
+void ANAPlayerState::ClientInitialize(AController* C)
+{
+	// Super에서 Owner가 설정되어 이후부터 Server RPC 전송 가능
+	Super::ClientInitialize(C);
+
+	// 클라이언트가 가진 자신의 닉네임을 서버에 전달
+	// PostInitializeComponents 시점에는 Owner가 없어 Server RPC가 전달되지 않으므로 여기서 다시 동기화
+	SetPlayerNickname(PlayerNickname);
 }
 
 void ANAPlayerState::ApplyLoadedSaveGame()
@@ -102,6 +143,7 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
+	// RefreshAllCharacterVisibility();
 	GetGameEventManager()->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
 
@@ -138,10 +180,10 @@ void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
 		return;
 	}
 
-	if (RoleType == NewRoleType)
+	/*if (RoleType == NewRoleType)
 	{
 		return;
-	}
+	}*/
 
 	RoleType = NewRoleType;
 	OnRep_SetRoleType();
@@ -279,6 +321,13 @@ void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 
 void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 {
+	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
+	/*if (HasAuthority() == false)
+	{
+		RoleType = NewRoleType;
+		OnRep_SetRoleType();
+	}*/
+
 	ServerSetRoleType(NewRoleType);
 }
 
@@ -287,9 +336,133 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 	ServerSetReady(bNewReadyState);
 }
 
+// void ANAPlayerState::RefreshAllCharacterVisibility()
+//{
+//	if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//	{
+//		It->SetCharacterVisibility();
+//	}
+// }
+
+// void ANAPlayerState::SetAllCharacterVisibility(EGamePhase GamePhase)
+//{
+//	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
+//	{
+//		return;
+//	}
+//
+//	if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	if (GamePhase == EGamePhase::Preparation)
+//	{
+//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//		{
+//			It->SetCharacterVisibility();
+//		}
+//	}
+//	else if (GamePhase == EGamePhase::Play)
+//	{
+//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//		{
+//			It->ResetCharacterVisibility();
+//		}
+//	}
+// }
+
 void ANAPlayerState::SetGameResult(EGameResult NewGameResult)
 {
 	ServerSetGameResult(NewGameResult);
+}
+
+const ANAPlayerState* ANAPlayerState::GetLocalViewerPlayerState(const UWorld* World)
+{
+	if (!IsValid(GEngine) || !IsValid(World))
+	{
+		return nullptr;
+	}
+
+	APlayerController* LocalPlayerController = GEngine->GetFirstLocalPlayerController(World);
+	if (!IsValid(LocalPlayerController))
+	{
+		return nullptr;
+	}
+
+	ANAPlayerState* LocalPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
+	if (!IsValid(LocalPlayerState))
+	{
+		return nullptr;
+	}
+
+	return LocalPlayerState;
+}
+
+bool ANAPlayerState::ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRole)
+{
+	if (ViewerRole == ERoleType::Professor && TargetRole == ERoleType::Student)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void ANAPlayerState::RefreshAllNicknameVisibility() const
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+	{
+		It->RefreshNicknameVisibility();
+	}
+}
+
+void ANAPlayerState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPlayerState, ERoleType NewRoleType)
+{
+	if (!IsValid(UpdatedPlayerState))
+	{
+		return;
+	}
+
+	// 로컬 Player State에서만 처리
+	if (!IsValid(GetWorld()) || this != GetLocalViewerPlayerState(GetWorld()))
+	{
+		return;
+	}
+
+	// 본인 역할이 바뀌었을 때
+	if (UpdatedPlayerState == this)
+	{
+		RefreshAllNicknameVisibility();
+		return;
+	}
+
+	// 다른 플레이어의 역할이 바뀌었을 때
+	// 다른 플레이어의 폰이 아직 없으면 후에 폰 쪽 BeginPlay / OnRep_PlayerState / PossessedBy에서 처리됨
+	APawn* TargetPawn = UpdatedPlayerState->GetPawn();
+	if (!IsValid(TargetPawn))
+	{
+		return;
+	}
+
+	ANAPlayerCharacter* TargetCharacter = Cast<ANAPlayerCharacter>(TargetPawn);
+	if (!IsValid(TargetCharacter))
+	{
+		return;
+	}
+
+	TargetCharacter->RefreshNicknameVisibility();
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
@@ -395,6 +568,8 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ANAPlayerState::HandlePlayerRoleTypeUpdated);
+	// GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::SetAllCharacterVisibility);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -405,5 +580,7 @@ void ANAPlayerState::UnbindGameEvents()
 		return;
 	}
 
-	// GameEventManager 이벤트 바인딩 해제
+	// GameEventManager 이벤트 바인딩 해제 (바인딩한 이벤트는 모두 RemoveAll)
+	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+	// GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
 }

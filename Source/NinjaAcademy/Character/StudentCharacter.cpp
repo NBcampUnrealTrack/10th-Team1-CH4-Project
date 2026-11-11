@@ -119,20 +119,6 @@ void AStudentCharacter::SetActorComponentSetting()
 	}
 }
 
-void AStudentCharacter::EnablePawn()
-{
-	SetActorHiddenInGame(false);
-	SetActorEnableCollision(true);
-	SetActorTickEnabled(true);
-}
-
-void AStudentCharacter::DisablePawn()
-{
-	SetActorHiddenInGame(true);
-	SetActorEnableCollision(false);
-	SetActorTickEnabled(false);
-}
-
 void AStudentCharacter::Disguise()
 {
 	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
