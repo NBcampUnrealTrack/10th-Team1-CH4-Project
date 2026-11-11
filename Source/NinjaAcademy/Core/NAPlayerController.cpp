@@ -4,16 +4,16 @@
 
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "GameFramework/PlayerState.h"
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/PlayerState.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
-#include "UI/NAUIManagerSubsystem.h"
 #include "UI/NASpectatorPanelWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -42,41 +42,6 @@ void ANAPlayerController::BeginPlay()
 	SetInputMode(GameModeInput);
 
 	SetInputMappingContext();
-}
-
-void ANAPlayerController::ReceivedPlayer()
-{
-	Super::ReceivedPlayer();
-	InitializeNickname();
-}
-
-void ANAPlayerController::OnRep_PlayerState()
-{
-	Super::OnRep_PlayerState();
-	InitializeNickname();
-}
-
-void ANAPlayerController::InitializeNickname()
-{
-	if (!GetLocalPlayer())
-	{
-		return;
-	}
-
-	ANAPlayerState* State = GetPlayerState<ANAPlayerState>();
-	UGameInstance* GameInstance = GetGameInstance();
-	if (!State || !GameInstance)
-	{
-		return;
-	}
-
-	const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
-	const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr;
-	if (SaveGame && !SaveGame->PlayerData.Nickname.IsEmpty() &&
-		SaveGame->PlayerData.Nickname != State->GetNickname())
-	{
-		State->SetPlayerNickname(SaveGame->PlayerData.Nickname);
-	}
 }
 
 void ANAPlayerController::OnPossess(APawn* InPawn)
@@ -114,7 +79,7 @@ void ANAPlayerController::SetInputMappingContext()
 	{
 		return;
 	}
-	
+
 	Subsystem->ClearAllMappings();
 	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
@@ -130,7 +95,7 @@ void ANAPlayerController::SetInputMappingContext()
 		Subsystem->AddMappingContext(StudentInteractionMappingContext, 0);
 		// 미니게임 IMC는 미니게임 시작 시 추가되므로 여기서는 추가하지 않음
 	}
-	else if (Cast<AProfessorCharacter>(NAPlayerCharacter))// 교수인 경우 교수 관련 IMC 추가
+	else if (Cast<AProfessorCharacter>(NAPlayerCharacter)) // 교수인 경우 교수 관련 IMC 추가
 	{
 		// 공통 move, look IMC
 		Subsystem->AddMappingContext(MoveMappingContext, 0);

@@ -26,8 +26,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void ReceivedPlayer() override;
-	virtual void OnRep_PlayerState() override;
+
 	virtual void OnPossess(APawn* InPawn) override;
 
 public:
@@ -79,8 +78,6 @@ public:
 	TObjectPtr<UInputMappingContext> SpectatorMappingContext;
 
 private:
-	void InitializeNickname();
-
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
 

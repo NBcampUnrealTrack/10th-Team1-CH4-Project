@@ -27,11 +27,6 @@ protected:
 	void LoadGame();
 	bool SaveGame();
 
-	/* Getters */
-public:
-	const UNASaveGame* GetSaveGame() const;
-	bool SaveNickname(const FString& Nickname);
-
 	/* Event Handlers */
 protected:
 	UFUNCTION()

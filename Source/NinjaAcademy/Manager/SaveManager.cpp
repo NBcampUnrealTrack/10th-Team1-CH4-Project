@@ -103,29 +103,6 @@ bool USaveManager::SaveGame()
 	return bSaveSucceeded;
 }
 
-bool USaveManager::SaveNickname(const FString& Nickname)
-{
-	if (!IsValid(LoadedSaveGame) || Nickname.IsEmpty())
-	{
-		return false;
-	}
-
-	FString PreviousNickname = LoadedSaveGame->PlayerData.Nickname;
-	LoadedSaveGame->PlayerData.Nickname = Nickname;
-	if (SaveGame())
-	{
-		return true;
-	}
-
-	LoadedSaveGame->PlayerData.Nickname = MoveTemp(PreviousNickname);
-	return false;
-}
-
-const UNASaveGame* USaveManager::GetSaveGame() const
-{
-	return LoadedSaveGame;
-}
-
 void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerState, const FString& NewNickname)
 {
 	if (IsValid(LoadedSaveGame) == false ||
