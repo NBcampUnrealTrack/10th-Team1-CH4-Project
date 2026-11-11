@@ -79,6 +79,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 
 /* NAPlayerState */
 
+// PlayerState 준비 완료 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnPlayerStateReady,
+	const ANAPlayerState* // NAPlayerState
+);
+
 // 플레이어 Nickname 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerNicknameUpdated,
@@ -166,6 +172,8 @@ public:
 	FOnGameEndRequested OnGameEndRequested;
 
 	/* NAPlayerState 변경 이벤트 */
+	FOnPlayerStateReady OnPlayerStateReady;
+
 	FOnPlayerNicknameUpdated OnPlayerNicknameUpdated;
 	FOnPlayerRoleTypeUpdated OnPlayerRoleTypeUpdated;
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
