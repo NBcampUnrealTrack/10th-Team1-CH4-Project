@@ -143,7 +143,8 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 
 void UStudentMinigameComponent::OnRep_TargetMiniGameCommand()
 {
-	if (OwnerCharacter->IsLocallyControlled() == false)
+	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
+	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
