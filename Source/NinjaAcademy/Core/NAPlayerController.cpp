@@ -10,6 +10,7 @@
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerState.h"
+#include "GameFramework/SpectatorPawn.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
 #include "UI/NASpectatorPanelWidget.h"
@@ -61,12 +62,42 @@ void ANAPlayerController::OnRep_Pawn()
 	}
 }
 
+void ANAPlayerController::AcknowledgePossession(APawn* P)
+{
+	Super::AcknowledgePossession(P);
+
+	// TODO: 레벨 이동 후 이동 불가 현상 확인이 끝나면 제거할 임시 로그
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[IMC] AcknowledgePossession %s Local=%d NetMode=%d P=%s GetPawn=%s"),
+		   *GetName(),
+		   IsLocalController(),
+		   static_cast<int32>(GetNetMode()),
+		   *GetNameSafe(P),
+		   *GetNameSafe(GetPawn()));
+
+	// 레벨 이동 직후에는 BeginPlay 시점에 Pawn이 아직 없을 수 있다(관전 IMC만 붙거나 Move/Look IMC가 빠질 수 있음).
+	// 그래서 Pawn을 받을 때마다 IMC를 다시 적용한다. tear-off 경로에서는 P가 null로 들어올 수 있다.
+	if (IsValid(P))
+	{
+		SetInputMappingContext();
+	}
+}
+
 void ANAPlayerController::SetInputMappingContext()
 {
 	if (!IsLocalController())
 	{
 		return;
 	}
+
+	// TODO: 레벨 이동 후 이동 불가 현상 확인이 끝나면 제거할 임시 로그
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[IMC] SetInputMappingContext %s NetMode=%d Pawn=%s SpectatorPawn=%s State=%s"),
+		   *GetName(),
+		   static_cast<int32>(GetNetMode()),
+		   *GetNameSafe(GetPawn()),
+		   *GetNameSafe(GetSpectatorPawn()),
+		   *GetStateName().ToString());
 
 	ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	if (!IsValid(LocalPlayer))

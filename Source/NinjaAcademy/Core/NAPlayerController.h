@@ -23,6 +23,7 @@ public:
 	ANAPlayerController();
 	virtual void PawnPendingDestroy(APawn* InPawn) override;
 	virtual void OnRep_Pawn() override;
+	virtual void AcknowledgePossession(APawn* P) override;
 
 protected:
 	virtual void BeginPlay() override;
