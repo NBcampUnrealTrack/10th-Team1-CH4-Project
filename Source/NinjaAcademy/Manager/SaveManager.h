@@ -17,6 +17,9 @@ class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
+public:
+	FORCEINLINE const UNASaveGame* GetSaveGame() const { return LoadedSaveGame; };
+
 	/* USubsystem Interface */
 protected:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
