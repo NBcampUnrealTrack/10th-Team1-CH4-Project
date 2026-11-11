@@ -24,6 +24,7 @@ public:
 	virtual void PawnPendingDestroy(APawn* InPawn) override;
 	virtual void OnRep_Pawn() override;
 	virtual void AcknowledgePossession(APawn* P) override;
+	virtual void OnRep_PlayerState() override;
 
 protected:
 	virtual void BeginPlay() override;

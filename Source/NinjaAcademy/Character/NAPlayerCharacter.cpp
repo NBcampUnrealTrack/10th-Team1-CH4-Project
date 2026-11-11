@@ -2,15 +2,19 @@
 
 #include "Character/NAPlayerCharacter.h"
 
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 
 #include "Camera/CameraComponent.h"
 #include "Component/NAPlayerNameComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Core/NAGameState.h"
+#include "Core/NAPlayerState.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -30,6 +34,8 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
 	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
+	NAPlayerNameComponent->SetHiddenInGame(false);
+	NAPlayerNameComponent->SetVisibility(true);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -39,13 +45,14 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->bUsePawnControlRotation = false;
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
-
-	ServerSetMaxWalkSpeed(WalkSpeed);
 }
 
 void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	RefreshNicknameVisibility();
+	// SetCharacterVisibility();
 }
 
 void ANAPlayerCharacter::Tick(float DeltaTime)
@@ -87,6 +94,24 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 }
 
+void ANAPlayerCharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+
+	RefreshNicknameVisibility();
+	// SetCharacterVisibility();
+}
+
+void ANAPlayerCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	RefreshNicknameVisibility(); // 리슨 서버 호스트용
+
+	/*SetCharacterVisibility();
+	GetWorldTimerManager().SetTimerForNextTick(this, &ANAPlayerCharacter::SetCharacterVisibility);*/
+}
+
 void ANAPlayerCharacter::SetActorComponentSetting()
 {
 	if (!IsLocallyControlled())
@@ -114,6 +139,93 @@ void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalD
 	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 }
 
+void ANAPlayerCharacter::RefreshNicknameVisibility()
+{
+	if (!IsValid(GetWorld()) || !IsValid(NAPlayerNameComponent))
+	{
+		return;
+	}
+
+	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (!IsValid(NAGameState))
+	{
+		return;
+	}
+
+	EGamePhase GamePhase = NAGameState->GetGamePhase();
+	if (GamePhase == EGamePhase::Lobby)
+	{
+		return;
+	}
+
+	const ANAPlayerState* ViewerPlayerState = ANAPlayerState::GetLocalViewerPlayerState(GetWorld());
+	const ANAPlayerState* TargetPlayerState = GetPlayerState<ANAPlayerState>();
+	if (!IsValid(ViewerPlayerState) || !IsValid(TargetPlayerState))
+	{
+		// 아직 준비 전
+		// 이후 OnRep_PlayerState, PlayerController::OnRep_PlayerState, OnPlayerRoleTypeUpdated Broadcast에서 다시 호출됨
+		return;
+	}
+
+	const bool bIsHidden = ANAPlayerState::ShouldHideNickname(ViewerPlayerState->GetRoleType(), TargetPlayerState->GetRoleType());
+
+	NAPlayerNameComponent->SetHiddenInGame(bIsHidden);
+}
+
+// void ANAPlayerCharacter::SetCharacterVisibility()
+//{
+//	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+//	if (!IsValid(NAGameState))
+//	{
+//		return;
+//	}
+//
+//	EGamePhase GamePhase = NAGameState->GetGamePhase();
+//	if (GamePhase != EGamePhase::Preparation)
+//	{
+//		return;
+//	}
+//
+//	const APlayerController* LocalPlayerController = GetWorld()->GetFirstPlayerController();
+//	if (!IsValid(LocalPlayerController) || !LocalPlayerController->IsLocalController())
+//	{
+//		return;
+//	}
+//
+//	const ANAPlayerState* LocalNAPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
+//	const ANAPlayerState* OwnerNAPlayerState = GetPlayerState<ANAPlayerState>();
+//	if (!IsValid(LocalNAPlayerState) || !IsValid(OwnerNAPlayerState))
+//	{
+//		return;
+//	}
+//
+//	const bool bIsVisible = LocalNAPlayerState->GetRoleType() == OwnerNAPlayerState->GetRoleType();
+//
+//	if (bIsVisible)
+//	{
+//		EnablePawn();
+//	}
+//	else
+//	{
+//		DisablePawn();
+//	}
+// }
+
+// void ANAPlayerCharacter::ResetCharacterVisibility()
+//{
+//	/*if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//	{
+//		It->EnablePawn();
+//	}*/
+//
+//	EnablePawn();
+// }
+
 void ANAPlayerCharacter::ForceStopRunning()
 {
 	if (!HasAuthority())
@@ -122,6 +234,26 @@ void ANAPlayerCharacter::ForceStopRunning()
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void ANAPlayerCharacter::EnablePawn()
+{
+	SetActorHiddenInGame(false);
+	SetActorEnableCollision(true);
+	SetActorTickEnabled(true);
+
+	/*GetMesh()->SetHiddenInGame(false, true);
+	NAPlayerNameComponent->SetHiddenInGame(false);*/
+}
+
+void ANAPlayerCharacter::DisablePawn()
+{
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+	SetActorTickEnabled(false);
+
+	/*GetMesh()->SetHiddenInGame(true, true);
+	NAPlayerNameComponent->SetHiddenInGame(true);*/
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
