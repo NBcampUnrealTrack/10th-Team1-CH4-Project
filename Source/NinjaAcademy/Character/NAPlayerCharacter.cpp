@@ -51,8 +51,8 @@ void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	SetNicknameVisibility();
-	SetCharacterVisibility();
+	RefreshNicknameVisibility();
+	// SetCharacterVisibility();
 }
 
 void ANAPlayerCharacter::Tick(float DeltaTime)
@@ -98,18 +98,18 @@ void ANAPlayerCharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 
-	SetNicknameVisibility();
-	SetCharacterVisibility();
+	RefreshNicknameVisibility();
+	// SetCharacterVisibility();
 }
 
 void ANAPlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
-	SetNicknameVisibility(); // 리슨 서버 호스트용
-	GetWorldTimerManager().SetTimerForNextTick(this, &ANAPlayerCharacter::SetNicknameVisibility);
 
-	SetCharacterVisibility();
-	GetWorldTimerManager().SetTimerForNextTick(this, &ANAPlayerCharacter::SetCharacterVisibility);
+	RefreshNicknameVisibility(); // 리슨 서버 호스트용
+
+	/*SetCharacterVisibility();
+	GetWorldTimerManager().SetTimerForNextTick(this, &ANAPlayerCharacter::SetCharacterVisibility);*/
 }
 
 void ANAPlayerCharacter::SetActorComponentSetting()
@@ -139,96 +139,80 @@ void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalD
 	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 }
 
-void ANAPlayerCharacter::SetNicknameVisibility()
+void ANAPlayerCharacter::RefreshNicknameVisibility()
 {
-	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
-	if (!IsValid(NAGameState))
+	if (!IsValid(GetWorld()) || !IsValid(NAPlayerNameComponent))
 	{
 		return;
 	}
 
-	EGamePhase GamePhase = NAGameState->GetGamePhase();
-	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
+	const ANAPlayerState* ViewerPlayerState = ANAPlayerState::GetLocalViewerPlayerState(GetWorld());
+	const ANAPlayerState* TargetPlayerState = GetPlayerState<ANAPlayerState>();
+	if (!IsValid(ViewerPlayerState) || !IsValid(TargetPlayerState))
 	{
+		// 아직 준비 전
+		// 이후 OnRep_PlayerState, PlayerController::OnRep_PlayerState, OnPlayerRoleTypeUpdated Broadcast에서 다시 호출됨
 		return;
 	}
 
-	if (!IsValid(NAPlayerNameComponent))
-	{
-		return;
-	}
+	const bool bIsHidden = ANAPlayerState::ShouldHideNickname(ViewerPlayerState->GetRoleType(), TargetPlayerState->GetRoleType());
 
-	const APlayerController* LocalPlayerController = GetWorld()->GetFirstPlayerController();
-	if (!IsValid(LocalPlayerController) || !LocalPlayerController->IsLocalController())
-	{
-		return;
-	}
-
-	const ANAPlayerState* LocalNAPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
-	const ANAPlayerState* OwnerNAPlayerState = GetPlayerState<ANAPlayerState>();
-	if (!IsValid(LocalNAPlayerState) || !IsValid(OwnerNAPlayerState))
-	{
-		return;
-	}
-
-	const bool bHide = LocalNAPlayerState->GetRoleType() == ERoleType::Professor && OwnerNAPlayerState->GetRoleType() == ERoleType::Student;
-
-	NAPlayerNameComponent->SetHiddenInGame(bHide);
+	NAPlayerNameComponent->SetHiddenInGame(bIsHidden);
 }
 
-void ANAPlayerCharacter::SetCharacterVisibility()
-{
-	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
-	if (!IsValid(NAGameState))
-	{
-		return;
-	}
+// void ANAPlayerCharacter::SetCharacterVisibility()
+//{
+//	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+//	if (!IsValid(NAGameState))
+//	{
+//		return;
+//	}
+//
+//	EGamePhase GamePhase = NAGameState->GetGamePhase();
+//	if (GamePhase != EGamePhase::Preparation)
+//	{
+//		return;
+//	}
+//
+//	const APlayerController* LocalPlayerController = GetWorld()->GetFirstPlayerController();
+//	if (!IsValid(LocalPlayerController) || !LocalPlayerController->IsLocalController())
+//	{
+//		return;
+//	}
+//
+//	const ANAPlayerState* LocalNAPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
+//	const ANAPlayerState* OwnerNAPlayerState = GetPlayerState<ANAPlayerState>();
+//	if (!IsValid(LocalNAPlayerState) || !IsValid(OwnerNAPlayerState))
+//	{
+//		return;
+//	}
+//
+//	const bool bIsVisible = LocalNAPlayerState->GetRoleType() == OwnerNAPlayerState->GetRoleType();
+//
+//	if (bIsVisible)
+//	{
+//		EnablePawn();
+//	}
+//	else
+//	{
+//		DisablePawn();
+//	}
+// }
 
-	EGamePhase GamePhase = NAGameState->GetGamePhase();
-	if (GamePhase != EGamePhase::Preparation)
-	{
-		return;
-	}
-
-	const APlayerController* LocalPlayerController = GetWorld()->GetFirstPlayerController();
-	if (!IsValid(LocalPlayerController) || !LocalPlayerController->IsLocalController())
-	{
-		return;
-	}
-
-	const ANAPlayerState* LocalNAPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
-	const ANAPlayerState* OwnerNAPlayerState = GetPlayerState<ANAPlayerState>();
-	if (!IsValid(LocalNAPlayerState) || !IsValid(OwnerNAPlayerState))
-	{
-		return;
-	}
-
-	const bool bIsVisible = LocalNAPlayerState->GetRoleType() == OwnerNAPlayerState->GetRoleType();
-
-	if (bIsVisible)
-	{
-		EnablePawn();
-	}
-	else
-	{
-		DisablePawn();
-	}
-}
-
-void ANAPlayerCharacter::ResetCharacterVisibility()
-{
-	/*if (!IsValid(GetWorld()))
-	{
-		return;
-	}
-
-	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-	{
-		It->EnablePawn();
-	}*/
-
-	EnablePawn();
-}
+// void ANAPlayerCharacter::ResetCharacterVisibility()
+//{
+//	/*if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//	{
+//		It->EnablePawn();
+//	}*/
+//
+//	EnablePawn();
+// }
 
 void ANAPlayerCharacter::ForceStopRunning()
 {

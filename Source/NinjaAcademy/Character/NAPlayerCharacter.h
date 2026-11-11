@@ -48,10 +48,11 @@ public:
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
-	void SetNicknameVisibility();
+	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
+	void RefreshNicknameVisibility();
 
-	void SetCharacterVisibility();
-	void ResetCharacterVisibility();
+	/*void SetCharacterVisibility();
+	void ResetCharacterVisibility();*/
 
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();

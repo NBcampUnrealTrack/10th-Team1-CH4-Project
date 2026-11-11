@@ -12,6 +12,7 @@
 #include "NAPlayerState.generated.h"
 
 class UGameEventManager;
+class UWorld;
 
 UCLASS()
 class NINJAACADEMY_API ANAPlayerState : public APlayerState
@@ -30,7 +31,6 @@ protected:
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
-	/* Getters */
 public:
 	/* Common */
 	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
@@ -47,7 +47,6 @@ public:
 	/* Professor */
 	FORCEINLINE int32 GetProfessorScore() const { return ProfessorScore; }
 
-	/* Setters */
 public:
 	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
@@ -55,9 +54,14 @@ public:
 	void SetReady(bool bNewReadyState);
 	void SetGameResult(EGameResult NewGameResult);
 
-	void RefreshAllNicknameVisibility();
-	void RefreshAllCharacterVisibility();
-	void SetAllCharacterVisibility(EGamePhase GamePhase);
+	// Nickname
+	static const ANAPlayerState* GetLocalViewerPlayerState(const UWorld* World);
+	static bool ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRole);
+	void RefreshAllNicknameVisibility() const; // 로컬 플레이어 시점으로 모든 플레이어 닉네임 설정
+
+	// test
+	/*void RefreshAllCharacterVisibility();
+	void SetAllCharacterVisibility(EGamePhase GamePhase);*/
 
 	/* Student */
 	void AddStudentScore(int32 ScoreChange);
@@ -68,7 +72,9 @@ public:
 	/* Professor */
 	void AddProfessorScore(int32 ScoreChange);
 
-	/* OnRep */
+protected:
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPlayerState, ERoleType NewRoleType); // 로컬 플레이어 시점에서 처리
+
 protected:
 	/* Common */
 	UFUNCTION()

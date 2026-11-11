@@ -6,6 +6,9 @@
 
 #include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
+#include "Character/StudentCharacter.h"
+#include "Engine/Engine.h"
+#include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 
@@ -71,7 +74,6 @@ void ANAPlayerState::OnRep_SetPlayerNickname()
 
 void ANAPlayerState::OnRep_SetRoleType()
 {
-	RefreshAllNicknameVisibility();
 	// RefreshAllCharacterVisibility();
 	GetGameEventManager()->OnPlayerRoleTypeUpdated.Broadcast(this, RoleType);
 }
@@ -257,24 +259,6 @@ void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 		OnRep_SetRoleType();
 	}*/
 
-	if (APawn* Pawn = GetPawn())
-	{
-		if (ANAPlayerCharacter* Character = Cast<ANAPlayerCharacter>(Pawn))
-		{
-			Character->SetNicknameVisibility();
-			// Character->SetCharacterVisibility();
-		}
-	}
-	// 로컬 플레이어의 역할이 바뀐 경우에는 모든 캐릭터 재갱신
-	if (APlayerController* PC = GetPlayerController(); PC && PC->IsLocalController())
-	{
-		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-		{
-			It->SetNicknameVisibility();
-			// It->SetCharacterVisibility();
-		}
-	}
-
 	ServerSetRoleType(NewRoleType);
 }
 
@@ -283,63 +267,133 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 	ServerSetReady(bNewReadyState);
 }
 
-void ANAPlayerState::RefreshAllNicknameVisibility()
-{
-	if (!IsValid(GetWorld()))
-	{
-		return;
-	}
+// void ANAPlayerState::RefreshAllCharacterVisibility()
+//{
+//	if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//	{
+//		It->SetCharacterVisibility();
+//	}
+// }
 
-	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-	{
-		It->SetNicknameVisibility();
-	}
-}
-
-void ANAPlayerState::RefreshAllCharacterVisibility()
-{
-	if (!IsValid(GetWorld()))
-	{
-		return;
-	}
-
-	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-	{
-		It->SetCharacterVisibility();
-	}
-}
-
-void ANAPlayerState::SetAllCharacterVisibility(EGamePhase GamePhase)
-{
-	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
-	{
-		return;
-	}
-
-	if (!IsValid(GetWorld()))
-	{
-		return;
-	}
-
-	if (GamePhase == EGamePhase::Preparation)
-	{
-		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-		{
-			It->SetCharacterVisibility();
-		}
-	}
-	else if (GamePhase == EGamePhase::Play)
-	{
-		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-		{
-			It->ResetCharacterVisibility();
-		}
-	}
-}
+// void ANAPlayerState::SetAllCharacterVisibility(EGamePhase GamePhase)
+//{
+//	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
+//	{
+//		return;
+//	}
+//
+//	if (!IsValid(GetWorld()))
+//	{
+//		return;
+//	}
+//
+//	if (GamePhase == EGamePhase::Preparation)
+//	{
+//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//		{
+//			It->SetCharacterVisibility();
+//		}
+//	}
+//	else if (GamePhase == EGamePhase::Play)
+//	{
+//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+//		{
+//			It->ResetCharacterVisibility();
+//		}
+//	}
+// }
 
 void ANAPlayerState::SetGameResult(EGameResult NewGameResult)
 {
 	ServerSetGameResult(NewGameResult);
+}
+
+const ANAPlayerState* ANAPlayerState::GetLocalViewerPlayerState(const UWorld* World)
+{
+	if (!IsValid(GEngine) || !IsValid(World))
+	{
+		return nullptr;
+	}
+
+	APlayerController* LocalPlayerController = GEngine->GetFirstLocalPlayerController(World);
+	if (!IsValid(LocalPlayerController))
+	{
+		return nullptr;
+	}
+
+	ANAPlayerState* LocalPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
+	if (!IsValid(LocalPlayerState))
+	{
+		return nullptr;
+	}
+
+	return LocalPlayerState;
+}
+
+bool ANAPlayerState::ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRole)
+{
+	if (ViewerRole == ERoleType::Professor && TargetRole == ERoleType::Student)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void ANAPlayerState::RefreshAllNicknameVisibility() const
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+	{
+		It->RefreshNicknameVisibility();
+	}
+}
+
+void ANAPlayerState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPlayerState, ERoleType NewRoleType)
+{
+	if (!IsValid(UpdatedPlayerState))
+	{
+		return;
+	}
+
+	// 로컬 Player State에서만 처리
+	if (!IsValid(GetWorld()) || this != GetLocalViewerPlayerState(GetWorld()))
+	{
+		return;
+	}
+
+	// 본인 역할이 바뀌었을 때
+	if (UpdatedPlayerState == this)
+	{
+		RefreshAllNicknameVisibility();
+		return;
+	}
+
+	// 다른 플레이어의 역할이 바뀌었을 때
+	// 다른 플레이어의 폰이 아직 없으면 후에 폰 쪽 BeginPlay / OnRep_PlayerState / PossessedBy에서 처리됨
+	APawn* TargetPawn = UpdatedPlayerState->GetPawn();
+	if (!IsValid(TargetPawn))
+	{
+		return;
+	}
+
+	ANAPlayerCharacter* TargetCharacter = Cast<ANAPlayerCharacter>(TargetPawn);
+	if (!IsValid(TargetCharacter))
+	{
+		return;
+	}
+
+	TargetCharacter->RefreshNicknameVisibility();
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
@@ -445,7 +499,8 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::SetAllCharacterVisibility);
+	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ANAPlayerState::HandlePlayerRoleTypeUpdated);
+	// GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::SetAllCharacterVisibility);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -456,9 +511,7 @@ void ANAPlayerState::UnbindGameEvents()
 		return;
 	}
 
-	// GameEventManager 이벤트 바인딩 해제
-	if (GameEventManager->OnGamePhaseUpdated.IsBound())
-	{
-		GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
-	}
+	// GameEventManager 이벤트 바인딩 해제 (바인딩한 이벤트는 모두 RemoveAll)
+	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
+	// GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
 }

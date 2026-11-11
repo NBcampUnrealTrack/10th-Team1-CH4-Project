@@ -13,8 +13,8 @@
 #include "GameFramework/PlayerState.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
-#include "UI/NAUIManagerSubsystem.h"
 #include "UI/NASpectatorPanelWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -46,7 +46,8 @@ void ANAPlayerController::BeginPlay()
 
 	if (IsLocalController())
 	{
-		if (ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+		// 호스트: PS가 이미 존재하므로 여기서 전체 재계산 (클라이언트는 OnRep_PlayerState에서 처리)
+		if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
 		{
 			PS->RefreshAllNicknameVisibility();
 		}
@@ -68,7 +69,8 @@ void ANAPlayerController::OnRep_PlayerState()
 	if (!IsLocalController())
 		return;
 
-	if (ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+	// 클라이언트: "보는 사람"인 로컬 PS가 확정되는 시점이므로 전체 재계산
+	if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
 	{
 		PS->RefreshAllNicknameVisibility();
 	}
@@ -132,7 +134,7 @@ void ANAPlayerController::SetInputMappingContext()
 	{
 		return;
 	}
-	
+
 	Subsystem->ClearAllMappings();
 	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
@@ -148,7 +150,7 @@ void ANAPlayerController::SetInputMappingContext()
 		Subsystem->AddMappingContext(StudentInteractionMappingContext, 0);
 		// 미니게임 IMC는 미니게임 시작 시 추가되므로 여기서는 추가하지 않음
 	}
-	else if (Cast<AProfessorCharacter>(NAPlayerCharacter))// 교수인 경우 교수 관련 IMC 추가
+	else if (Cast<AProfessorCharacter>(NAPlayerCharacter)) // 교수인 경우 교수 관련 IMC 추가
 	{
 		// 공통 move, look IMC
 		Subsystem->AddMappingContext(MoveMappingContext, 0);
