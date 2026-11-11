@@ -35,6 +35,7 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->SetupAttachment(GetRootComponent());
+	
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->bUsePawnControlRotation = false;
@@ -46,6 +47,8 @@ ANAPlayerCharacter::ANAPlayerCharacter()
 void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	StartLocation = GetActorLocation();
 }
 
 void ANAPlayerCharacter::Tick(float DeltaTime)
@@ -122,6 +125,11 @@ void ANAPlayerCharacter::ForceStopRunning()
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void ANAPlayerCharacter::ReturnToStartPoint()
+{
+	SetActorLocation(StartLocation);
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()

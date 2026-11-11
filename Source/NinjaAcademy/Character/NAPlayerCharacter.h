@@ -48,6 +48,9 @@ public:
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
 
+	// 떨어졌을때 시작지점으로 되돌아가는 함수
+	void ReturnToStartPoint();
+
 private:
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
@@ -129,6 +132,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Offset")
 	float NicknameOffset;
 
+	FVector StartLocation;
 #pragma region Cosmetic
 
 public:
