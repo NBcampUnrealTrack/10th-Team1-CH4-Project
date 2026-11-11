@@ -70,7 +70,15 @@ void USaveManager::LoadGame()
 	}
 
 	// 로드 완료 이벤트
-	OnSaveGameLoaded.Broadcast(LoadedSaveGame);
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == true)
+	{
+		UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+		if (IsValid(GameEventManager) == true)
+		{
+			GameEventManager->OnSaveGameLoaded.Broadcast(LoadedSaveGame);
+		}
+	}
 }
 
 bool USaveManager::SaveGame()

@@ -9,10 +9,19 @@
 
 #include "GameEventManager.generated.h"
 
+class UNASaveGame;
 enum class EGamePhase : uint8;
 enum class EGameEndReason : uint8;
 enum class EGameResult : uint8;
 class ANAPlayerState;
+
+/* Game */
+
+// SaveGame 로드 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnSaveGameLoaded,
+	const UNASaveGame* // SaveGame
+);
 
 /* NAGameState */
 
@@ -155,6 +164,9 @@ class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
+	/* Game 관련 이벤트 */
+	FOnSaveGameLoaded OnSaveGameLoaded;
+
 	/* NAGameState 변경 이벤트 */
 	FOnGamePhaseUpdated OnGamePhaseUpdated;
 

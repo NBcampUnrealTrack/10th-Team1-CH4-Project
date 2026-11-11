@@ -12,20 +12,10 @@ class UNASaveGame;
 class ANAPlayerState;
 struct FPlayerData;
 
-// SaveGame 로드 이벤트
-DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnSaveGameLoaded,
-	const UNASaveGame* // SaveGame
-);
-
 UCLASS()
 class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
-
-	/* Delegates */
-public:
-	FOnSaveGameLoaded OnSaveGameLoaded;
 
 	/* USubsystem Interface */
 protected:
