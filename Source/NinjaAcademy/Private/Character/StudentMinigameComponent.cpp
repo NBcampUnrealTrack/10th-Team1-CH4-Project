@@ -27,7 +27,7 @@ void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetim
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, TargetMiniGameCommand);
+	DOREPLIFETIME_CONDITION(ThisClass, TargetMiniGameCommand, COND_OwnerOnly);
 }
 
 void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
