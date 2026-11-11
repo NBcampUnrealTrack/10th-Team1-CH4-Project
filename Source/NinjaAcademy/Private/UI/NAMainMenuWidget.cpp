@@ -8,6 +8,7 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Manager/GameEventManager.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
 #include "UI/NAUIManagerSubsystem.h"
@@ -54,6 +55,29 @@ void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 		Btn_Credits->OnClicked.AddDynamic(
 			this, &UNAMainMenuWidget::HandleCreditsClicked);
 	}
+
+	// GameEventManager 이벤트 바인딩
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			GameEventManager->OnPlayerStateReady.AddUObject(this, &ThisClass::HandlePlayerStateReady);
+		}
+	}
+}
+
+void UNAMainMenuWidget::NativeDestruct()
+{
+	// GameEventManager 이벤트 바인딩 해제
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			GameEventManager->OnPlayerStateReady.RemoveAll(this);
+		}
+	}
+
+	Super::NativeDestruct();
 }
 
 void UNAMainMenuWidget::BindNicknameInput()
@@ -155,4 +179,12 @@ void UNAMainMenuWidget::HandleSettingsClicked()
 void UNAMainMenuWidget::HandleCreditsClicked()
 {
 	UE_LOG(LogTemp, Warning, TEXT("CREDITS Clicked"));
+}
+
+void UNAMainMenuWidget::HandlePlayerStateReady(const ANAPlayerState* NAPlayerState)
+{
+	if (NAPlayerState == GetOwningPlayerState<ANAPlayerState>())
+	{
+		NicknameInput->SetText(FText::FromString(NAPlayerState->GetNickname()));
+	}
 }
