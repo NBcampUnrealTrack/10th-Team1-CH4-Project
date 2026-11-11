@@ -177,8 +177,8 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 	FObjectDisguiseData ObjectDisguiseData{};
 	ObjectDisguiseData.StaticMesh = nullptr;
 
-	Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
+	Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }

@@ -224,6 +224,7 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
+	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
 
 	DisguiseStaticMeshComponent->SetRelativeLocation(DisguiseStaticMeshLocation);
