@@ -31,12 +31,13 @@ public:
 	void ConvertInputToMiniGame();
 	void ConvertInputToMainGame();
 
+	// CommandLength: 입력해야 하는 커맨드 개수. 변신 대상의 난이도에 따라 DisguiseComponent가 넘긴다.
 	UFUNCTION(BlueprintCallable)
-	void TryDisguise();
+	void TryDisguise(const int32 CommandLength = 5);
 
-	// 서버가 커맨드를 생성한다.
+	// 서버가 커맨드를 생성한다. CommandLength는 서버에서 MaxCommandLength 이하로 제한된다.
 	UFUNCTION(Server, Reliable)
-	void ServerCreateMiniGameCommand(const int32 CommandLength = 5);
+	void ServerCreateMiniGameCommand(const int32 CommandLength);
 
 	// 서버가 생성한 커맨드를 미니게임을 요청한 플레이어에게만 전달하고 미니게임을 시작한다.
 	// 시작을 프로퍼티 복제가 아닌 RPC로 알리므로, 같은 커맨드가 다시 생성되어도 항상 도착한다.
@@ -79,6 +80,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
 	float MiniGameDuration = 5.f;
+
+	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
+	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
+	int32 MaxCommandLength = 40;
 
 	FTimerHandle MiniGameTimerHandle;
 };

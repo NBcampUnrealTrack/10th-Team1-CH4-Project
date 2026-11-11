@@ -72,7 +72,7 @@ void UStudentMinigameComponent::ConvertInputToMainGame()
 	OwnerController->SetIgnoreMoveInput(false);
 }
 
-void UStudentMinigameComponent::TryDisguise()
+void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 {
 	if (OwnerCharacter->IsLocallyControlled() == false)
 	{
@@ -92,7 +92,7 @@ void UStudentMinigameComponent::TryDisguise()
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
 
-	ServerCreateMiniGameCommand();
+	ServerCreateMiniGameCommand(CommandLength);
 }
 
 void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand InputCommand)
@@ -235,8 +235,11 @@ void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const
 {
 	TArray<EMiniGameCommand> NewCommand;
 
-	// CommandLength 길이만큼 랜덤 커맨드 생성
-	for (int32 i = 0; i < CommandLength; ++i)
+	// 클라이언트가 보낸 값을 그대로 쓰지 않고 허용 범위로 제한한다.
+	const int32 ClampedLength = FMath::Clamp(CommandLength, 1, MaxCommandLength);
+
+	// ClampedLength 길이만큼 랜덤 커맨드 생성
+	for (int32 i = 0; i < ClampedLength; ++i)
 	{
 		int32 RandomIndex = FMath::RandRange(0, static_cast<int32>(EMiniGameCommand::ArrowRight));
 		NewCommand.Add(static_cast<EMiniGameCommand>(RandomIndex));
