@@ -61,6 +61,18 @@ void ANAPlayerController::OnRep_Pawn()
 	}
 }
 
+void ANAPlayerController::AcknowledgePossession(APawn* P)
+{
+	Super::AcknowledgePossession(P);
+
+	// 레벨 이동 직후에는 BeginPlay 시점에 Pawn이 아직 없을 수 있다(관전 IMC만 붙거나 Move/Look IMC가 빠질 수 있음).
+	// 그래서 Pawn을 받을 때마다 IMC를 다시 적용한다. tear-off 경로에서는 P가 null로 들어올 수 있다.
+	if (IsValid(P))
+	{
+		SetInputMappingContext();
+	}
+}
+
 void ANAPlayerController::SetInputMappingContext()
 {
 	if (!IsLocalController())
