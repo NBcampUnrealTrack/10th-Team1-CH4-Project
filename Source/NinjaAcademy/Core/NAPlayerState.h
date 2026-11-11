@@ -11,6 +11,7 @@
 #include "NAPlayerState.generated.h"
 
 class UGameEventManager;
+class UNASaveGame;
 
 UCLASS()
 class NINJAACADEMY_API ANAPlayerState : public APlayerState
@@ -30,6 +31,11 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
+
+	/* Event Handlers */
+protected:
+	UFUNCTION()
+	void HandleSaveGameLoaded(const UNASaveGame* SaveGame);
 
 	/* Getters */
 public:

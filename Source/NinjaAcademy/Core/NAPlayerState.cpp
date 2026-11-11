@@ -4,7 +4,9 @@
 
 #include "Character/ProfessorCharacter.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/SaveManager.h"
 #include "Net/UnrealNetwork.h"
+#include "Save/NASaveGame.h"
 
 ANAPlayerState::ANAPlayerState()
 {
@@ -74,6 +76,12 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 		NewNAPS->SetPlayerNickname(PlayerNickname);
 		NewNAPS->SetRoleType(RoleType);
 	}
+}
+
+void ANAPlayerState::HandleSaveGameLoaded(const UNASaveGame* SaveGame)
+{
+	const FPlayerData& PlayerData = SaveGame->PlayerData;
+	SetPlayerNickname(PlayerData.Nickname);
 }
 
 void ANAPlayerState::OnRep_SetPlayerNickname()
@@ -376,6 +384,7 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
+	GameEventManager->OnSaveGameLoaded.AddUObject(this, &ThisClass::HandleSaveGameLoaded);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -387,4 +396,5 @@ void ANAPlayerState::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
+	GameEventManager->OnSaveGameLoaded.RemoveAll(this);
 }
