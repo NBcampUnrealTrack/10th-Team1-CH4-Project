@@ -2,6 +2,7 @@
 
 #include "Core/NALobbyGameMode.h"
 
+#include "Algo/RandomShuffle.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -235,15 +236,24 @@ void ANALobbyGameMode::AssignRole()
 			}
 		}
 	}
+
 	if (Players.IsEmpty())
 	{
 		return;
 	}
 
-	const int32 ProfessorIdx = FMath::RandRange(0, Players.Num() - 1);
+	// 무작위 섞기
+	Algo::RandomShuffle(Players);
+
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+
+	// 역할 배정
 	for (int32 i = 0; i < Players.Num(); ++i)
 	{
-		Players[i]->SetRoleType(i == ProfessorIdx ? ERoleType::Professor : ERoleType::Student);
+		Players[i]->SetRoleType(i < TargetProfessorCount
+									? ERoleType::Professor
+									: ERoleType::Student);
 	}
 }
 
