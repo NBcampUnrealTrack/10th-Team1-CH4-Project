@@ -26,6 +26,9 @@ void ANAPlayerState::PostInitializeComponents()
 	{
 		GameEventManager->OnPlayerStateReady.Broadcast(this);
 	}
+
+	// 로드된 세이브 적용
+	ApplyLoadedSaveGame();
 }
 
 void ANAPlayerState::BeginPlay()
@@ -78,10 +81,18 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 	}
 }
 
-void ANAPlayerState::HandleSaveGameLoaded(const UNASaveGame* SaveGame)
+void ANAPlayerState::ApplyLoadedSaveGame()
 {
-	const FPlayerData& PlayerData = SaveGame->PlayerData;
-	SetPlayerNickname(PlayerData.Nickname);
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>())
+		{
+			const UNASaveGame* SaveGame = SaveManager->GetSaveGame();
+
+			const FPlayerData& PlayerData = SaveGame->PlayerData;
+			SetPlayerNickname(PlayerData.Nickname);
+		}
+	}
 }
 
 void ANAPlayerState::OnRep_SetPlayerNickname()
@@ -384,7 +395,6 @@ void ANAPlayerState::BindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩
-	GameEventManager->OnSaveGameLoaded.AddUObject(this, &ThisClass::HandleSaveGameLoaded);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -396,5 +406,4 @@ void ANAPlayerState::UnbindGameEvents()
 	}
 
 	// GameEventManager 이벤트 바인딩 해제
-	GameEventManager->OnSaveGameLoaded.RemoveAll(this);
 }

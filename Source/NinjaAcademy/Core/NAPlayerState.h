@@ -32,10 +32,10 @@ protected:
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
-	/* Event Handlers */
+	/* Save */
 protected:
-	UFUNCTION()
-	void HandleSaveGameLoaded(const UNASaveGame* SaveGame);
+	// 로드된 세이브 적용
+	void ApplyLoadedSaveGame();
 
 	/* Getters */
 public:
