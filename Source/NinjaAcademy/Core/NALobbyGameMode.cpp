@@ -246,7 +246,9 @@ void ANALobbyGameMode::AssignRole()
 	Algo::RandomShuffle(Players);
 
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+	const int32 TargetProfessorCount = FMath::Clamp(GameSettingManager->TargetProfessorCount,
+													1,                                 // 교수 최소 1명 보장
+													FMath::Max(Players.Num() - 1, 0)); // 학생 최소 1명 보장
 
 	// 역할 배정
 	for (int32 i = 0; i < Players.Num(); ++i)
