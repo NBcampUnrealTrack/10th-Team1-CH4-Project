@@ -48,6 +48,9 @@ void ANAAnimalBase::BeginPlay()
 		GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;
 		GetCharacterMovement()->SetAvoidanceEnabled(true);
 	}
+
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 }
 
 bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
