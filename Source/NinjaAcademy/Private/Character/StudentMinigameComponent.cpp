@@ -8,6 +8,12 @@
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/MiniGameResult.h"
+#include "UI/NACommandInputWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
+#include "NinjaAcademy.h"
+
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -56,6 +62,14 @@ UStudentMinigameComponent::UStudentMinigameComponent()
 void UStudentMinigameComponent::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+void UStudentMinigameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 폰이 파괴되거나 레벨이 바뀔 때 미니게임 UI와 타이머가 남지 않도록 하는 안전망
+	CancelMiniGame();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
@@ -163,9 +177,9 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	++CorrectCommandCount;
 
 	// 맞힌 커맨드를 미니게임 UI에서 제거
-	if (IsValid(MiniGameUIInstance))
+	if (UNACommandInputWidget* CommandInput = MiniGameUIInstance.Get())
 	{
-		MiniGameUIInstance->PopFrontCommand();
+		CommandInput->PopFrontCommand();
 	}
 
 	// 제한시간 안에 모든 커맨드를 맞히면 기다리지 않고 바로 끝낸다.
@@ -216,9 +230,6 @@ void UStudentMinigameComponent::EndMiniGame()
 		return;
 	}
 
-	// 모든 커맨드를 맞혀 제한시간 전에 끝난 경우를 위해 타이머를 정리
-	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
-
 	// 아래에서 값을 초기화하기 전에, 맞힌 개수로 결과를 판정한다.
 	const int32 TotalCommandCount = TargetMiniGameCommand.Num();
 	const EMiniGameResult Result = EvaluateMiniGameResult(CorrectCommandCount, TotalCommandCount);
@@ -243,15 +254,10 @@ void UStudentMinigameComponent::EndMiniGame()
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
 	// 미니게임 종료
-	bInMiniGame = false;
 	ConvertInputToMainGame();
 
-	// 미니게임 UI 제거
-	RemoveMiniGameUI();
-
-	TargetMiniGameCommand.Reset();
-	CorrectCommandCount = 0;
-	InputLockEndTime = 0.0;
+	// 타이머(모든 커맨드를 맞혀 제한시간 전에 끝난 경우 포함), UI, 진행 상태를 정리
+	ResetMiniGameState();
 
 	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
 	if (Result != EMiniGameResult::Fail)
@@ -260,28 +266,82 @@ void UStudentMinigameComponent::EndMiniGame()
 	}
 }
 
-void UStudentMinigameComponent::AddMiniGameUI()
+void UStudentMinigameComponent::CancelMiniGame()
 {
-	if (!MiniGameUIClass)
+	// 미니게임은 조종하는 로컬 클라이언트에서만 진행되므로, 진행 여부는 bInMiniGame으로 판단한다.
+	// 탈락 시점에는 컨트롤러가 이미 폰에서 떨어졌을 수 있어 IsLocallyControlled()로는 판별할 수 없다.
+	if (bInMiniGame == false)
 	{
 		return;
 	}
 
-	if (APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController()))
+	// 여기서 ConvertInputToMainGame()을 부르지 않는다.
+	// 탈락하면 관전 전환이 입력 매핑을 새로 구성하므로, 메인게임 매핑을 복구하면 관전자에게 이동·시점 입력이 다시 붙는다.
+	ResetMiniGameState();
+}
+
+void UStudentMinigameComponent::ResetMiniGameState()
+{
+	// EndPlay 중에도 불릴 수 있으므로 월드가 있을 때만 타이머를 정리한다.
+	if (UWorld* World = GetWorld())
 	{
-		MiniGameUIInstance = CreateWidget<UNACommandInputWidget>(PC, MiniGameUIClass);
-		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
-		MiniGameUIInstance->AddToViewport();
+		World->GetTimerManager().ClearTimer(MiniGameTimerHandle);
 	}
+
+	bInMiniGame = false;
+
+	// 미니게임 UI 제거
+	RemoveMiniGameUI();
+
+	TargetMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
+}
+
+void UStudentMinigameComponent::AddMiniGameUI()
+{
+	UNAUIManagerSubsystem* UIManager = FindUIManager();
+	if (!IsValid(UIManager))
+	{
+		return;
+	}
+
+	// 닫을 때 쓸 수 있도록 먼저 기억해 둔다.
+	CachedUIManager = UIManager;
+
+	// 위젯 생성과 화면 표시는 UIManager가 맡는다.
+	UNACommandInputWidget* CommandInput = UIManager->ShowCommandInput();
+	if (!IsValid(CommandInput))
+	{
+		return;
+	}
+
+	CommandInput->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
+	MiniGameUIInstance = CommandInput;
 }
 
 void UStudentMinigameComponent::RemoveMiniGameUI()
 {
-	if (IsValid(MiniGameUIInstance))
+	// UIManager가 이미 닫은 뒤(예: 결과 화면 표시)에 다시 호출해도 안전하다.
+	if (UNAUIManagerSubsystem* UIManager = CachedUIManager.Get())
 	{
-		MiniGameUIInstance->RemoveFromParent();
-		MiniGameUIInstance = nullptr;
+		UIManager->HideCommandInput();
 	}
+
+	MiniGameUIInstance.Reset();
+	CachedUIManager.Reset();
+}
+
+UNAUIManagerSubsystem* UStudentMinigameComponent::FindUIManager() const
+{
+	// 폰의 컨트롤러 → LocalPlayer → 서브시스템 순서로 찾는다.
+	// 리슨 서버 호스트에서 다른 플레이어의 컨트롤러는 LocalPlayer가 없으므로 nullptr를 반환한다.
+	// 캐싱된 OwnerCharacter는 초기화 시점에 의존하므로, 오너는 사용할 때 GetOwner()로 얻는다.
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	const APlayerController* PC = IsValid(OwnerPawn) ? OwnerPawn->GetController<APlayerController>() : nullptr;
+	const ULocalPlayer* LocalPlayer = IsValid(PC) ? PC->GetLocalPlayer() : nullptr;
+
+	return IsValid(LocalPlayer) ? LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>() : nullptr;
 }
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)
@@ -307,6 +367,13 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	// RPC가 도착하기 전에 조종 권한을 잃은 경우(예: 수리검에 맞아 탈락)에는 미니게임을 시작하지 않는다.
 	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
 	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
+	{
+		return;
+	}
+
+	// 요청 후 RPC가 도착하기 전에 미니게임이 중단된 경우(CancelMiniGame)에는 시작하지 않는다.
+	// 이 가드가 없으면 닫을 방법이 없는 UI가 새로 뜬다.
+	if (bInMiniGame == false)
 	{
 		return;
 	}

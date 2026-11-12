@@ -8,6 +8,7 @@
 #include "NAUIManagerSubsystem.generated.h"
 
 class UUserWidget;
+class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 enum class EGamePhase : uint8;
@@ -44,7 +45,7 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 		UUserWidget* ShowHUD(TSubclassOf<UUserWidget> WidgetClass);
 
 		// 커맨드 입력 표시
-		UUserWidget* ShowCommandInput(TSubclassOf<UUserWidget> WidgetClass);
+		UNACommandInputWidget* ShowCommandInput();
 
 		// 관전 패널 표시
 		UUserWidget* ShowSpectatorPanel();
@@ -116,9 +117,13 @@ class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 		UPROPERTY(Transient)
 		TObjectPtr<UUserWidget> CurrentHUD = nullptr;
 
+		UPROPERTY()
+		TSoftClassPtr<UNACommandInputWidget> CommandInputClass{FSoftObjectPath(
+			TEXT("/Game/NinjaAcademy/UI/WBP_CommandInput.WBP_CommandInput_C"))};
+
 		// 현재 화면에 표시 중인 커맨드 입력창
 		UPROPERTY(Transient)
-		TObjectPtr<UUserWidget> CurrentCommandInput = nullptr;
+		TObjectPtr<UNACommandInputWidget> CurrentCommandInput = nullptr;
 
 		// 현재 화면에 표시 중인 팝업
 		UPROPERTY(Transient)

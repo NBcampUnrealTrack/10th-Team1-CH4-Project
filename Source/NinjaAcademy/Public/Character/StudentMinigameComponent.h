@@ -12,6 +12,7 @@ enum class EMiniGameCommand : uint8;
 class ANAPlayerController;
 class AStudentCharacter;
 class UNACommandInputWidget;
+class UNAUIManagerSubsystem;
 
 // TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 생각해보고 추후 수정.
 // TODO: 프로토타이밍 끝나면 Blueprintable 제거 및 BlueprintImplementableEvent 제거하고 C++에서 구현하도록 변경
@@ -24,6 +25,7 @@ public:
 	UStudentMinigameComponent();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void SetOwner(AStudentCharacter* Owner);
 	void SetSetting();
@@ -47,6 +49,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void TypeMiniGameCommand(const EMiniGameCommand InputCommand);
 
+	// 결과를 판정하지 않고 미니게임을 중단한다. 변신도 하지 않는다. (예: 탈락, 폰 파괴)
+	// 진행 중이 아니면 아무 동작도 하지 않으므로, 로컬 플레이어 여부와 관계없이 호출해도 된다.
+	// 입력 매핑은 되돌리지 않는다. 탈락 시에는 관전 전환이 입력 매핑을 새로 구성하기 때문이다.
+	void CancelMiniGame();
+
 	// 미니게임을 진행하는 로컬 플레이어의 클라이언트에서만 사용하는 값. 복제하지 않는다.
 	UPROPERTY()
 	TArray<EMiniGameCommand> TargetMiniGameCommand;
@@ -58,12 +65,6 @@ protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<ANAPlayerController> OwnerController;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UNACommandInputWidget> MiniGameUIClass;
-
-	UPROPERTY()
-	TObjectPtr<UNACommandInputWidget> MiniGameUIInstance;
-
 	UPROPERTY(BlueprintReadWrite)
 	bool bInMiniGame = false;
 
@@ -74,12 +75,29 @@ private:
 	// 모든 커맨드를 맞혔을 때와 제한시간이 끝났을 때 호출된다.
 	void EndMiniGame();
 
+	// 미니게임 진행 상태를 모두 초기화한다: 타이머, UI, 진행 플래그, 입력한 커맨드.
+	// 정상 종료(EndMiniGame)와 중단(CancelMiniGame)이 함께 쓴다. 입력 매핑은 다루지 않는다.
+	void ResetMiniGameState();
+
 	void AddMiniGameUI();
 	void RemoveMiniGameUI();
+
+	// 이 폰을 조종하는 로컬 플레이어의 UIManager를 찾는다. 로컬 플레이어가 조종하지 않는 폰이면 nullptr.
+	UNAUIManagerSubsystem* FindUIManager() const;
+
+	// 미니게임 UI는 UIManager가 생성하고 소유한다. 여기서는 커맨드 갱신에 쓸 약한 참조만 둔다.
+	// UIManager가 먼저 닫을 수 있으므로(예: 결과 화면 표시) 사용하기 전에 유효한지 확인한다.
+	TWeakObjectPtr<UNACommandInputWidget> MiniGameUIInstance;
+
+	// 미니게임 UI를 띄운 UIManager. 닫을 때 컨트롤러를 거치지 않고 접근하기 위해 캐싱해 둔다.
+	TWeakObjectPtr<UNAUIManagerSubsystem> CachedUIManager;
 
 	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
 	float MiniGameDuration;
 	// float MiniGameDuration = 5.f;
+
+	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
+	float MiniGameDuration = 5.f;
 
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
 	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))

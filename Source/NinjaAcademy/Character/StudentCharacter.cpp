@@ -159,6 +159,13 @@ void AStudentCharacter::OnHitByShuriken()
 
 void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
+	// 미니게임 도중 탈락한 경우, 로컬 플레이어의 미니게임 UI와 타이머를 정리한다.
+	// 그 외 머신(다른 플레이어)에서는 bInMiniGame이 false라 바로 반환한다.
+	if (IsValid(StudentMinigameComponent))
+	{
+		StudentMinigameComponent->CancelMiniGame();
+	}
+
 	DisablePawn();
 }
 
