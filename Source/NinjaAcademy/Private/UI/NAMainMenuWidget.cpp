@@ -1,7 +1,6 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 #include "UI/NAMainMenuWidget.h"
 
-#include "Components/Button.h"
 #include "Components/EditableText.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
@@ -11,6 +10,7 @@
 #include "Manager/GameEventManager.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
+#include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수

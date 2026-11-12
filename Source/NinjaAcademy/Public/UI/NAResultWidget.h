@@ -1,9 +1,11 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
+
 #include "NAResultWidget.generated.h"
 
 class UButton;
@@ -46,7 +48,7 @@ class NINJAACADEMY_API UNAResultWidget : public UUserWidget
 public:
 	UFUNCTION(BlueprintCallable, Category = "Result")
 	void SetResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
-		const TArray<FNAProfessorResult>& Professors);
+					const TArray<FNAProfessorResult>& Professors);
 
 protected:
 	UPROPERTY(meta = (BindWidget))
@@ -57,9 +59,6 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> VB_ProfessorCards;
-
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Confirm;
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Result")
