@@ -65,9 +65,19 @@ void ANAPlayerController::OnRep_PlayerState()
 	}
 
 	// 클라이언트: "보는 사람"인 로컬 PS가 확정되는 시점이므로 전체 재계산
-	if (const ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>())
+	const ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
+	if (IsValid(NAPlayerState))
 	{
 		NAPlayerState->RefreshAllNicknameVisibility();
+	}
+
+	if (IsValid(GetPawn()))
+	{
+		ANAPlayerCharacter* MyPawn = Cast<ANAPlayerCharacter>(GetPawn());
+		if (IsValid(MyPawn))
+		{
+			MyPawn->SetCharacterVisibility();
+		}
 	}
 }
 

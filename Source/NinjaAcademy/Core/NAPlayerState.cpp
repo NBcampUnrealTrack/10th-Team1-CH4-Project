@@ -424,7 +424,8 @@ void ANAPlayerState::RefreshAllNicknameVisibility() const
 
 	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
 	{
-		It->RefreshNicknameVisibility();
+		It->SetCharacterVisibility();
+		// It->RefreshNicknameVisibility();
 	}
 }
 
@@ -462,7 +463,8 @@ void ANAPlayerState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPl
 		return;
 	}
 
-	TargetCharacter->RefreshNicknameVisibility();
+	TargetCharacter->SetCharacterVisibility();
+	// TargetCharacter->RefreshNicknameVisibility();
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)

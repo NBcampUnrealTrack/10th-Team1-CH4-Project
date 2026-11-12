@@ -41,6 +41,20 @@ bool IsPreparation(const UWorld* World)
 
 	return true;
 }
+ERoleType GetRoleOf(const ANAPlayerCharacter* Character)
+{
+	if (Character->IsA<AStudentCharacter>())
+	{
+		return ERoleType::Student;
+	}
+
+	if (Character->IsA<AProfessorCharacter>())
+	{
+		return ERoleType::Professor;
+	}
+
+	return ERoleType::None;
+}
 } // namespace
 
 ANAPlayerCharacter::ANAPlayerCharacter()
@@ -352,7 +366,13 @@ bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
 		return true; // 뷰어 역할 미확정 → 일단 숨김. 확정되면 PC::OnRep_PlayerState가 재계산
 	}
 
-	APawn* OtherPawn = Viewer->GetPawn();
+	const ERoleType ViewerRole = Viewer->GetRoleType();
+	const ERoleType MyRole = GetRoleOf(this);
+
+	// 어느 쪽이든 None이면 false → 같은 역할이나 역할 미지정을 숨기지 않음
+	return (ViewerRole == ERoleType::Student && MyRole == ERoleType::Professor) || (ViewerRole == ERoleType::Professor && MyRole == ERoleType::Student);
+
+	/*APawn* OtherPawn = Viewer->GetPawn();
 	if (!IsValid(OtherPawn))
 	{
 		return true;
@@ -364,7 +384,7 @@ bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
 		return true;
 	}
 
-	return IsOppositeRole(this, OtherCharacter);
+	return IsOppositeRole(this, OtherCharacter);*/
 }
 
 void ANAPlayerCharacter::ForceStopRunning()

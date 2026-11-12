@@ -24,7 +24,7 @@ public:
 	int32 MaxPlayerCount = 5;
 
 	// 목표 교수 수
-	int32 TargetProfessorCount = 1;
+	int32 TargetProfessorCount = 2;
 
 	/**
 	 * Professor
