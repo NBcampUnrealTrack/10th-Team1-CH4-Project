@@ -47,6 +47,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NAButton|Layout")
 	void SetContentAlignment(EHorizontalAlignment InAlignment);
 
+	/**
+	 * 선택 상태를 바꾼다. 선택된 버튼은 눌린 모습(Pressed 브러시 + ShadowDepth만큼 내려감)을 유지한다.
+	 * 클릭 이벤트는 그대로 발생하므로, 어느 버튼을 선택할지는 사용하는 쪽에서 정한다.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "NAButton|Selection")
+	void SetSelected(bool bInSelected);
+
+	UFUNCTION(BlueprintPure, Category = "NAButton|Selection")
+	bool IsSelected() const { return bSelected; }
+
 	/* Button Events */
 public:
 	UPROPERTY(BlueprintAssignable, Category = "NAButton|Event")
@@ -92,7 +102,19 @@ private:
 	void ApplyButtonStyle();
 	void ApplyShadow();
 	void ApplyContentColor();
-	void SetPressedVisual(bool bPressed);
+	void UpdatePressOffset();
+
+	/** 마우스로 누르고 있는 중인지. 선택 상태와 합쳐 버튼을 내릴지 정한다. */
+	bool bIsPressing = false;
+
+	/**
+	 * WBP에서 지정한 Button_ 원본 스타일. 선택 시 Normal/Hovered를 Pressed로 덮어쓰기 때문에,
+	 * 선택이 풀릴 때 되돌릴 수 있도록 처음 한 번 저장해 두고 매번 여기서 다시 계산한다.
+	 */
+	UPROPERTY(Transient)
+	FButtonStyle BaseStyle;
+
+	bool bHasBaseStyle = false;
 
 	/* Widgets */
 protected:
@@ -153,6 +175,12 @@ protected:
 	/** 아래 그림자 깊이(px). 눌렀을 때 버튼이 내려가는 거리와 같다(눌리면 그림자를 정확히 덮는다). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Shape", meta = (ClampMin = "0.0"))
 	float ShadowDepth = 6.f;
+
+	/* Settings - Selection */
+protected:
+	/** 선택 상태. 켜면 눌린 모습을 유지한다. 디자이너에서 미리 켜 볼 수 있다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Selection")
+	bool bSelected = false;
 
 	/* Settings - Color */
 protected:

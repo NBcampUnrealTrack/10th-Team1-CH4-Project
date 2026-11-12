@@ -29,6 +29,9 @@ void UNAButton::NativePreConstruct()
 	ApplyButtonStyle();
 	ApplyShadow();
 	ApplyContentColor();
+
+	// 바깥 위젯의 NativeOnInitialized에서 SetSelected를 먼저 불렀더라도 여기서 다시 반영된다.
+	UpdatePressOffset();
 }
 
 void UNAButton::NativeConstruct()
@@ -56,7 +59,8 @@ void UNAButton::NativeDestruct()
 		Button_->OnUnhovered.RemoveAll(this);
 	}
 
-	SetPressedVisual(false);
+	bIsPressing = false;
+	UpdatePressOffset();
 
 	Super::NativeDestruct();
 }
@@ -94,6 +98,13 @@ void UNAButton::SetContentAlignment(EHorizontalAlignment InAlignment)
 	ApplyAlignment();
 }
 
+void UNAButton::SetSelected(bool bInSelected)
+{
+	bSelected = bInSelected;
+	ApplyButtonStyle();
+	UpdatePressOffset();
+}
+
 void UNAButton::HandleClicked()
 {
 	OnClicked.Broadcast();
@@ -101,13 +112,15 @@ void UNAButton::HandleClicked()
 
 void UNAButton::HandlePressed()
 {
-	SetPressedVisual(true);
+	bIsPressing = true;
+	UpdatePressOffset();
 	OnPressed.Broadcast();
 }
 
 void UNAButton::HandleReleased()
 {
-	SetPressedVisual(false);
+	bIsPressing = false;
+	UpdatePressOffset();
 	OnReleased.Broadcast();
 }
 
@@ -219,9 +232,16 @@ void UNAButton::ApplyButtonStyle()
 		return;
 	}
 
-	// WBP에서 만든 스타일(테두리 색·두께, 사운드, Padding)은 유지하고 모서리와 채우기 색만 덮어쓴다.
-	// 매번 절대값으로 덮어쓰므로 여러 번 호출해도 값이 누적되지 않는다.
-	FButtonStyle Style = Button_->GetStyle();
+	// WBP에서 만든 원본 스타일을 처음 한 번 저장해 두고, 매번 원본에서 다시 계산한다.
+	// (선택 상태에서 Normal/Hovered를 덮어써도 선택이 풀리면 원래대로 돌아갈 수 있다.)
+	if (!bHasBaseStyle)
+	{
+		BaseStyle = Button_->GetStyle();
+		bHasBaseStyle = true;
+	}
+
+	// 테두리 색·두께, 사운드, Padding은 원본 그대로 두고 모서리와 채우기 색만 덮어쓴다.
+	FButtonStyle Style = BaseStyle;
 
 	// 모든 상태의 모서리를 같은 값으로 맞춘다.
 	for (FSlateBrush* Brush : {&Style.Normal, &Style.Hovered, &Style.Pressed, &Style.Disabled})
@@ -240,6 +260,13 @@ void UNAButton::ApplyButtonStyle()
 		Style.Normal.TintColor = FSlateColor(ButtonColor);
 		Style.Hovered.TintColor = FSlateColor(Hovered);
 		Style.Pressed.TintColor = FSlateColor(Pressed);
+	}
+
+	// 선택된 동안은 마우스를 올리든 말든 눌린 모습을 유지한다. (Disabled는 그대로 둔다)
+	if (bSelected)
+	{
+		Style.Normal = Style.Pressed;
+		Style.Hovered = Style.Pressed;
 	}
 
 	Button_->SetStyle(Style);
@@ -297,11 +324,12 @@ void UNAButton::ApplyContentColor()
 	}
 }
 
-void UNAButton::SetPressedVisual(bool bPressed)
+void UNAButton::UpdatePressOffset()
 {
 	if (Button_)
 	{
-		// 그림자 깊이만큼 내려가 그림자를 덮는다.
-		Button_->SetRenderTranslation(FVector2D(0.f, bPressed ? ShadowDepth : 0.f));
+		// 누르는 중이거나 선택된 상태면 그림자 깊이만큼 내려가 그림자를 덮는다.
+		const bool bLookPressed = bIsPressing || bSelected;
+		Button_->SetRenderTranslation(FVector2D(0.f, bLookPressed ? ShadowDepth : 0.f));
 	}
 }
