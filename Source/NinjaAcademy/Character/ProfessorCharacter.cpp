@@ -10,13 +10,23 @@
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 
 AProfessorCharacter::AProfessorCharacter()
-	: AttackCooldown(1.f)
-	, XRaySightCooldown(30.f)
-	, bCanAttack(true)
+	: bCanAttack(true)
 	, bCanXRaySight(true)
 {
+
+	if (IsValid(GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
+			XRaySightCooldown = GameSettingManager->GetProfessorSkillCooldown();
+		}
+	}
+
 	if (IsValid(GetWorld()))
 	{
 		GetWorld()->GetTimerManager().ClearTimer(AttackTimer);

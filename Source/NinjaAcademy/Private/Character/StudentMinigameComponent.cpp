@@ -2,6 +2,9 @@
 
 #include "Character/StudentMinigameComponent.h"
 
+#include "EnhancedInputSubsystems.h"
+#include "NinjaAcademy.h"
+
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/MiniGameResult.h"
@@ -14,33 +17,46 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Manager/GameSettingManager.h"
+#include "UI/NACommandInputWidget.h"
 
 namespace
 {
-	// 맞힌 커맨드 개수로 미니게임 결과를 판정한다.
-	// 전부 맞히면 Success, 절반(정수 나눗셈의 몫) 이상이면 Partial, 그 미만이면 Fail.
-	EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 TotalCount)
+// 맞힌 커맨드 개수로 미니게임 결과를 판정한다.
+// 전부 맞히면 Success, 절반(정수 나눗셈의 몫) 이상이면 Partial, 그 미만이면 Fail.
+EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 TotalCount)
+{
+	if (TotalCount <= 0)
 	{
-		if (TotalCount <= 0)
-		{
-			return EMiniGameResult::Fail;
-		}
-
-		if (CorrectCount >= TotalCount)
-		{
-			return EMiniGameResult::Success;
-		}
-
-		// 커맨드가 1개일 때는 절반이 0이 되므로, 하나도 못 맞혀도 Partial이 되지 않게 최소 1개로 둔다.
-		const int32 PartialThreshold = FMath::Max(1, TotalCount / 2);
-
-		return CorrectCount >= PartialThreshold ? EMiniGameResult::Partial : EMiniGameResult::Fail;
+		return EMiniGameResult::Fail;
 	}
+
+	if (CorrectCount >= TotalCount)
+	{
+		return EMiniGameResult::Success;
+	}
+
+	// 커맨드가 1개일 때는 절반이 0이 되므로, 하나도 못 맞혀도 Partial이 되지 않게 최소 1개로 둔다.
+	const int32 PartialThreshold = FMath::Max(1, TotalCount / 2);
+
+	return CorrectCount >= PartialThreshold ? EMiniGameResult::Partial : EMiniGameResult::Fail;
+}
 } // namespace
 
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
 	SetIsReplicatedByDefault(true);
+
+	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			MiniGameDuration = GameSettingManager->GetStudentMiniGameDuration();
+			MaxCommandLength = GameSettingManager->GetStudentMaxCommandLength();
+			WrongInputLockDuration = GameSettingManager->GetStudentWrongInputLockDuration();
+		}
+	}
 }
 
 void UStudentMinigameComponent::BeginPlay()
@@ -199,7 +215,7 @@ void UStudentMinigameComponent::StartMiniGame()
 	}
 
 	UKismetSystemLibrary::PrintString(this, FString(TEXT("Command: ")) + LogText, true, true, FColor::Red, 5.f);
-	
+
 	// 미니게임 UI 출력
 	AddMiniGameUI();
 

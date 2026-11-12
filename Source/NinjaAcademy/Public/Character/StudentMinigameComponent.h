@@ -92,16 +92,22 @@ private:
 	// 미니게임 UI를 띄운 UIManager. 닫을 때 컨트롤러를 거치지 않고 접근하기 위해 캐싱해 둔다.
 	TWeakObjectPtr<UNAUIManagerSubsystem> CachedUIManager;
 
+	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
+	float MiniGameDuration;
+	// float MiniGameDuration = 5.f;
+
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
 	float MiniGameDuration = 5.f;
 
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
-	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
-	int32 MaxCommandLength = 40;
+	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
+	int32 MaxCommandLength;
+	// int32 MaxCommandLength = 40;
 
 	// 커맨드를 틀렸을 때 이후 입력을 무시하는 시간(초). 방향키 연타로 미니게임을 쉽게 통과하는 것을 막는다.
-	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
-	float WrongInputLockDuration = 0.4f;
+	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
+	float WrongInputLockDuration;
+	// float WrongInputLockDuration = 0.4f;
 
 	// 지금까지 순서대로 맞힌 커맨드 개수. 틀린 입력은 버리므로, 다음에 입력할 커맨드는 TargetMiniGameCommand[CorrectCommandCount]이다.
 	int32 CorrectCommandCount = 0;
