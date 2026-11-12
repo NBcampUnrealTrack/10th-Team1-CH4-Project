@@ -2,6 +2,7 @@
 
 #include "UI/NAHostMenuWidget.h"
 
+#include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
@@ -101,4 +102,9 @@ void UNAHostMenuWidget::HandleCreateGameClicked()
 {
 	UE_LOG(LogTemp, Log, TEXT("Create Game Requested: %s"),
 		   bIsPublic ? TEXT("Public") : TEXT("Private"));
+
+	if (UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>())
+	{
+		NAAdvancedFriendsGameInstance->CreateGameSession(5, !bIsPublic);
+	}
 }
