@@ -51,7 +51,6 @@ public:
 	void RefreshNicknameVisibility();
 
 	void SetCharacterVisibility();
-	void ResetCharacterVisibility();
 
 	bool IsSeparatedFromLocalViewer() const;
 
@@ -116,10 +115,6 @@ protected:
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
 
-	/* Name Component */
-	/*UPROPERTY(ReplicatedUsing = OnRep_SetNicknameVisibility)
-	bool bIsNicknameVisible;*/
-
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UNAPlayerNameComponent> NAPlayerNameComponent;
@@ -146,19 +141,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> ExitAction;
 
-protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
+private:
 	float WalkSpeed;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Movement")
 	float RunSpeed;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Offset")
 	float NicknameOffset;
 
 	FVector StartLocation;
-
-private:
 	TSet<TWeakObjectPtr<UPrimitiveComponent>> ComponentsHiddenByPreparation;
 
 #pragma region Cosmetic
@@ -168,7 +156,6 @@ public:
 	void MulticastPlayHitEffects(const FVector& HitImpactLocation) const;
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAPlayerCharacter|Cosmetic")
 	TObjectPtr<UParticleSystem> HitParticleSystem;
 
 #pragma endregion

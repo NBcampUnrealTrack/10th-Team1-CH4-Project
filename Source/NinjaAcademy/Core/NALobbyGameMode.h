@@ -54,8 +54,9 @@ protected:
 
 	/* Countdown */
 protected:
-	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float LobbyCountdownDuration = 5.f;
+	// UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCountdownDuration;
+	// float LobbyCountdownDuration = 5.f;
 
 	// 로비 카운트다운 타이머
 	FTimerHandle LobbyCountdownTimerHandle;

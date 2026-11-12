@@ -12,15 +12,30 @@ struct FNASystemData
 	GENERATED_USTRUCT_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "System")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
+	float WalkSpeed = 450.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
+	float RunSpeed = 900.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
+	float NicknameOffset = 10.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
+	TObjectPtr<UParticleSystem> HitParticleSystem;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCountdownDuration = 5.f; // 로비 대기 시간
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinMaxPlayerCount = 2; // 최소 최대 인원 수
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "System")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MaxMaxPlayerCount = 12; // 최대 최대 인원 수
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "System")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinTargetProfessorCount = 1; // 최소 목표 교수 수
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "System")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinMinPassScore = 0; // 최소 합격 점수
 };

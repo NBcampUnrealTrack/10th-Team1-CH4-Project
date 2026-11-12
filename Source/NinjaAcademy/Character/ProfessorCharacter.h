@@ -58,13 +58,6 @@ protected:
 	TObjectPtr<UInputAction> DeactivateHighlightInput;
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Value")
-	float AttackCooldown;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Value")
-	float XRaySightCooldown;
-
-protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ProfessorCharacter|Components")
 	TObjectPtr<UProfessorAttackComponent> ProfessorAttackComponent;
 
@@ -72,6 +65,9 @@ protected:
 	TObjectPtr<UProfessorByakuganComponent> ProfessorByakuganComponent;
 
 private:
+	float AttackCooldown;
+	float XRaySightCooldown;
+
 	bool bCanAttack;
 	bool bCanXRaySight;
 

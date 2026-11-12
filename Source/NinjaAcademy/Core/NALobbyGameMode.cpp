@@ -27,6 +27,15 @@ void ANALobbyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (IsValid(GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			LobbyCountdownDuration = GameSettingManager->GetLobbyCountdownDuration();
+		}
+	}
+
 	// NAGameState 유효성 검증
 	if (IsValid(NAGameState) == true)
 	{

@@ -19,26 +19,6 @@ UGameSettingManager::UGameSettingManager()
 	}
 }
 
-void UGameSettingManager::Initialize(FSubsystemCollectionBase& Collection)
-{
-	Super::Initialize(Collection);
-
-	/*const TSoftObjectPtr<UNADataAsset> SoftPtr(
-		FSoftObjectPath(TEXT("/Game/NinjaAcademy/Data/DataAsset/DA_NADataAsset.DA_NADataAsset")));
-
-	UNADataAsset* NADataAsset = SoftPtr.LoadSynchronous();
-
-	if (IsValid(NADataAsset))
-	{
-		NASystemData = NADataAsset->GetNASystemData();
-		NAEditableData = NADataAsset->GetNAEditableData();
-	}
-	else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Black, TEXT("No DATA Asset"));
-	}*/
-}
-
 bool UGameSettingManager::SetMaxPlayerCount(int32 NewMaxPlayerCount)
 {
 	if (CanSetMaxPlayerCount(NewMaxPlayerCount) == false)

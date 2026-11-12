@@ -17,6 +17,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -58,9 +59,6 @@ ERoleType GetRoleOf(const ANAPlayerCharacter* Character)
 } // namespace
 
 ANAPlayerCharacter::ANAPlayerCharacter()
-	: WalkSpeed(300.f)
-	, RunSpeed(600.f)
-	, NicknameOffset(10.f)
 {
 	PrimaryActorTick.bCanEverTick = true;
 
@@ -90,12 +88,21 @@ void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (IsValid(GetGameInstance()))
+	if (IsValid(GetWorld()) && IsValid(GetGameInstance()))
 	{
 		UGameEventManager* GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
 		if (IsValid(GameEventManager))
 		{
 			GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerCharacter::OnGamePhaseUpdated);
+		}
+
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			WalkSpeed = GameSettingManager->GetWalkSpeed();
+			RunSpeed = GameSettingManager->GetRunSpeed();
+			NicknameOffset = GameSettingManager->GetNicknameOffset();
+			HitParticleSystem = GameSettingManager->GetHitParticleSystem();
 		}
 	}
 
@@ -104,7 +111,6 @@ void ANAPlayerCharacter::BeginPlay()
 
 	StartLocation = GetActorLocation();
 
-	// RefreshNicknameVisibility();
 	SetCharacterVisibility();
 }
 
@@ -151,7 +157,6 @@ void ANAPlayerCharacter::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
 
-	// RefreshNicknameVisibility();
 	SetCharacterVisibility();
 }
 
@@ -159,10 +164,7 @@ void ANAPlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
-	// RefreshNicknameVisibility(); // 리슨 서버 호스트용
-	SetCharacterVisibility();
-
-	/*GetWorldTimerManager().SetTimerForNextTick(this, &ANAPlayerCharacter::SetCharacterVisibility);*/
+	SetCharacterVisibility(); // 리슨 서버 호스트용
 }
 
 void ANAPlayerCharacter::SetActorComponentSetting()
@@ -294,57 +296,6 @@ void ANAPlayerCharacter::SetCharacterVisibility()
 	}
 
 	RefreshNicknameVisibility();
-
-	/*ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
-	if (!IsValid(NAGameState))
-	{
-		return;
-	}
-
-	EGamePhase GamePhase = NAGameState->GetGamePhase();
-	if (GamePhase != EGamePhase::Preparation)
-	{
-		return;
-	}
-
-	const APlayerController* LocalPlayerController = GetWorld()->GetFirstPlayerController();
-	if (!IsValid(LocalPlayerController) || !LocalPlayerController->IsLocalController())
-	{
-		return;
-	}
-
-	const ANAPlayerState* LocalNAPlayerState = LocalPlayerController->GetPlayerState<ANAPlayerState>();
-	const ANAPlayerState* OwnerNAPlayerState = GetPlayerState<ANAPlayerState>();
-	if (!IsValid(LocalNAPlayerState) || !IsValid(OwnerNAPlayerState))
-	{
-		return;
-	}
-
-	const bool bIsVisible = LocalNAPlayerState->GetRoleType() == OwnerNAPlayerState->GetRoleType();
-
-	if (bIsVisible)
-	{
-		EnablePawn();
-	}
-	else
-	{
-		DisablePawn();
-	}*/
-}
-
-void ANAPlayerCharacter::ResetCharacterVisibility()
-{
-	/*if (!IsValid(GetWorld()))
-	{
-		return;
-	}
-
-	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-	{
-		It->EnablePawn();
-	}*/
-
-	EnablePawn();
 }
 
 bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
@@ -371,20 +322,6 @@ bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
 
 	// 어느 쪽이든 None이면 false → 같은 역할이나 역할 미지정을 숨기지 않음
 	return (ViewerRole == ERoleType::Student && MyRole == ERoleType::Professor) || (ViewerRole == ERoleType::Professor && MyRole == ERoleType::Student);
-
-	/*APawn* OtherPawn = Viewer->GetPawn();
-	if (!IsValid(OtherPawn))
-	{
-		return true;
-	}
-
-	ANAPlayerCharacter* OtherCharacter = Cast<ANAPlayerCharacter>(OtherPawn);
-	if (!IsValid(OtherCharacter))
-	{
-		return true;
-	}
-
-	return IsOppositeRole(this, OtherCharacter);*/
 }
 
 void ANAPlayerCharacter::ForceStopRunning()
@@ -407,9 +344,6 @@ void ANAPlayerCharacter::EnablePawn()
 	SetActorHiddenInGame(false);
 	SetActorEnableCollision(true);
 	SetActorTickEnabled(true);
-
-	/*GetMesh()->SetHiddenInGame(false, true);
-	NAPlayerNameComponent->SetHiddenInGame(false);*/
 }
 
 void ANAPlayerCharacter::DisablePawn()
@@ -417,9 +351,6 @@ void ANAPlayerCharacter::DisablePawn()
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
 	SetActorTickEnabled(false);
-
-	/*GetMesh()->SetHiddenInGame(true, true);
-	NAPlayerNameComponent->SetHiddenInGame(true);*/
 }
 
 void ANAPlayerCharacter::OnGamePhaseUpdated(EGamePhase GamePhase)

@@ -223,9 +223,6 @@ void ANAGameMode::StartPreparation()
 	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPreparationDuration();
 	NAGameState->SetPreparationEndServerTime(PreparationEndServerTime);
 
-	FString Message = FString::Printf(TEXT("PreparationDuration: %f"), GameSettingManager->GetPreparationDuration());
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Black, Message);
-
 	// Preparation 타이머 업데이트
 	GetWorldTimerManager().SetTimer(
 		PreparationTimerHandle,

@@ -24,10 +24,19 @@ class NINJAACADEMY_API UGameSettingManager : public UGameInstanceSubsystem
 public:
 	UGameSettingManager();
 
-protected:
-	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-
 public:
+	// 플레이어 걷는 속도
+	FORCEINLINE float GetWalkSpeed() const { return NASystemData.WalkSpeed; }
+	// 플레이어 달리는 속도
+	FORCEINLINE float GetRunSpeed() const { return NASystemData.RunSpeed; }
+	// 플레이어 닉네임 머리 기준 위치
+	FORCEINLINE float GetNicknameOffset() const { return NASystemData.NicknameOffset; }
+	// 피격 이펙트
+	FORCEINLINE TObjectPtr<UParticleSystem> GetHitParticleSystem() const { return NASystemData.HitParticleSystem; }
+
+	// 모든 플레이어 준비 후 시작까지 걸리는 시간
+	FORCEINLINE int32 GetLobbyCountdownDuration() const { return NASystemData.LobbyCountdownDuration; }
+
 	/**
 	 * Player Count
 	 * 인원 관련 설정
@@ -115,67 +124,9 @@ public:
 	FORCEINLINE EGameMapType GetGameMapType() const { return GameMapType; }
 	void SetGameMapType(EGameMapType NewGameMapType) { GameMapType = NewGameMapType; }
 
-	// public:
-	//	// 최소 최대 인원 수
-	//	static constexpr int32 MinMaxPlayerCount = 2;
-	//
-	//	// 최대 최대 인원 수
-	//	static constexpr int32 MaxMaxPlayerCount = 12;
-	//
-	//	// 최소 목표 교수 수
-	//	static constexpr int32 MinTargetProfessorCount = 1;
-	//
-	//	// 최소 합격 점수
-	//	static constexpr int32 MinMinPassScore = 0;
-
 protected:
 	// 시간 관련 값(딜레이, 게임 시간)이 0보다 큰지 검사
 	static bool IsValidTimeValue(float Value, const TCHAR* SettingName);
-
-	// protected:
-	//	/**
-	//	 * Player Count
-	//	 * 인원 관련 설정
-	//	 */
-	//
-	//	// 최대 인원 수
-	//	int32 MaxPlayerCount = 5;
-	//
-	//	// 목표 교수 수
-	//	int32 TargetProfessorCount = 2;
-	//
-	//	/**
-	//	 * Professor
-	//	 * 교수 관련 설정
-	//	 */
-	//
-	//	// 교수의 공격 딜레이
-	//	float ProfessorAttackCooldown = 3.0f;
-	//
-	//	// 교수의 스킬 딜레이
-	//	float ProfessorSkillCooldown = 30.f;
-	//
-	//	/**
-	//	 * Student
-	//	 * 학생 관련 설정
-	//	 */
-	//
-	//	// 학생의 변신 딜레이
-	//	float StudentDisguiseCooldown = 15.f;
-	//
-	//	// 합격 최소 점수
-	//	int32 MinPassScore = 50;
-	//
-	//	/**
-	//	 * Duration
-	//	 * 게임 시간 관련 설정
-	//	 */
-	//
-	//	// 게임 준비 시간
-	//	float PreparationDuration = 30.f;
-	//
-	//	// 게임 플레이 시간
-	//	float PlayDuration = 300.f;
 
 	/**
 	 * Map
