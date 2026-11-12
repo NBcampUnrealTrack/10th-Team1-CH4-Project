@@ -191,13 +191,13 @@ void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
 	// TEMP: 임시 게임 설정
-	GameSettingManager->GameMapType = EGameMapType::Default;
-	GameSettingManager->PreparationDuration = 30.f;
-	GameSettingManager->PlayDuration = 180.f;
+	GameSettingManager->SetGameMapType(EGameMapType::Default);
+	GameSettingManager->SetPreparationDuration(10.f);
+	GameSettingManager->SetPlayDuration(30.f);
 	// ...
 
 	// 설정된 게임 맵의 GameMapType
-	EGameMapType GameMapType = GameSettingManager->GameMapType;
+	EGameMapType GameMapType = GameSettingManager->GetGameMapType();
 
 	// 로비에 있는 플레이어들에게 교수/학생의 역할을 랜덤하게 할당
 	AssignRole();
@@ -244,7 +244,7 @@ void ANALobbyGameMode::AssignRole()
 	Algo::RandomShuffle(Players);
 
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const int32 TargetProfessorCount = FMath::Clamp(GameSettingManager->TargetProfessorCount,
+	const int32 TargetProfessorCount = FMath::Clamp(GameSettingManager->GetTargetProfessorCount(),
 													1,                                 // 교수 최소 1명 보장
 													FMath::Max(Players.Num() - 1, 0)); // 학생 최소 1명 보장
 
