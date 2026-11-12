@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/SaveManager.h"
 
@@ -70,7 +70,15 @@ void USaveManager::LoadGame()
 	}
 
 	// 로드 완료 이벤트
-	OnSaveGameLoaded.Broadcast();
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == true)
+	{
+		UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+		if (IsValid(GameEventManager) == true)
+		{
+			GameEventManager->OnSaveGameLoaded.Broadcast(LoadedSaveGame);
+		}
+	}
 }
 
 bool USaveManager::SaveGame()
@@ -95,29 +103,6 @@ bool USaveManager::SaveGame()
 	return bSaveSucceeded;
 }
 
-bool USaveManager::SaveNickname(const FString& Nickname)
-{
-	if (!IsValid(LoadedSaveGame) || Nickname.IsEmpty())
-	{
-		return false;
-	}
-
-	FString PreviousNickname = LoadedSaveGame->PlayerData.Nickname;
-	LoadedSaveGame->PlayerData.Nickname = Nickname;
-	if (SaveGame())
-	{
-		return true;
-	}
-
-	LoadedSaveGame->PlayerData.Nickname = MoveTemp(PreviousNickname);
-	return false;
-}
-
-const UNASaveGame* USaveManager::GetSaveGame() const
-{
-	return LoadedSaveGame;
-}
-
 void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerState, const FString& NewNickname)
 {
 	if (IsValid(LoadedSaveGame) == false ||
@@ -129,8 +114,8 @@ void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerSta
 	// 로컬 플레이어 검증
 	const APlayerController* LocalController = GetGameInstance()->GetFirstLocalPlayerController();
 	const ANAPlayerState* LocalPlayerState = LocalController
-		? LocalController->GetPlayerState<ANAPlayerState>()
-		: nullptr;
+												 ? LocalController->GetPlayerState<ANAPlayerState>()
+												 : nullptr;
 
 	if (NAPlayerState != LocalPlayerState)
 	{

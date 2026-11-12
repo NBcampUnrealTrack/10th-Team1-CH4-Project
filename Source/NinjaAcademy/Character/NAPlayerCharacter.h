@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GamePhase.h"
 #include "Data/Struct/DisguiseStruct.h"
 #include "GameFramework/Character.h"
 
@@ -33,6 +34,8 @@ protected:
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void OnRep_PlayerState() override;
+	virtual void PossessedBy(AController* NewController) override;
 
 protected:
 	virtual void SetActorComponentSetting();
@@ -45,10 +48,23 @@ public:
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
+	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
+	void RefreshNicknameVisibility();
+
+	/*void SetCharacterVisibility();
+	void ResetCharacterVisibility();*/
+
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
 
+	// 떨어졌을때 시작지점으로 되돌아가는 함수
+	void ReturnToStartPoint();
+
+	void EnablePawn();
+	void DisablePawn();
+
 private:
+	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
 
@@ -56,6 +72,7 @@ private:
 	void OnRep_SetSkeletalMeshVisibility();
 
 private:
+	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
 
@@ -75,6 +92,7 @@ private:
 	void HandleExitInput(const FInputActionValue& InValue);
 
 protected:
+	/* Capsule Component & Skeletal Mesh Component */
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
 	bool bIsSkeletalMeshVisible = true;
 
@@ -92,6 +110,10 @@ protected:
 
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
+
+	/* Name Component */
+	/*UPROPERTY(ReplicatedUsing = OnRep_SetNicknameVisibility)
+	bool bIsNicknameVisible;*/
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
@@ -129,6 +151,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Offset")
 	float NicknameOffset;
 
+	FVector StartLocation;
 #pragma region Cosmetic
 
 public:

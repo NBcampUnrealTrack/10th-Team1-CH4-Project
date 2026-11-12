@@ -9,6 +9,8 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Disguise/DataAsset/DisguiseDataAsset.h"
+#include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
 
@@ -129,7 +131,17 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 		return;
 	}
 
-	StudentMinigameComponent->TryDisguise();
+	// 변신 대상의 난이도(커맨드 개수)를 데이터 에셋에서 가져와 미니게임을 시작한다.
+	// 데이터 에셋이 지정되지 않은 대상이면 TryDisguise의 기본 개수를 사용한다.
+	const UDisguiseDataAsset* DisguiseDataAsset = IDisguisableInterface::Execute_GetDisguiseDataAsset(TargetActor);
+	if (IsValid(DisguiseDataAsset))
+	{
+		StudentMinigameComponent->TryDisguise(DisguiseDataAsset->MiniGameCommandCount);
+	}
+	else
+	{
+		StudentMinigameComponent->TryDisguise();
+	}
 }
 
 void UDisguiseComponent::Disguise()

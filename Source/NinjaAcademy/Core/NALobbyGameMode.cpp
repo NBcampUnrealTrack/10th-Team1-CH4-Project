@@ -2,6 +2,7 @@
 
 #include "Core/NALobbyGameMode.h"
 
+#include "Algo/RandomShuffle.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -118,8 +119,7 @@ bool ANALobbyGameMode::CanStartLobbyCountdown() const
 	// 게임 플레이어 필요한 최소 인원 확인
 	if (CurrentPlayerCount <= 1)
 	{
-		// TEMP: 1인 테스트를 위해 임시 주석 처리
-		// return false;
+		return false;
 	}
 
 	return true;
@@ -193,8 +193,8 @@ void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 	// TEMP: 임시 게임 설정
 	GameSettingManager->GameMapType = EGameMapType::Default;
 	GameSettingManager->TargetProfessorCount = 1;
-	GameSettingManager->PreparationDuration = 10.f;
-	GameSettingManager->PlayDuration = 30.f;
+	GameSettingManager->PreparationDuration = 30.f;
+	GameSettingManager->PlayDuration = 180.f;
 	// ...
 
 	// 설정된 게임 맵의 GameMapType
@@ -235,15 +235,26 @@ void ANALobbyGameMode::AssignRole()
 			}
 		}
 	}
+
 	if (Players.IsEmpty())
 	{
 		return;
 	}
 
-	const int32 ProfessorIdx = FMath::RandRange(0, Players.Num() - 1);
+	// 무작위 섞기
+	Algo::RandomShuffle(Players);
+
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+	const int32 TargetProfessorCount = FMath::Clamp(GameSettingManager->TargetProfessorCount,
+													1,                                 // 교수 최소 1명 보장
+													FMath::Max(Players.Num() - 1, 0)); // 학생 최소 1명 보장
+
+	// 역할 배정
 	for (int32 i = 0; i < Players.Num(); ++i)
 	{
-		Players[i]->SetRoleType(i == ProfessorIdx ? ERoleType::Professor : ERoleType::Student);
+		Players[i]->SetRoleType(i < TargetProfessorCount
+									? ERoleType::Professor
+									: ERoleType::Student);
 	}
 }
 

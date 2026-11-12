@@ -23,11 +23,12 @@ public:
 	ANAPlayerController();
 	virtual void PawnPendingDestroy(APawn* InPawn) override;
 	virtual void OnRep_Pawn() override;
+	virtual void AcknowledgePossession(APawn* P) override;
+	virtual void OnRep_PlayerState() override;
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void ReceivedPlayer() override;
-	virtual void OnRep_PlayerState() override;
+
 	virtual void OnPossess(APawn* InPawn) override;
 
 public:
@@ -79,8 +80,6 @@ public:
 	TObjectPtr<UInputMappingContext> SpectatorMappingContext;
 
 private:
-	void InitializeNickname();
-
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
 

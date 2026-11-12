@@ -13,9 +13,8 @@ class ANAPlayerController;
 class AStudentCharacter;
 class UNACommandInputWidget;
 
-// TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 다른 유저의 미니게임 커맨드를 replicate 받을 필요가 없음. 생각해보고 추후 수정.
+// TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 생각해보고 추후 수정.
 // TODO: 프로토타이밍 끝나면 Blueprintable 제거 및 BlueprintImplementableEvent 제거하고 C++에서 구현하도록 변경
-// 해당 컴포넌트 변수를 DOREPLIFETIME으로 설정해야함.
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent), Blueprintable)
 class NINJAACADEMY_API UStudentMinigameComponent : public UActorComponent
 {
@@ -26,24 +25,30 @@ public:
 
 	virtual void BeginPlay() override;
 
-	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
-
 	void SetOwner(AStudentCharacter* Owner);
 	void SetSetting();
 
 	void ConvertInputToMiniGame();
 	void ConvertInputToMainGame();
 
+	// CommandLength: 입력해야 하는 커맨드 개수. 변신 대상의 난이도에 따라 DisguiseComponent가 넘긴다.
 	UFUNCTION(BlueprintCallable)
-	void TryDisguise();
+	void TryDisguise(const int32 CommandLength = 5);
 
+	// 서버가 커맨드를 생성한다. CommandLength는 서버에서 MaxCommandLength 이하로 제한된다.
 	UFUNCTION(Server, Reliable)
-	void ServerCreateMiniGameCommand(const int32 CommandLength = 5);
+	void ServerCreateMiniGameCommand(const int32 CommandLength);
+
+	// 서버가 생성한 커맨드를 미니게임을 요청한 플레이어에게만 전달하고 미니게임을 시작한다.
+	// 시작을 프로퍼티 복제가 아닌 RPC로 알리므로, 같은 커맨드가 다시 생성되어도 항상 도착한다.
+	UFUNCTION(Client, Reliable)
+	void ClientStartMiniGame(const TArray<EMiniGameCommand>& NewCommand);
 
 	UFUNCTION(BlueprintCallable)
 	void TypeMiniGameCommand(const EMiniGameCommand InputCommand);
 
-	UPROPERTY(ReplicatedUsing = OnRep_TargetMiniGameCommand)
+	// 미니게임을 진행하는 로컬 플레이어의 클라이언트에서만 사용하는 값. 복제하지 않는다.
+	UPROPERTY()
 	TArray<EMiniGameCommand> TargetMiniGameCommand;
 
 	UPROPERTY()
@@ -66,9 +71,6 @@ protected:
 	bool bInMiniGame = false;
 
 private:
-	UFUNCTION()
-	void OnRep_TargetMiniGameCommand();
-
 	void StartMiniGame();
 	void EndMiniGame(const bool bClear);
 	void MiniGameFailed();
@@ -78,6 +80,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
 	float MiniGameDuration = 5.f;
+
+	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
+	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
+	int32 MaxCommandLength = 40;
 
 	FTimerHandle MiniGameTimerHandle;
 };

@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -12,18 +12,13 @@ class UNASaveGame;
 class ANAPlayerState;
 struct FPlayerData;
 
-// SaveGame 로드 이벤트
-DECLARE_MULTICAST_DELEGATE(
-	FOnSaveGameLoaded);
-
 UCLASS()
 class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
-	/* Delegates */
 public:
-	FOnSaveGameLoaded OnSaveGameLoaded;
+	FORCEINLINE const UNASaveGame* GetSaveGame() const { return LoadedSaveGame; };
 
 	/* USubsystem Interface */
 protected:
@@ -34,11 +29,6 @@ protected:
 protected:
 	void LoadGame();
 	bool SaveGame();
-
-	/* Getters */
-public:
-	const UNASaveGame* GetSaveGame() const;
-	bool SaveNickname(const FString& Nickname);
 
 	/* Event Handlers */
 protected:

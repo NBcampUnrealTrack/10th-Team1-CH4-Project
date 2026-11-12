@@ -21,4 +21,8 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
 	float DefaultSpeed = 300.0f;
+
+	// 변신 미니게임에서 입력해야 하는 커맨드 개수.
+	UPROPERTY(EditDefaultsOnly, Category = "Disguise", meta = (ClampMin = "1", UIMin = "1", ClampMax = "40", UIMax = "40"))
+	int32 MiniGameCommandCount = 5;
 };

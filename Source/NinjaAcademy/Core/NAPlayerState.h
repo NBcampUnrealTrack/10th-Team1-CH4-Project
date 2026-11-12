@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GamePhase.h"
 #include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
 #include "GameFramework/PlayerState.h"
@@ -11,6 +12,8 @@
 #include "NAPlayerState.generated.h"
 
 class UGameEventManager;
+class UNASaveGame;
+class UWorld;
 
 UCLASS()
 class NINJAACADEMY_API ANAPlayerState : public APlayerState
@@ -25,11 +28,19 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	virtual void PostNetInit() override;
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const;
 
 	virtual void CopyProperties(APlayerState* NewPlayerState) override;
 
-	/* Getters */
+	virtual void ClientInitialize(AController* C) override;
+
+	/* Save */
+protected:
+	// 로드된 세이브 적용
+	void ApplyLoadedSaveGame();
+
 public:
 	/* Common */
 	FORCEINLINE const FString GetNickname() const { return PlayerNickname; }
@@ -46,13 +57,21 @@ public:
 	/* Professor */
 	FORCEINLINE int32 GetProfessorScore() const { return ProfessorScore; }
 
-	/* Setters */
 public:
 	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
 	void SetRoleType(ERoleType NewRoleType);
 	void SetReady(bool bNewReadyState);
 	void SetGameResult(EGameResult NewGameResult);
+
+	// Nickname
+	static const ANAPlayerState* GetLocalViewerPlayerState(const UWorld* World);
+	static bool ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRole);
+	void RefreshAllNicknameVisibility() const; // 로컬 플레이어 시점으로 모든 플레이어 닉네임 설정
+
+	// test
+	/*void RefreshAllCharacterVisibility();
+	void SetAllCharacterVisibility(EGamePhase GamePhase);*/
 
 	/* Student */
 	void AddStudentScore(int32 ScoreChange);
@@ -63,7 +82,9 @@ public:
 	/* Professor */
 	void AddProfessorScore(int32 ScoreChange);
 
-	/* OnRep */
+protected:
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPlayerState, ERoleType NewRoleType); // 로컬 플레이어 시점에서 처리
+
 protected:
 	/* Common */
 	UFUNCTION()

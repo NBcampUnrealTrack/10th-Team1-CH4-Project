@@ -11,7 +11,6 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Net/UnrealNetwork.h"
 
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
@@ -21,13 +20,6 @@ UStudentMinigameComponent::UStudentMinigameComponent()
 void UStudentMinigameComponent::BeginPlay()
 {
 	Super::BeginPlay();
-}
-
-void UStudentMinigameComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	DOREPLIFETIME(ThisClass, TargetMiniGameCommand);
 }
 
 void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
@@ -80,7 +72,7 @@ void UStudentMinigameComponent::ConvertInputToMainGame()
 	OwnerController->SetIgnoreMoveInput(false);
 }
 
-void UStudentMinigameComponent::TryDisguise()
+void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 {
 	if (OwnerCharacter->IsLocallyControlled() == false)
 	{
@@ -100,7 +92,7 @@ void UStudentMinigameComponent::TryDisguise()
 	TargetMiniGameCommand.Reset();
 	InputMiniGameCommand.Reset();
 
-	ServerCreateMiniGameCommand();
+	ServerCreateMiniGameCommand(CommandLength);
 }
 
 void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand InputCommand)
@@ -139,16 +131,6 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		UE_LOG(LogTemp, Error, TEXT("Abnormal Input Length"));
 		InputMiniGameCommand.Reset();
 	}
-}
-
-void UStudentMinigameComponent::OnRep_TargetMiniGameCommand()
-{
-	if (OwnerCharacter->IsLocallyControlled() == false)
-	{
-		return;
-	}
-
-	StartMiniGame();
 }
 
 void UStudentMinigameComponent::StartMiniGame()
@@ -253,17 +235,31 @@ void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const
 {
 	TArray<EMiniGameCommand> NewCommand;
 
-	// CommandLength 길이만큼 랜덤 커맨드 생성
-	for (int32 i = 0; i < CommandLength; ++i)
+	// 클라이언트가 보낸 값을 그대로 쓰지 않고 허용 범위로 제한한다.
+	const int32 ClampedLength = FMath::Clamp(CommandLength, 1, MaxCommandLength);
+
+	// ClampedLength 길이만큼 랜덤 커맨드 생성
+	for (int32 i = 0; i < ClampedLength; ++i)
 	{
 		int32 RandomIndex = FMath::RandRange(0, static_cast<int32>(EMiniGameCommand::ArrowRight));
 		NewCommand.Add(static_cast<EMiniGameCommand>(RandomIndex));
 	}
 
-	TargetMiniGameCommand = NewCommand;
+	// 미니게임을 요청한 플레이어에게만 전달한다. 리슨 서버 호스트가 요청한 경우에는 로컬에서 바로 실행된다.
+	ClientStartMiniGame(NewCommand);
+}
 
-	if (OwnerCharacter->IsLocallyControlled() == true)
+void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<EMiniGameCommand>& NewCommand)
+{
+	// RPC가 도착하기 전에 조종 권한을 잃은 경우(예: 수리검에 맞아 탈락)에는 미니게임을 시작하지 않는다.
+	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
+	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
 	{
-		StartMiniGame();
+		return;
 	}
+
+	TargetMiniGameCommand = NewCommand;
+	InputMiniGameCommand.Reset();
+
+	StartMiniGame();
 }

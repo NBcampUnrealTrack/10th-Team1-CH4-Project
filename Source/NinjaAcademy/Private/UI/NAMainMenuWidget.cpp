@@ -1,16 +1,17 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 #include "UI/NAMainMenuWidget.h"
 
-#include "UI/NAUIManagerSubsystem.h"
 #include "Components/Button.h"
 #include "Components/EditableText.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Manager/GameEventManager.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
-#include "Engine/LocalPlayer.h"
-#include "Kismet/KismetSystemLibrary.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 {
@@ -24,7 +25,7 @@ void UNAMainMenuWidget::NativeOnInitialized() // UI 초기화 함수
 			&UNAMainMenuWidget::HandleHostClicked);
 	}
 
-if (Btn_Find)
+	if (Btn_Find)
 	{
 		Btn_Find->OnClicked.AddDynamic(
 			this, &UNAMainMenuWidget::HandleFindClicked);
@@ -54,6 +55,29 @@ if (Btn_Find)
 		Btn_Credits->OnClicked.AddDynamic(
 			this, &UNAMainMenuWidget::HandleCreditsClicked);
 	}
+
+	// GameEventManager 이벤트 바인딩
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			GameEventManager->OnPlayerStateReady.AddUObject(this, &ThisClass::HandlePlayerStateReady);
+		}
+	}
+}
+
+void UNAMainMenuWidget::NativeDestruct()
+{
+	// GameEventManager 이벤트 바인딩 해제
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			GameEventManager->OnPlayerStateReady.RemoveAll(this);
+		}
+	}
+
+	Super::NativeDestruct();
 }
 
 void UNAMainMenuWidget::BindNicknameInput()
@@ -65,13 +89,10 @@ void UNAMainMenuWidget::BindNicknameInput()
 	}
 
 	NicknameInput->OnTextCommitted.AddDynamic(this, &ThisClass::HandleNicknameCommitted);
-	if (UGameInstance* GameInstance = GetGameInstance())
+
+	if (const ANAPlayerState* NAPlayerState = GetOwningPlayerState<ANAPlayerState>())
 	{
-		const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
-		if (const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr)
-		{
-			NicknameInput->SetText(FText::FromString(SaveGame->PlayerData.Nickname));
-		}
+		NicknameInput->SetText(FText::FromString(NAPlayerState->GetNickname()));
 	}
 }
 
@@ -88,19 +109,11 @@ void UNAMainMenuWidget::HandleNicknameCommitted(const FText& Text, ETextCommit::
 		return;
 	}
 
-	UGameInstance* GameInstance = GetGameInstance();
-	USaveManager* SaveManager = GameInstance ? GameInstance->GetSubsystem<USaveManager>() : nullptr;
-	if (!SaveManager || !SaveManager->SaveNickname(Nickname))
-	{
-		return;
-	}
-
 	NicknameInput->SetText(FText::FromString(Nickname));
 
-	APlayerController* Controller = GetOwningPlayer();
-	if (ANAPlayerState* State = Controller ? Controller->GetPlayerState<ANAPlayerState>() : nullptr)
+	if (ANAPlayerState* NAPlayerState = GetOwningPlayerState<ANAPlayerState>())
 	{
-		State->SetPlayerNickname(Nickname);
+		NAPlayerState->SetPlayerNickname(Nickname);
 	}
 }
 
@@ -168,3 +181,10 @@ void UNAMainMenuWidget::HandleCreditsClicked()
 	UE_LOG(LogTemp, Warning, TEXT("CREDITS Clicked"));
 }
 
+void UNAMainMenuWidget::HandlePlayerStateReady(const ANAPlayerState* NAPlayerState)
+{
+	if (NAPlayerState == GetOwningPlayerState<ANAPlayerState>())
+	{
+		NicknameInput->SetText(FText::FromString(NAPlayerState->GetNickname()));
+	}
+}

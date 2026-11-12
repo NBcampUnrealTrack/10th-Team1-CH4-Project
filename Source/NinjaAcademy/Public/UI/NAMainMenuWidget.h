@@ -1,22 +1,25 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
+
 #include "NAMainMenuWidget.generated.h"
 
 class UButton;
 class UEditableText;
+class ANAPlayerState;
 
 UCLASS()
 class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
-
-	protected:
+protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> Btn_Host;
@@ -54,7 +57,7 @@ class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 	UFUNCTION()
 	void HandleCreditsClicked();
 
-	private:
+private:
 	void BindNicknameInput();
 
 	UFUNCTION()
@@ -70,6 +73,7 @@ class NINJAACADEMY_API UNAMainMenuWidget : public UUserWidget
 	// Join 클릭할 때 표시할 위젯
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> JoinPopupClass;
+
+	UFUNCTION()
+	void HandlePlayerStateReady(const ANAPlayerState* NAPlayerState);
 };
-
-

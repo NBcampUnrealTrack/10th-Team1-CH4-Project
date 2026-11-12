@@ -2,18 +2,20 @@
 
 #include "Core/NAPlayerController.h"
 
+#include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "GameFramework/PlayerState.h"
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/SpectatorPawn.h"
 #include "Manager/SaveManager.h"
 #include "Save/NASaveGame.h"
-#include "UI/NAUIManagerSubsystem.h"
 #include "UI/NASpectatorPanelWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 ANAPlayerController::ANAPlayerController()
 {
@@ -42,40 +44,28 @@ void ANAPlayerController::BeginPlay()
 	SetInputMode(GameModeInput);
 
 	SetInputMappingContext();
-}
 
-void ANAPlayerController::ReceivedPlayer()
-{
-	Super::ReceivedPlayer();
-	InitializeNickname();
+	if (IsLocalController())
+	{
+		// 호스트: PS가 이미 존재하므로 여기서 전체 재계산 (클라이언트는 OnRep_PlayerState에서 처리)
+		if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+		{
+			PS->RefreshAllNicknameVisibility();
+		}
+	}
 }
 
 void ANAPlayerController::OnRep_PlayerState()
 {
 	Super::OnRep_PlayerState();
-	InitializeNickname();
-}
 
-void ANAPlayerController::InitializeNickname()
-{
-	if (!GetLocalPlayer())
-	{
+	if (!IsLocalController())
 		return;
-	}
 
-	ANAPlayerState* State = GetPlayerState<ANAPlayerState>();
-	UGameInstance* GameInstance = GetGameInstance();
-	if (!State || !GameInstance)
+	// 클라이언트: "보는 사람"인 로컬 PS가 확정되는 시점이므로 전체 재계산
+	if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
 	{
-		return;
-	}
-
-	const USaveManager* SaveManager = GameInstance->GetSubsystem<USaveManager>();
-	const UNASaveGame* SaveGame = SaveManager ? SaveManager->GetSaveGame() : nullptr;
-	if (SaveGame && !SaveGame->PlayerData.Nickname.IsEmpty() &&
-		SaveGame->PlayerData.Nickname != State->GetNickname())
-	{
-		State->SetPlayerNickname(SaveGame->PlayerData.Nickname);
+		PS->RefreshAllNicknameVisibility();
 	}
 }
 
@@ -96,12 +86,42 @@ void ANAPlayerController::OnRep_Pawn()
 	}
 }
 
+void ANAPlayerController::AcknowledgePossession(APawn* P)
+{
+	Super::AcknowledgePossession(P);
+
+	// TODO: 레벨 이동 후 이동 불가 현상 확인이 끝나면 제거할 임시 로그
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[IMC] AcknowledgePossession %s Local=%d NetMode=%d P=%s GetPawn=%s"),
+		   *GetName(),
+		   IsLocalController(),
+		   static_cast<int32>(GetNetMode()),
+		   *GetNameSafe(P),
+		   *GetNameSafe(GetPawn()));
+
+	// 레벨 이동 직후에는 BeginPlay 시점에 Pawn이 아직 없을 수 있다(관전 IMC만 붙거나 Move/Look IMC가 빠질 수 있음).
+	// 그래서 Pawn을 받을 때마다 IMC를 다시 적용한다. tear-off 경로에서는 P가 null로 들어올 수 있다.
+	if (IsValid(P))
+	{
+		SetInputMappingContext();
+	}
+}
+
 void ANAPlayerController::SetInputMappingContext()
 {
 	if (!IsLocalController())
 	{
 		return;
 	}
+
+	// TODO: 레벨 이동 후 이동 불가 현상 확인이 끝나면 제거할 임시 로그
+	UE_LOG(LogTemp, Warning,
+		   TEXT("[IMC] SetInputMappingContext %s NetMode=%d Pawn=%s SpectatorPawn=%s State=%s"),
+		   *GetName(),
+		   static_cast<int32>(GetNetMode()),
+		   *GetNameSafe(GetPawn()),
+		   *GetNameSafe(GetSpectatorPawn()),
+		   *GetStateName().ToString());
 
 	ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	if (!IsValid(LocalPlayer))
@@ -114,7 +134,7 @@ void ANAPlayerController::SetInputMappingContext()
 	{
 		return;
 	}
-	
+
 	Subsystem->ClearAllMappings();
 	Subsystem->AddMappingContext(AdditionalMappingContext, 0);
 
@@ -130,7 +150,7 @@ void ANAPlayerController::SetInputMappingContext()
 		Subsystem->AddMappingContext(StudentInteractionMappingContext, 0);
 		// 미니게임 IMC는 미니게임 시작 시 추가되므로 여기서는 추가하지 않음
 	}
-	else if (Cast<AProfessorCharacter>(NAPlayerCharacter))// 교수인 경우 교수 관련 IMC 추가
+	else if (Cast<AProfessorCharacter>(NAPlayerCharacter)) // 교수인 경우 교수 관련 IMC 추가
 	{
 		// 공통 move, look IMC
 		Subsystem->AddMappingContext(MoveMappingContext, 0);
