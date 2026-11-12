@@ -115,6 +115,7 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 
 	TargetMiniGameCommand.Reset();
 	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
 	ServerCreateMiniGameCommand(CommandLength);
 }
@@ -133,9 +134,17 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		return;
 	}
 
-	// 틀린 입력은 실패 처리하지 않고 버린다. 지금까지 맞힌 개수는 유지된다.
+	// 틀린 입력 직후에는 잠시 모든 입력을 무시한다.
+	const double CurrentTime = GetWorld()->GetTimeSeconds();
+	if (CurrentTime < InputLockEndTime)
+	{
+		return;
+	}
+
+	// 틀린 입력은 실패 처리하지 않고 버린다. 지금까지 맞힌 개수는 유지되고, 잠시 입력이 막힌다.
 	if (InputCommand != TargetMiniGameCommand[CorrectCommandCount])
 	{
+		InputLockEndTime = CurrentTime + WrongInputLockDuration;
 		return;
 	}
 
@@ -230,6 +239,7 @@ void UStudentMinigameComponent::EndMiniGame()
 
 	TargetMiniGameCommand.Reset();
 	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
 	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
 	if (Result != EMiniGameResult::Fail)
@@ -291,6 +301,7 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 
 	TargetMiniGameCommand = NewCommand;
 	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
 	StartMiniGame();
 }

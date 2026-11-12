@@ -84,8 +84,15 @@ private:
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
 	int32 MaxCommandLength = 40;
 
+	// 커맨드를 틀렸을 때 이후 입력을 무시하는 시간(초). 방향키 연타로 미니게임을 쉽게 통과하는 것을 막는다.
+	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
+	float WrongInputLockDuration = 0.4f;
+
 	// 지금까지 순서대로 맞힌 커맨드 개수. 틀린 입력은 버리므로, 다음에 입력할 커맨드는 TargetMiniGameCommand[CorrectCommandCount]이다.
 	int32 CorrectCommandCount = 0;
+
+	// 이 시각(월드 시간, 초) 전까지는 입력을 무시한다. 틀린 입력이 들어오면 갱신되고, 미니게임이 시작되거나 끝나면 0으로 되돌린다.
+	double InputLockEndTime = 0.0;
 
 	FTimerHandle MiniGameTimerHandle;
 };
