@@ -16,17 +16,6 @@ AProfessorCharacter::AProfessorCharacter()
 	: bCanAttack(true)
 	, bCanXRaySight(true)
 {
-
-	if (IsValid(GetGameInstance()))
-	{
-		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-		if (IsValid(GameSettingManager))
-		{
-			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
-			XRaySightCooldown = GameSettingManager->GetProfessorSkillCooldown();
-		}
-	}
-
 	if (IsValid(GetWorld()))
 	{
 		GetWorld()->GetTimerManager().ClearTimer(AttackTimer);
@@ -40,6 +29,16 @@ AProfessorCharacter::AProfessorCharacter()
 void AProfessorCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (IsValid(GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
+			XRaySightCooldown = GameSettingManager->GetProfessorSkillCooldown();
+		}
+	}
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

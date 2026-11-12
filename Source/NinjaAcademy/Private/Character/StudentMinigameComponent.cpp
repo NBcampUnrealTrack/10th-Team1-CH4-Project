@@ -8,17 +8,13 @@
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/MiniGameResult.h"
-#include "UI/NACommandInputWidget.h"
-#include "UI/NAUIManagerSubsystem.h"
-#include "NinjaAcademy.h"
-
 #include "Engine/LocalPlayer.h"
-#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameSettingManager.h"
 #include "UI/NACommandInputWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 namespace
 {
@@ -46,6 +42,11 @@ EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 Tot
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
 	SetIsReplicatedByDefault(true);
+}
+
+void UStudentMinigameComponent::BeginPlay()
+{
+	Super::BeginPlay();
 
 	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
 	{
@@ -57,11 +58,6 @@ UStudentMinigameComponent::UStudentMinigameComponent()
 			WrongInputLockDuration = GameSettingManager->GetStudentWrongInputLockDuration();
 		}
 	}
-}
-
-void UStudentMinigameComponent::BeginPlay()
-{
-	Super::BeginPlay();
 }
 
 void UStudentMinigameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)

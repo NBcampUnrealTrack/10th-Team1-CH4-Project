@@ -22,15 +22,6 @@ UDisguiseComponent::UDisguiseComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
 
-	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
-	{
-		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
-		if (IsValid(GameSettingManager))
-		{
-			DisguiseCooldown = GameSettingManager->GetStudentDisguiseCooldown();
-		}
-	}
-
 	if (IsValid(GetWorld()))
 	{
 		GetWorld()->GetTimerManager().ClearTimer(DisguiseTimer);
@@ -40,6 +31,15 @@ UDisguiseComponent::UDisguiseComponent()
 void UDisguiseComponent::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			DisguiseCooldown = GameSettingManager->GetStudentDisguiseCooldown();
+		}
+	}
 }
 
 void UDisguiseComponent::HandleDisguiseInput()
