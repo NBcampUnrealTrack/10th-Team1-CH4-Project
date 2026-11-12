@@ -1,17 +1,16 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "UI/NAHostMenuWidget.h"
+
 #include "Engine/LocalPlayer.h"
+#include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
-#include "Components/Button.h"
 
-
-void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인딩 함수 
+void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인딩 함수
 {
 	Super::NativeOnInitialized();
 
-	if (Btn_Public) 
+	if (Btn_Public)
 	{
 		Btn_Public->OnClicked.AddDynamic(
 			this, &UNAHostMenuWidget::HandlePublicClicked);
@@ -40,6 +39,12 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 
 void UNAHostMenuWidget::HandlePublicClicked() // 퍼블릭 버튼 클릭
 {
+	// 이미 선택된 버튼을 다시 누르면 아무것도 하지 않는다.
+	if (bIsPublic)
+	{
+		return;
+	}
+
 	bIsPublic = true;
 	UpdateVisibilityButtons();
 
@@ -48,26 +53,27 @@ void UNAHostMenuWidget::HandlePublicClicked() // 퍼블릭 버튼 클릭
 
 void UNAHostMenuWidget::HandlePrivateClicked() // 프라이베잇 버튼 클릭
 {
+	if (!bIsPublic)
+	{
+		return;
+	}
+
 	bIsPublic = false;
 	UpdateVisibilityButtons();
 
 	UE_LOG(LogTemp, Log, TEXT("Room: Private"));
 }
 
-
-void UNAHostMenuWidget::UpdateVisibilityButtons() // 토글이 활성화되면 버튼 색이 바뀌는 함수
+void UNAHostMenuWidget::UpdateVisibilityButtons() // 선택된 버튼만 눌린 상태로 유지하는 함수
 {
-
 	if (Btn_Public)
 	{
-		Btn_Public->SetBackgroundColor(
-			bIsPublic ? SelectedColor : UnselectedColor);
+		Btn_Public->SetSelected(bIsPublic);
 	}
 
 	if (Btn_Private)
 	{
-		Btn_Private->SetBackgroundColor(
-			bIsPublic ? UnselectedColor : SelectedColor);
+		Btn_Private->SetSelected(!bIsPublic);
 	}
 }
 
