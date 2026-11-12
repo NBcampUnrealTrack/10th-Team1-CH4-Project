@@ -3,10 +3,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
+
 #include "NAJoinMenuWidget.generated.h"
 
-class UButton;
+class UNAButton;
 class UEditableTextBox;
 
 UCLASS()
@@ -23,11 +25,11 @@ protected:
 
 	// 게임 참가 버튼
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_JoinGame;
+	TObjectPtr<UNAButton> Btn_JoinGame;
 
 	// 뒤로 가기 버튼
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Back;
+	TObjectPtr<UNAButton> Btn_Back;
 
 	// 게임 참가 버튼 클릭 이벤트
 	UFUNCTION()
@@ -36,5 +38,4 @@ protected:
 	// 뒤로 가기 버튼 클릭 이벤트
 	UFUNCTION()
 	void HandleBackClicked();
-
 };

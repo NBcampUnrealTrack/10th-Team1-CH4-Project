@@ -2,14 +2,13 @@
 
 #include "UI/NAJoinMenuWidget.h"
 
-#include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Engine/LocalPlayer.h"
+#include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
-	// UI 초기화 및 버튼 바인딩
-	void
-	UNAJoinMenuWidget::NativeOnInitialized()
+// UI 초기화 및 버튼 바인딩
+void UNAJoinMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
