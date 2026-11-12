@@ -8,7 +8,7 @@
 
 #include "NAMainMenuWidget.generated.h"
 
-class UButton;
+class UNAButton;
 class UEditableText;
 class ANAPlayerState;
 
@@ -22,22 +22,22 @@ protected:
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Host;
+	TObjectPtr<UNAButton> Btn_Host;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Find;
+	TObjectPtr<UNAButton> Btn_Find;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Join;
+	TObjectPtr<UNAButton> Btn_Join;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Quit;
+	TObjectPtr<UNAButton> Btn_Quit;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Settings;
+	TObjectPtr<UNAButton> Btn_Settings;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Credits;
+	TObjectPtr<UNAButton> Btn_Credits;
 
 	UFUNCTION()
 	void HandleHostClicked();

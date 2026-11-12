@@ -162,7 +162,7 @@ void ANAGameMode::StartPreparation()
 
 	// 게임 준비 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PreparationDuration;
+	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPreparationDuration();
 	NAGameState->SetPreparationEndServerTime(PreparationEndServerTime);
 
 	// Preparation 타이머 업데이트
@@ -170,7 +170,7 @@ void ANAGameMode::StartPreparation()
 		PreparationTimerHandle,
 		this,
 		&ThisClass::HandlePreparationTimerExpired,
-		GameSettingManager->PreparationDuration,
+		GameSettingManager->GetPreparationDuration(),
 		false);
 }
 
@@ -204,7 +204,7 @@ void ANAGameMode::AssignPlayerRoles()
 
 	// 목표 교수 수
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+	const int32 TargetProfessorCount = GameSettingManager->GetTargetProfessorCount();
 
 	// 역할 할당
 	for (int32 Index = 0; Index < PlayerControllers.Num(); ++Index)
@@ -235,7 +235,7 @@ void ANAGameMode::StartPlayPhase()
 
 	// 게임 플레이 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PlayDuration;
+	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPlayDuration();
 	NAGameState->SetPlayEndServerTime(PlayEndServerTime);
 
 	// Play 타이머 업데이트
@@ -243,7 +243,7 @@ void ANAGameMode::StartPlayPhase()
 		PlayTimerHandle,
 		this,
 		&ThisClass::HandlePlayTimerExpired,
-		GameSettingManager->PlayDuration,
+		GameSettingManager->GetPlayDuration(),
 		false);
 }
 
@@ -331,7 +331,7 @@ bool ANAGameMode::IsPassingScore(int32 Score) const
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
 	// 합격 최소 점수
-	const int32 MinPassScore = GameSettingManager->MinPassScore;
+	const int32 MinPassScore = GameSettingManager->GetMinPassScore();
 
 	return Score >= MinPassScore;
 }
