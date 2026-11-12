@@ -30,6 +30,11 @@ void AFallDetector::OnFallBeginOverlap(UPrimitiveComponent* OverlappedComp, AAct
 	if (Other && Other != this)
 	{
 		ANAPlayerCharacter* Player = Cast<ANAPlayerCharacter>(Other);
+		if (Player == nullptr)
+		{
+			return;
+		}
+
 		Player->ReturnToStartPoint();
 	}
 }
