@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
+#include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
 
@@ -51,6 +52,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 	}
 
 	HideDisguiseList();
+	HideCommandInput();
 	Super::Deinitialize();
 }
 
@@ -58,6 +60,7 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 {
 	Super::PlayerControllerChanged(NewPlayerController);
 	HideDisguiseList();
+	HideCommandInput();
 
 	if (NewPlayerController)
 	{
@@ -70,9 +73,11 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 
 void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 {
+	// 게임 진행 단계에서만 쓰는 UI는 다른 단계로 넘어갈 때 닫는다.
 	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
 	{
 		HideDisguiseList();
+		HideCommandInput();
 	}
 
 	switch (Phase)
@@ -399,11 +404,13 @@ void UNAUIManagerSubsystem::HideHUD()
 }
 
 // 커맨드 입력 UI 표시
-UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
-	TSubclassOf<UUserWidget> WidgetClass)
+UNACommandInputWidget* UNAUIManagerSubsystem::ShowCommandInput()
 {
+	UClass* WidgetClass = CommandInputClass.LoadSynchronous();
+
 	if (!WidgetClass)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("CommandInput WidgetClass is null"));
 		return nullptr;
 	}
 
@@ -422,8 +429,8 @@ UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
 		return nullptr;
 	}
 
-	UUserWidget* NewCommandInput =
-		CreateWidget<UUserWidget>(PC, WidgetClass);
+	UNACommandInputWidget* NewCommandInput =
+		CreateWidget<UNACommandInputWidget>(PC, WidgetClass);
 
 	if (!IsValid(NewCommandInput))
 	{
