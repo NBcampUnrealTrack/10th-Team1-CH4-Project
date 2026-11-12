@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Component/DisguiseComponent.h"
 
@@ -13,14 +13,23 @@
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
+#include "Manager/GameSettingManager.h"
 
 UDisguiseComponent::UDisguiseComponent()
-	: DisguiseCooldown(10.f)
-	, TargetActor(nullptr)
+	: TargetActor(nullptr)
 	, bCanDisguise(true)
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
+
+	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			DisguiseCooldown = GameSettingManager->GetStudentDisguiseCooldown();
+		}
+	}
 
 	if (IsValid(GetWorld()))
 	{
