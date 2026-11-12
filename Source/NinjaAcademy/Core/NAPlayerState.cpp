@@ -103,7 +103,7 @@ void ANAPlayerState::CopyProperties(APlayerState* NewPlayerState)
 			return;
 		}
 
-		bool bTravelToLobby = DestinationWorld && DestinationWorld->GetAuthGameMode<ANALobbyGameMode>() != nullptr;
+		bool bTravelToLobby = DestinationWorld && IsValid(DestinationWorld->GetAuthGameMode<ANALobbyGameMode>());
 
 		if (!bTravelToLobby)
 		{

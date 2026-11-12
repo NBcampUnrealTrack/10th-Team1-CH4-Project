@@ -48,9 +48,9 @@ void ANAPlayerController::BeginPlay()
 	if (IsLocalController())
 	{
 		// 호스트: PS가 이미 존재하므로 여기서 전체 재계산 (클라이언트는 OnRep_PlayerState에서 처리)
-		if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+		if (const ANAPlayerState* PlayerState = GetPlayerState<ANAPlayerState>())
 		{
-			PS->RefreshAllNicknameVisibility();
+			PlayerState->RefreshAllNicknameVisibility();
 		}
 	}
 }
@@ -60,12 +60,14 @@ void ANAPlayerController::OnRep_PlayerState()
 	Super::OnRep_PlayerState();
 
 	if (!IsLocalController())
+	{
 		return;
+	}
 
 	// 클라이언트: "보는 사람"인 로컬 PS가 확정되는 시점이므로 전체 재계산
-	if (const ANAPlayerState* PS = GetPlayerState<ANAPlayerState>())
+	if (const ANAPlayerState* PlayerState = GetPlayerState<ANAPlayerState>())
 	{
-		PS->RefreshAllNicknameVisibility();
+		PlayerState->RefreshAllNicknameVisibility();
 	}
 }
 
