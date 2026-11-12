@@ -31,6 +31,8 @@ public:
 	FORCEINLINE float GetRunSpeed() const { return NASystemData.RunSpeed; }
 	// 플레이어 닉네임 머리 기준 위치
 	FORCEINLINE float GetNicknameOffset() const { return NASystemData.NicknameOffset; }
+	// 플레이어 닉네임이 보이는 최대 거리 (카메라 기준, 0 이하면 제한 없음)
+	FORCEINLINE float GetNicknameMaxVisibleDistance() const { return NASystemData.NicknameMaxVisibleDistance; }
 	// 공격 사거리
 	FORCEINLINE float GetAttackRange() const { return NASystemData.AttackRange; }
 	// 피격 이펙트

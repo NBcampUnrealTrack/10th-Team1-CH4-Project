@@ -14,7 +14,8 @@ class NINJAACADEMY_API UNAPlayerNameComponent : public UWidgetComponent
 	GENERATED_BODY()
 
 public:
-	// 화면 공간에 표시할 이름표의 기본 크기와 기준점을 설정한다.
+	// 월드 공간에 표시할 이름표의 기본 크기와 기준점을 설정한다.
+	// 월드 공간 위젯이라 원근에 따라 크기가 줄고, 벽 같은 지오메트리에 가려진다.
 	UNAPlayerNameComponent();
 
 public:
@@ -27,6 +28,9 @@ protected:
 
 	// 캐릭터가 제거되거나 레벨을 나갈 때 갱신 타이머를 정리한다.
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	// 매 프레임 이름표가 로컬 플레이어의 카메라를 정면으로 바라보도록 회전시킨다.
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
 	void RefreshPlayerName();

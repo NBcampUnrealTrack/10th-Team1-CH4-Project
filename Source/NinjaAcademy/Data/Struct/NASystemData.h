@@ -21,6 +21,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	float NicknameOffset = 10.f;
 
+	// 이 거리(cm)보다 카메라에서 멀면 닉네임을 그리지 않는다. 0 이하면 거리 제한 없음
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.0"))
+	float NicknameMaxVisibleDistance = 2000.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
 	float AttackRange = 1000.f;
 
