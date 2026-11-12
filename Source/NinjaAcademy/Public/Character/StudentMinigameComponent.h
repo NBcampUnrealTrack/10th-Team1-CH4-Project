@@ -69,8 +69,10 @@ protected:
 
 private:
 	void StartMiniGame();
-	void EndMiniGame(const bool bClear);
-	void MiniGameFailed();
+
+	// 맞힌 개수로 결과(Fail/Partial/Success)를 판정하고 미니게임을 끝낸다.
+	// 모든 커맨드를 맞혔을 때와 제한시간이 끝났을 때 호출된다.
+	void EndMiniGame();
 
 	void AddMiniGameUI();
 	void RemoveMiniGameUI();

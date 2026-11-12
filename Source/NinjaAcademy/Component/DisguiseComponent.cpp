@@ -144,7 +144,7 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 	}
 }
 
-void UDisguiseComponent::Disguise()
+void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 {
 	if (!IsValid(DisguiseManager))
 	{
@@ -162,7 +162,7 @@ void UDisguiseComponent::Disguise()
 	GetWorld()->GetTimerManager().SetTimer(DisguiseTimer, this, &UDisguiseComponent::ResetDisguiseCooldown, DisguiseCooldown, false);
 
 	NAPlayerState->SetDisguising(true);
-	DisguiseManager->Disguise(OwnerController, TargetActor);
+	DisguiseManager->Disguise(OwnerController, TargetActor, MiniGameResult);
 }
 
 void UDisguiseComponent::Undisguise()

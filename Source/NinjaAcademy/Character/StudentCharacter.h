@@ -17,6 +17,7 @@ class UDisguiseComponent;
 class UStudentMinigameComponent;
 class UAnimalCryingComponent;
 class UAnimalEatingComponent;
+enum class EMiniGameResult : uint8;
 
 UCLASS()
 class NINJAACADEMY_API AStudentCharacter : public ANAPlayerCharacter, public IXRay
@@ -39,7 +40,8 @@ protected:
 	virtual void SetActorComponentSetting() override;
 
 public:
-	void Disguise();
+	// 미니게임 결과가 Partial 또는 Success일 때 호출된다. 결과는 변신 점수 계산에 쓰인다.
+	void Disguise(EMiniGameResult MiniGameResult);
 
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
