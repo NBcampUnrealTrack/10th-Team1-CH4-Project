@@ -3,18 +3,32 @@
 #include "UI/Common/NAButton.h"
 
 #include "Components/ButtonSlot.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
+#include "Components/OverlaySlot.h"
 #include "Components/TextBlock.h"
+
+namespace NAButtonPrivate
+{
+static void ApplyCornerRadius(FSlateBrush& Brush, float Radius)
+{
+	Brush.OutlineSettings.CornerRadii = FVector4(Radius, Radius, Radius, Radius);
+	Brush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+}
+} // namespace NAButtonPrivate
 
 void UNAButton::NativePreConstruct()
 {
 	Super::NativePreConstruct();
 
-	// PreConstruct는 디자이너 미리보기에서도 호출되므로 라벨·아이콘·정렬·색이 에디터에 바로 보인다.
+	// PreConstruct는 디자이너 미리보기에서도 호출되므로 모든 설정이 에디터에 바로 보인다.
 	ApplyLabel();
 	ApplyIcon();
+	ApplySpacing();
 	ApplyAlignment();
-	ApplyColors();
+	ApplyButtonStyle();
+	ApplyShadow();
+	ApplyContentColor();
 }
 
 void UNAButton::NativeConstruct()
@@ -57,20 +71,21 @@ void UNAButton::SetButtonColor(FLinearColor InColor)
 {
 	bOverrideButtonColor = true;
 	ButtonColor = InColor;
-	ApplyColors();
+	ApplyButtonStyle();
 }
 
 void UNAButton::SetLabelColor(FSlateColor InColor)
 {
 	bOverrideLabelColor = true;
 	LabelColor = InColor;
-	ApplyColors();
+	ApplyContentColor();
 }
 
 void UNAButton::SetIcon(UObject* InIconResource)
 {
 	IconResource = InIconResource;
 	ApplyIcon();
+	ApplySpacing(); // 아이콘 유무에 따라 텍스트 왼쪽 간격이 바뀐다.
 }
 
 void UNAButton::SetContentAlignment(EHorizontalAlignment InAlignment)
@@ -106,11 +121,26 @@ void UNAButton::HandleUnhovered()
 	OnUnhovered.Broadcast();
 }
 
+bool UNAButton::HasLabel() const
+{
+	return TextBlock_Label != nullptr && !LabelText.IsEmpty();
+}
+
 void UNAButton::ApplyLabel()
 {
-	if (TextBlock_Label)
+	if (!TextBlock_Label)
 	{
-		TextBlock_Label->SetText(LabelText);
+		return;
+	}
+
+	TextBlock_Label->SetText(LabelText);
+
+	// 빈 라벨은 접어서 아이콘 전용 버튼에서 아이콘이 정확히 가운데 오게 한다.
+	TextBlock_Label->SetVisibility(HasLabel() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
+	if (bOverrideLabelFont)
+	{
+		TextBlock_Label->SetFont(LabelFont);
 	}
 }
 
@@ -129,8 +159,28 @@ void UNAButton::ApplyIcon()
 	}
 	else
 	{
-		// Collapsed는 HorizontalBox 슬롯 Padding까지 함께 사라지므로 텍스트만 남는다.
 		Image_Icon->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+bool UNAButton::HasIcon() const
+{
+	return Image_Icon != nullptr && IconResource != nullptr;
+}
+
+void UNAButton::ApplySpacing()
+{
+	if (!TextBlock_Label)
+	{
+		return;
+	}
+
+	// 아이콘-텍스트 간격은 텍스트의 왼쪽 여백으로 준다.
+	// 아이콘이 없으면 0으로 둬서 텍스트만 있는 버튼에서 글자가 한쪽으로 치우치지 않게 한다.
+	// (라벨이 비어 있으면 TextBlock_Label이 Collapsed라 이 여백도 함께 사라진다.)
+	if (UHorizontalBoxSlot* LabelSlot = Cast<UHorizontalBoxSlot>(TextBlock_Label->Slot))
+	{
+		LabelSlot->SetPadding(FMargin(HasIcon() ? IconSpacing : 0.f, 0.f, 0.f, 0.f));
 	}
 }
 
@@ -162,14 +212,25 @@ void UNAButton::ApplyAlignment()
 	}
 }
 
-void UNAButton::ApplyColors()
+void UNAButton::ApplyButtonStyle()
 {
-	if (Button_ && bOverrideButtonColor)
+	if (!Button_)
 	{
-		// WBP에서 만든 스타일(Rounded Box, 테두리, 사운드, Disabled)은 그대로 두고 채우기 색만 바꾼다.
-		// 매번 절대값으로 덮어쓰므로 여러 번 호출해도 색이 누적되지 않는다.
-		FButtonStyle Style = Button_->GetStyle();
+		return;
+	}
 
+	// WBP에서 만든 스타일(테두리 색·두께, 사운드, Padding)은 유지하고 모서리와 채우기 색만 덮어쓴다.
+	// 매번 절대값으로 덮어쓰므로 여러 번 호출해도 값이 누적되지 않는다.
+	FButtonStyle Style = Button_->GetStyle();
+
+	// 모든 상태의 모서리를 같은 값으로 맞춘다.
+	for (FSlateBrush* Brush : {&Style.Normal, &Style.Hovered, &Style.Pressed, &Style.Disabled})
+	{
+		NAButtonPrivate::ApplyCornerRadius(*Brush, CornerRadius);
+	}
+
+	if (bOverrideButtonColor)
+	{
 		FLinearColor Hovered = FMath::Lerp(ButtonColor, FLinearColor::White, HoveredLighten);
 		Hovered.A = ButtonColor.A;
 
@@ -179,22 +240,60 @@ void UNAButton::ApplyColors()
 		Style.Normal.TintColor = FSlateColor(ButtonColor);
 		Style.Hovered.TintColor = FSlateColor(Hovered);
 		Style.Pressed.TintColor = FSlateColor(Pressed);
-
-		Button_->SetStyle(Style);
 	}
 
-	if (bOverrideLabelColor)
-	{
-		if (TextBlock_Label)
-		{
-			TextBlock_Label->SetColorAndOpacity(LabelColor);
-		}
+	Button_->SetStyle(Style);
+}
 
-		// 시안처럼 아이콘과 글자를 같은 색으로 맞춘다.
-		if (Image_Icon)
+void UNAButton::ApplyShadow()
+{
+	// 버튼은 아래를 ShadowDepth만큼 비우고, 그림자는 위를 같은 만큼 비운다.
+	// 같은 크기의 두 레이어가 ShadowDepth만큼 어긋나므로, 눌렸을 때 ShadowDepth만큼 내려가면 그림자를 정확히 덮는다.
+	if (Button_)
+	{
+		if (UOverlaySlot* ButtonSlot = Cast<UOverlaySlot>(Button_->Slot))
 		{
-			Image_Icon->SetColorAndOpacity(LabelColor.GetSpecifiedColor());
+			ButtonSlot->SetHorizontalAlignment(HAlign_Fill);
+			ButtonSlot->SetVerticalAlignment(VAlign_Fill);
+			ButtonSlot->SetPadding(FMargin(0.f, 0.f, 0.f, ShadowDepth));
 		}
+	}
+
+	if (Image_Shadow)
+	{
+		// 그림자 색은 WBP에서 지정한 Tint를 유지하고, 모양만 버튼과 같게 맞춘다.
+		FSlateBrush ShadowBrush = Image_Shadow->GetBrush();
+		ShadowBrush.DrawAs = ESlateBrushDrawType::RoundedBox;
+		NAButtonPrivate::ApplyCornerRadius(ShadowBrush, CornerRadius);
+		Image_Shadow->SetBrush(ShadowBrush);
+
+		Image_Shadow->SetVisibility(ShadowDepth > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
+		if (UOverlaySlot* ShadowSlot = Cast<UOverlaySlot>(Image_Shadow->Slot))
+		{
+			ShadowSlot->SetHorizontalAlignment(HAlign_Fill);
+			ShadowSlot->SetVerticalAlignment(VAlign_Fill);
+			ShadowSlot->SetPadding(FMargin(0.f, ShadowDepth, 0.f, 0.f));
+		}
+	}
+}
+
+void UNAButton::ApplyContentColor()
+{
+	if (!bOverrideLabelColor)
+	{
+		return;
+	}
+
+	if (TextBlock_Label)
+	{
+		TextBlock_Label->SetColorAndOpacity(LabelColor);
+	}
+
+	// 시안처럼 아이콘과 글자를 같은 색으로 맞춘다.
+	if (Image_Icon)
+	{
+		Image_Icon->SetColorAndOpacity(LabelColor.GetSpecifiedColor());
 	}
 }
 
@@ -202,6 +301,7 @@ void UNAButton::SetPressedVisual(bool bPressed)
 {
 	if (Button_)
 	{
-		Button_->SetRenderTranslation(FVector2D(0.f, bPressed ? PressedOffsetY : 0.f));
+		// 그림자 깊이만큼 내려가 그림자를 덮는다.
+		Button_->SetRenderTranslation(FVector2D(0.f, bPressed ? ShadowDepth : 0.f));
 	}
 }

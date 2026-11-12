@@ -25,6 +25,7 @@ protected:
 
 	/* Public API */
 public:
+	/** 빈 텍스트를 넣으면 라벨이 숨겨지고 아이콘만 남는다. */
 	UFUNCTION(BlueprintCallable, Category = "NAButton")
 	void SetLabelText(const FText& InText);
 
@@ -82,16 +83,25 @@ protected:
 
 	/* Helpers */
 private:
+	bool HasLabel() const;
+	bool HasIcon() const;
 	void ApplyLabel();
 	void ApplyIcon();
+	void ApplySpacing();
 	void ApplyAlignment();
-	void ApplyColors();
+	void ApplyButtonStyle();
+	void ApplyShadow();
+	void ApplyContentColor();
 	void SetPressedVisual(bool bPressed);
 
 	/* Widgets */
 protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> Button_;
+
+	/** 버튼 아래 그림자. 모서리와 깊이를 버튼과 맞추기 위해 코드가 브러시·슬롯을 덮어쓴다. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> Image_Shadow;
 
 	/** 없으면 라벨 없는 버튼(아이콘 전용 등)으로 동작한다. */
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -101,12 +111,21 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> Image_Icon;
 
-	/* Settings */
+	/* Settings - Label */
 protected:
-	/** 인스턴스마다 디자이너에서 지정하는 버튼 글자. */
+	/** 인스턴스마다 디자이너에서 지정하는 버튼 글자. 비워 두면 라벨이 숨겨져 아이콘 전용 버튼이 된다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton")
 	FText LabelText;
 
+	UPROPERTY(EditAnywhere, Category = "NAButton|Label", meta = (InlineEditConditionToggle))
+	bool bOverrideLabelFont = false;
+
+	/** 라벨 폰트(Font Family, Typeface, Size 등). 체크하지 않으면 WBP에서 TextBlock_Label에 지정한 폰트를 쓴다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Label", meta = (EditCondition = "bOverrideLabelFont"))
+	FSlateFontInfo LabelFont;
+
+	/* Settings - Icon */
+protected:
 	/** 텍스트 왼쪽에 표시할 아이콘(선택). 비워 두면 아이콘 자리가 사라지고 텍스트만 남는다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Icon", meta = (AllowedClasses = "/Script/Engine.Texture2D,/Script/Engine.MaterialInterface"))
 	TObjectPtr<UObject> IconResource;
@@ -115,10 +134,28 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Icon")
 	FVector2D IconSize = FVector2D(24.f, 24.f);
 
+	/** 아이콘과 텍스트 사이 간격(px). TextBlock_Label의 왼쪽 Padding으로 적용되며, 아이콘이 없으면 자동으로 0이 된다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Icon", meta = (ClampMin = "0.0"))
+	float IconSpacing = 8.f;
+
+	/* Settings - Layout */
+protected:
 	/** 아이콘+텍스트 묶음의 가로 정렬. 텍스트 줄 정렬(Justification)도 같은 방향으로 맞춘다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Layout", meta = (ValidEnumValues = "HAlign_Left, HAlign_Center, HAlign_Right"))
 	TEnumAsByte<EHorizontalAlignment> ContentAlignment = HAlign_Center;
 
+	/* Settings - Shape */
+protected:
+	/** 모서리 반지름(px). 버튼의 모든 상태(Normal/Hovered/Pressed/Disabled)와 그림자에 똑같이 적용된다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Shape", meta = (ClampMin = "0.0"))
+	float CornerRadius = 12.f;
+
+	/** 아래 그림자 깊이(px). 눌렀을 때 버튼이 내려가는 거리와 같다(눌리면 그림자를 정확히 덮는다). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Shape", meta = (ClampMin = "0.0"))
+	float ShadowDepth = 6.f;
+
+	/* Settings - Color */
+protected:
 	UPROPERTY(EditAnywhere, Category = "NAButton|Color", meta = (InlineEditConditionToggle))
 	bool bOverrideButtonColor = false;
 
@@ -143,8 +180,4 @@ protected:
 	/** Pressed일 때 바탕색을 어둡게 하는 비율. */
 	UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "NAButton|Color", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float PressedDarken = 0.5f;
-
-	/** 눌렀을 때 버튼이 아래로 내려가 그림자를 덮는 거리(px). 0이면 효과 없음. */
-	UPROPERTY(EditAnywhere, Category = "NAButton|Press", meta = (ClampMin = "0.0"))
-	float PressedOffsetY = 4.f;
 };
