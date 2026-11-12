@@ -57,6 +57,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "NAButton|Selection")
 	bool IsSelected() const { return bSelected; }
 
+	/**
+	 * 켜면 선택되지 않은 동안 비활성화된 것처럼 보인다. (Disabled 브러시 + 내용물 흐리게)
+	 * 실제로 비활성화되지는 않으므로 클릭하여 선택할 수 있다. (공개/비공개처럼 하나만 고르는 버튼용)
+	 */
+	UFUNCTION(BlueprintCallable, Category = "NAButton|Selection")
+	void SetLookDisabledWhenDeselected(bool bInLookDisabled);
+
 	/* Button Events */
 public:
 	UPROPERTY(BlueprintAssignable, Category = "NAButton|Event")
@@ -113,6 +120,9 @@ private:
 	 */
 	UPROPERTY(Transient)
 	FButtonStyle BaseStyle;
+
+	/** WBP에서 지정한 Button_ 내용물 색. 비활성화된 것처럼 보일 때 여기서 불투명도만 낮춘다. */
+	FLinearColor BaseContentColor = FLinearColor::White;
 
 	bool bHasBaseStyle = false;
 
@@ -181,6 +191,17 @@ protected:
 	/** 선택 상태. 켜면 눌린 모습을 유지한다. 디자이너에서 미리 켜 볼 수 있다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Selection")
 	bool bSelected = false;
+
+	/**
+	 * 선택되지 않은 동안 비활성화된 모습(Normal 대신 Disabled 브러시, 내용물 흐리게)으로 보인다.
+	 * 클릭은 그대로 가능하며, 마우스를 올리면 Hovered 모습이 나와 누를 수 있다는 것을 알려 준다.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Selection")
+	bool bLookDisabledWhenDeselected = false;
+
+	/** 비활성화된 것처럼 보일 때 라벨·아이콘의 불투명도. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NAButton|Selection", meta = (ClampMin = "0.0", ClampMax = "1.0", EditCondition = "bLookDisabledWhenDeselected"))
+	float DeselectedContentOpacity = 0.5f;
 
 	/* Settings - Color */
 protected:

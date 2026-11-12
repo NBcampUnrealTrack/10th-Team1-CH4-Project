@@ -105,6 +105,12 @@ void UNAButton::SetSelected(bool bInSelected)
 	UpdatePressOffset();
 }
 
+void UNAButton::SetLookDisabledWhenDeselected(bool bInLookDisabled)
+{
+	bLookDisabledWhenDeselected = bInLookDisabled;
+	ApplyButtonStyle();
+}
+
 void UNAButton::HandleClicked()
 {
 	OnClicked.Broadcast();
@@ -237,6 +243,7 @@ void UNAButton::ApplyButtonStyle()
 	if (!bHasBaseStyle)
 	{
 		BaseStyle = Button_->GetStyle();
+		BaseContentColor = Button_->GetColorAndOpacity();
 		bHasBaseStyle = true;
 	}
 
@@ -269,7 +276,22 @@ void UNAButton::ApplyButtonStyle()
 		Style.Hovered = Style.Pressed;
 	}
 
+	// 선택되지 않은 동안 비활성화된 것처럼 보이게 한다. (Hovered/Pressed는 그대로 두어 클릭 가능함을 보여 준다)
+	const bool bLookDisabled = bLookDisabledWhenDeselected && !bSelected;
+	if (bLookDisabled)
+	{
+		Style.Normal = Style.Disabled;
+	}
+
 	Button_->SetStyle(Style);
+
+	// 라벨·아이콘도 흐리게 한다. (Button_의 ColorAndOpacity는 내용물에만 곱해진다)
+	FLinearColor ContentColor = BaseContentColor;
+	if (bLookDisabled)
+	{
+		ContentColor.A *= DeselectedContentOpacity;
+	}
+	Button_->SetColorAndOpacity(ContentColor);
 }
 
 void UNAButton::ApplyShadow()
