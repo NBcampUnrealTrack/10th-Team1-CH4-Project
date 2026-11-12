@@ -26,6 +26,8 @@ public:
 	virtual void HighlightActor() override;
 	virtual void UnHighlightActor() override;
 
+	FORCEINLINE UStaticMeshComponent* GetStaticMeshComponent() const { return StaticMesh; }
+
 protected:
 	virtual void BeginPlay() override;
 

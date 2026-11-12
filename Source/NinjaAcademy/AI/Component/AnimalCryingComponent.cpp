@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Components/AudioComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Sound/SoundAttenuation.h"
 
 UAnimalCryingComponent::UAnimalCryingComponent()
 {
@@ -65,10 +66,17 @@ void UAnimalCryingComponent::MulticastRPCPlayEffect_Implementation()
 	CryAudioComponent = nullptr;
 	if (IsValid(CrySound) == true)
 	{
-		CryAudioComponent = UGameplayStatics::SpawnSoundAttached(CrySound, CachedOwner->GetMesh(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 1.0f, 1.0f, 0.0f);
+		FSoundAttenuationSettings AttenuationSettings;
+		AttenuationSettings.bAttenuate = true;
+		AttenuationSettings.AttenuationShape = EAttenuationShape::Sphere;
+		AttenuationSettings.AttenuationShapeExtents.X = CryMaxDistance;
+		AttenuationSettings.FalloffDistance = CryMaxDistance;
+
+		CryAudioComponent = UGameplayStatics::SpawnSoundAttached(CrySound, CachedOwner->GetMesh(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.1f, 1.0f, 0.0f);
 		if (IsValid(CryAudioComponent) == true)
 		{
 			bIsPlayingSound = true;
+			CryAudioComponent->AdjustAttenuation(AttenuationSettings);
 			CryAudioComponent->OnAudioFinishedNative.AddUObject(this, &UAnimalCryingComponent::OnAudioFinished);
 		}
 	}

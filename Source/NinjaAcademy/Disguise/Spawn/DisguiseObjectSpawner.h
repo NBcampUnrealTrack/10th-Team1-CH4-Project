@@ -15,6 +15,9 @@ public:
 	ADisguiseObjectSpawner();
 
 public:
-	virtual FTransform FindRandomTransform() override;
 	virtual bool IsValidSpawnClass(UClass* SpawnClass) override;
+
+protected:
+	// StaticMesh의 Bounds로 크기 박스 생성
+	virtual FBox GetLocalBounds(UClass* SpawnClass) const override;
 };
