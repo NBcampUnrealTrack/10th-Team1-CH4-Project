@@ -119,14 +119,14 @@ void AStudentCharacter::SetActorComponentSetting()
 	}
 }
 
-void AStudentCharacter::Disguise()
+void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
 {
 	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
 	{
 		return;
 	}
 
-	DisguiseComponent->Disguise();
+	DisguiseComponent->Disguise(MiniGameResult);
 }
 
 void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
