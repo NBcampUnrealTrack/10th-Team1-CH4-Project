@@ -13,14 +13,17 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 {
 	Super::NativeOnInitialized();
 
+	// 공개 / 비공개 중 선택되지 않은 쪽은 비활성화된 것처럼 보이게 한다. (클릭은 가능)
 	if (Btn_Public)
 	{
+		Btn_Public->SetLookDisabledWhenDeselected(true);
 		Btn_Public->OnClicked.AddDynamic(
 			this, &UNAHostMenuWidget::HandlePublicClicked);
 	}
 
 	if (Btn_Private)
 	{
+		Btn_Private->SetLookDisabledWhenDeselected(true);
 		Btn_Private->OnClicked.AddDynamic(
 			this, &UNAHostMenuWidget::HandlePrivateClicked);
 	}
