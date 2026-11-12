@@ -192,7 +192,6 @@ void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 
 	// TEMP: 임시 게임 설정
 	GameSettingManager->SetGameMapType(EGameMapType::Default);
-	GameSettingManager->SetTargetProfessorCount(1);
 	GameSettingManager->SetPreparationDuration(10.f);
 	GameSettingManager->SetPlayDuration(30.f);
 	// ...
