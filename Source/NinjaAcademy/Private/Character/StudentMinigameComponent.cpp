@@ -90,7 +90,7 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 	ConvertInputToMiniGame();
 
 	TargetMiniGameCommand.Reset();
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
 
 	ServerCreateMiniGameCommand(CommandLength);
 }
@@ -103,33 +103,30 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		return;
 	}
 
-	InputMiniGameCommand.Add(InputCommand);
-	// 입력된 커맨드가 목표 커맨드와 일치하는지 확인
-	if (InputMiniGameCommand.Num() <= TargetMiniGameCommand.Num())
+	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 끝까지 입력한 뒤의 입력은 무시한다.
+	if (TargetMiniGameCommand.IsValidIndex(CorrectCommandCount) == false)
 	{
-		for (int32 i = 0; i < InputMiniGameCommand.Num(); ++i)
-		{
-			if (InputMiniGameCommand[i] != TargetMiniGameCommand[i])
-			{
-				// 하나라도 일치하지 않으면 실패
-				EndMiniGame(false);
-				return;
-			}
-		}
-		// 일치하면 미니게임 UI에서 해당 커맨드를 제거
-		MiniGameUIInstance->PopFrontCommand();
-
-		// 모든 커맨드가 일치하면 미니게임 성공 처리
-		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
-		{
-			EndMiniGame(true);
-			return;
-		}
+		return;
 	}
-	else
+
+	// 틀린 입력은 실패 처리하지 않고 버린다. 지금까지 맞힌 개수는 유지된다.
+	if (InputCommand != TargetMiniGameCommand[CorrectCommandCount])
 	{
-		UE_LOG(LogTemp, Error, TEXT("Abnormal Input Length"));
-		InputMiniGameCommand.Reset();
+		return;
+	}
+
+	++CorrectCommandCount;
+
+	// 맞힌 커맨드를 미니게임 UI에서 제거
+	if (IsValid(MiniGameUIInstance))
+	{
+		MiniGameUIInstance->PopFrontCommand();
+	}
+
+	// 제한시간 안에 모든 커맨드를 맞히면 즉시 성공 처리
+	if (CorrectCommandCount == TargetMiniGameCommand.Num())
+	{
+		EndMiniGame(true);
 	}
 }
 
@@ -182,7 +179,9 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	}
 	else
 	{
-		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Failed!")), true, true, FColor::Red, 2.f);
+		// 제한시간 안에 끝까지 입력하지 못한 경우: 그때까지 맞힌 개수를 표시한다. (아래에서 값을 초기화하기 전에 읽는다)
+		const FString FailMessage = FString::Printf(TEXT("MiniGame Failed! (%d/%d)"), CorrectCommandCount, TargetMiniGameCommand.Num());
+		UKismetSystemLibrary::PrintString(this, FailMessage, true, true, FColor::Red, 2.f);
 	}
 
 	// 미니게임 종료
@@ -193,7 +192,7 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	RemoveMiniGameUI();
 
 	TargetMiniGameCommand.Reset();
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
 
 	// TODO: 캐릭터 쪽으로 bClear 보내기
 	if (bClear)
@@ -259,7 +258,7 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	}
 
 	TargetMiniGameCommand = NewCommand;
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
 
 	StartMiniGame();
 }

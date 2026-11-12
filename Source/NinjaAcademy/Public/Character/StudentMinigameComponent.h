@@ -51,9 +51,6 @@ public:
 	UPROPERTY()
 	TArray<EMiniGameCommand> TargetMiniGameCommand;
 
-	UPROPERTY()
-	TArray<EMiniGameCommand> InputMiniGameCommand;
-
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<AStudentCharacter> OwnerCharacter;
@@ -84,6 +81,9 @@ private:
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
 	int32 MaxCommandLength = 40;
+
+	// 지금까지 순서대로 맞힌 커맨드 개수. 틀린 입력은 버리므로, 다음에 입력할 커맨드는 TargetMiniGameCommand[CorrectCommandCount]이다.
+	int32 CorrectCommandCount = 0;
 
 	FTimerHandle MiniGameTimerHandle;
 };
