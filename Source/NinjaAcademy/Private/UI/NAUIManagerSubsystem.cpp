@@ -51,6 +51,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 	}
 
 	HideDisguiseList();
+	HideCommandInput();
 	Super::Deinitialize();
 }
 
@@ -58,6 +59,7 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 {
 	Super::PlayerControllerChanged(NewPlayerController);
 	HideDisguiseList();
+	HideCommandInput();
 
 	if (NewPlayerController)
 	{
@@ -70,9 +72,11 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 
 void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 {
+	// 게임 진행 단계에서만 쓰는 UI는 다른 단계로 넘어갈 때 닫는다.
 	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
 	{
 		HideDisguiseList();
+		HideCommandInput();
 	}
 
 	switch (Phase)
