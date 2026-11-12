@@ -15,10 +15,8 @@ ANADisguiseObject::ANADisguiseObject()
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	SetRootComponent(StaticMesh);
 	StaticMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	StaticMesh->SetCollisionObjectType(ECollisionChannel::ECC_PhysicsBody);
+	StaticMesh->SetCollisionObjectType(ECollisionChannel::ECC_WorldStatic);
 	StaticMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-	StaticMesh->SetSimulatePhysics(true);
-	StaticMesh->SetEnableGravity(true);
 }
 
 void ANADisguiseObject::BeginPlay()

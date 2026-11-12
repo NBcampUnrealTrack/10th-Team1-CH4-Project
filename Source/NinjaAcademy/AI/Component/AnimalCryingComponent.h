@@ -48,6 +48,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Crying")
 	TObjectPtr<UAudioComponent> CryAudioComponent;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	float CryMaxDistance = 500.0f;
+
 private:
 	TWeakObjectPtr<ACharacter> CachedOwner = nullptr;
 	FTimerHandle CryingTimerHandle;

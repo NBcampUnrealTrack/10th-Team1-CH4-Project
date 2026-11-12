@@ -2,45 +2,33 @@
 
 
 #include "Disguise/Spawn/DisguiseObjectSpawner.h"
-#include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Disguise/NADisguiseObject.h"
+#include "Engine/StaticMesh.h"
 
 ADisguiseObjectSpawner::ADisguiseObjectSpawner()
 {
 }
 
-FTransform ADisguiseObjectSpawner::FindRandomTransform()
-{
-	const FBoxSphereBounds BoxBounds = SpawnArea->Bounds;
-	FVector BoxOrigin = BoxBounds.Origin;
-	FVector BoxExtent = BoxBounds.BoxExtent;
-
-	float RandomX = FMath::FRandRange(-BoxExtent.X, BoxExtent.X);
-	float RandomY = FMath::FRandRange(-BoxExtent.Y, BoxExtent.Y);
-
-	FVector StartLocation = BoxOrigin + FVector(RandomX, RandomY, BoxExtent.Z);
-	FVector EndLocation = BoxOrigin + FVector(RandomX, RandomY, -BoxExtent.Z);
-
-	FHitResult HitResult;
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(this);
-
-	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, StartLocation, EndLocation, ECC_Visibility, Params);
-
-	FVector SpawnLocation = EndLocation;
-	FRotator SpawnRotation = FRotator::ZeroRotator;
-	if (bHit)
-	{
-		SpawnLocation.Z = HitResult.ImpactPoint.Z + 30.0f;
-		FRotator SlopeRotator = FRotationMatrix::MakeFromZ(HitResult.ImpactNormal).Rotator();
-
-		SpawnRotation = SlopeRotator;
-	}
-
-	return FTransform(SpawnRotation, SpawnLocation, FVector::OneVector);
-}
-
 bool ADisguiseObjectSpawner::IsValidSpawnClass(UClass* SpawnClass)
 {
 	return SpawnClass != nullptr && SpawnClass->IsChildOf(ANADisguiseObject::StaticClass());
+}
+
+FBox ADisguiseObjectSpawner::GetLocalBounds(UClass* SpawnClass) const
+{
+	// BP에서 지정한 Mesh는 클래스 기본 객체(CDO)에 들어 있음
+	const ANADisguiseObject* DefaultObject = SpawnClass->GetDefaultObject<ANADisguiseObject>();
+	const UStaticMeshComponent* MeshComponent = DefaultObject ? DefaultObject->GetStaticMeshComponent() : nullptr;
+
+	if (MeshComponent == nullptr || MeshComponent->GetStaticMesh() == nullptr)
+	{
+		return FBox(ForceInit);
+	}
+
+	// 1. StaticMesh 에셋의 Bounds (메시 원점 기준, 스케일 미적용 상태)
+	const FBox MeshBox = MeshComponent->GetStaticMesh()->GetBounds().GetBox();
+
+	// 2. BP에서 설정한 Scale 적용
+	return MeshBox.TransformBy(FTransform(FQuat::Identity, FVector::ZeroVector, MeshComponent->GetRelativeScale3D()));
 }

@@ -15,10 +15,12 @@ public:
 	ADisguiseAnimalSpawner();
 
 public:
-	virtual FTransform FindRandomTransform() override;
 	virtual bool IsValidSpawnClass(UClass* SpawnClass) override;
 
 protected:
-	UPROPERTY(EditAnywhere, Category = "AnimalSpawner")
-	float SpawnMinDistance = 100.0f;
+	// SkeletalMesh Bounds로 크기 박스 생성 (바닥 높이는 캡슐 아랫면 기준)
+	virtual FBox GetLocalBounds(UClass* SpawnClass) const override;
+
+	// 네비게이션 메시 위인지 확인
+	virtual bool IsValidGroundLocation(const FVector& GroundLocation) const override;
 };

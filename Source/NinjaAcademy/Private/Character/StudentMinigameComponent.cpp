@@ -4,6 +4,7 @@
 
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
+#include "Data/Enum/MiniGameResult.h"
 #include "UI/NACommandInputWidget.h"
 #include "NinjaAcademy.h"
 
@@ -11,6 +12,29 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+
+namespace
+{
+	// 맞힌 커맨드 개수로 미니게임 결과를 판정한다.
+	// 전부 맞히면 Success, 절반(정수 나눗셈의 몫) 이상이면 Partial, 그 미만이면 Fail.
+	EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 TotalCount)
+	{
+		if (TotalCount <= 0)
+		{
+			return EMiniGameResult::Fail;
+		}
+
+		if (CorrectCount >= TotalCount)
+		{
+			return EMiniGameResult::Success;
+		}
+
+		// 커맨드가 1개일 때는 절반이 0이 되므로, 하나도 못 맞혀도 Partial이 되지 않게 최소 1개로 둔다.
+		const int32 PartialThreshold = FMath::Max(1, TotalCount / 2);
+
+		return CorrectCount >= PartialThreshold ? EMiniGameResult::Partial : EMiniGameResult::Fail;
+	}
+} // namespace
 
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
@@ -90,7 +114,8 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 	ConvertInputToMiniGame();
 
 	TargetMiniGameCommand.Reset();
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
 	ServerCreateMiniGameCommand(CommandLength);
 }
@@ -103,33 +128,38 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		return;
 	}
 
-	InputMiniGameCommand.Add(InputCommand);
-	// 입력된 커맨드가 목표 커맨드와 일치하는지 확인
-	if (InputMiniGameCommand.Num() <= TargetMiniGameCommand.Num())
+	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 끝까지 입력한 뒤의 입력은 무시한다.
+	if (TargetMiniGameCommand.IsValidIndex(CorrectCommandCount) == false)
 	{
-		for (int32 i = 0; i < InputMiniGameCommand.Num(); ++i)
-		{
-			if (InputMiniGameCommand[i] != TargetMiniGameCommand[i])
-			{
-				// 하나라도 일치하지 않으면 실패
-				EndMiniGame(false);
-				return;
-			}
-		}
-		// 일치하면 미니게임 UI에서 해당 커맨드를 제거
-		MiniGameUIInstance->PopFrontCommand();
-
-		// 모든 커맨드가 일치하면 미니게임 성공 처리
-		if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
-		{
-			EndMiniGame(true);
-			return;
-		}
+		return;
 	}
-	else
+
+	// 틀린 입력 직후에는 잠시 모든 입력을 무시한다.
+	const double CurrentTime = GetWorld()->GetTimeSeconds();
+	if (CurrentTime < InputLockEndTime)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Abnormal Input Length"));
-		InputMiniGameCommand.Reset();
+		return;
+	}
+
+	// 틀린 입력은 실패 처리하지 않고 버린다. 지금까지 맞힌 개수는 유지되고, 잠시 입력이 막힌다.
+	if (InputCommand != TargetMiniGameCommand[CorrectCommandCount])
+	{
+		InputLockEndTime = CurrentTime + WrongInputLockDuration;
+		return;
+	}
+
+	++CorrectCommandCount;
+
+	// 맞힌 커맨드를 미니게임 UI에서 제거
+	if (IsValid(MiniGameUIInstance))
+	{
+		MiniGameUIInstance->PopFrontCommand();
+	}
+
+	// 제한시간 안에 모든 커맨드를 맞히면 기다리지 않고 바로 끝낸다.
+	if (CorrectCommandCount == TargetMiniGameCommand.Num())
+	{
+		EndMiniGame();
 	}
 }
 
@@ -163,27 +193,42 @@ void UStudentMinigameComponent::StartMiniGame()
 	// 미니게임 UI 출력
 	AddMiniGameUI();
 
-	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::MiniGameFailed, MiniGameDuration, false);
+	// 제한시간이 끝나면 그때까지 맞힌 개수로 결과를 판정한다.
+	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::EndMiniGame, MiniGameDuration, false);
 }
 
-void UStudentMinigameComponent::EndMiniGame(const bool bClear)
+void UStudentMinigameComponent::EndMiniGame()
 {
 	if (OwnerCharacter->IsLocallyControlled() == false)
 	{
 		return;
 	}
 
-	// 미니게임 타이머가 활성화되어 있으면(제한시간 안에 성공/실패한 경우) 타이머를 정리
+	// 모든 커맨드를 맞혀 제한시간 전에 끝난 경우를 위해 타이머를 정리
 	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
 
-	if (bClear)
+	// 아래에서 값을 초기화하기 전에, 맞힌 개수로 결과를 판정한다.
+	const int32 TotalCommandCount = TargetMiniGameCommand.Num();
+	const EMiniGameResult Result = EvaluateMiniGameResult(CorrectCommandCount, TotalCommandCount);
+
+	const TCHAR* ResultText = TEXT("Failed");
+	FLinearColor ResultColor = FLinearColor::Red;
+	switch (Result)
 	{
-		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Success!")), true, true, FColor::Blue, 2.f);
+	case EMiniGameResult::Success:
+		ResultText = TEXT("Success");
+		ResultColor = FLinearColor::Blue;
+		break;
+	case EMiniGameResult::Partial:
+		ResultText = TEXT("Partial");
+		ResultColor = FLinearColor::Yellow;
+		break;
+	default:
+		break;
 	}
-	else
-	{
-		UKismetSystemLibrary::PrintString(this, FString(TEXT("MiniGame Failed!")), true, true, FColor::Red, 2.f);
-	}
+
+	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCommandCount, TotalCommandCount);
+	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
 	// 미니게임 종료
 	bInMiniGame = false;
@@ -193,18 +238,14 @@ void UStudentMinigameComponent::EndMiniGame(const bool bClear)
 	RemoveMiniGameUI();
 
 	TargetMiniGameCommand.Reset();
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
-	// TODO: 캐릭터 쪽으로 bClear 보내기
-	if (bClear)
+	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
+	if (Result != EMiniGameResult::Fail)
 	{
-		OwnerCharacter->Disguise();
+		OwnerCharacter->Disguise(Result);
 	}
-}
-
-void UStudentMinigameComponent::MiniGameFailed()
-{
-	EndMiniGame(false);
 }
 
 void UStudentMinigameComponent::AddMiniGameUI()
@@ -259,7 +300,8 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	}
 
 	TargetMiniGameCommand = NewCommand;
-	InputMiniGameCommand.Reset();
+	CorrectCommandCount = 0;
+	InputLockEndTime = 0.0;
 
 	StartMiniGame();
 }
