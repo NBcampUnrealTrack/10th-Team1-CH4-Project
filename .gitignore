@@ -25,3 +25,6 @@ Saved/
 
 # Miscellaneous
 misc/
+
+# Rider
+*.DotSettings.user

@@ -9,6 +9,7 @@
 #include "Component/DisguiseComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/MiniGameResult.h"
 #include "Data/Struct/DisguiseStruct.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
 #include "Disguise/DataAsset/DisguiseDataAsset.h"
@@ -17,7 +18,7 @@
 #include "Disguise/NADisguiseObject.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor)
+void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor, EMiniGameResult MiniGameResult)
 {
 	if (!IsValid(NAPlayerController) || !IsValid(TargetActor))
 	{
@@ -55,7 +56,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 		NAPlayerController->AddAnimalMappingContext();
 
 		ToAnimal(Student, AnimalDataAsset);
-		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset);
+		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset, MiniGameResult);
 
 		return;
 	}
@@ -76,7 +77,7 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 		}
 
 		ToObject(Student, ObjectDataAsset);
-		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset);
+		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset, MiniGameResult);
 
 		return;
 	}
@@ -216,7 +217,7 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 	ToObject(Student, ObjectDataAsset->Mesh);
 }
 
-void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset)
+void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult)
 {
 	ANAPlayerState* NAPlayerState = NAPlayerController->GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
@@ -244,6 +245,23 @@ void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController,
 		return;
 	}
 
-	int32 Point = DisguisePointRow->Point;
-	NAPlayerState->SetDisguisePoint(DisguiseID, Point);
+	// 미니게임 결과에 따라 획득 점수를 정한다. Success는 전부, Partial은 절반(정수 나눗셈의 몫).
+	int32 EarnedPoint = 0;
+	switch (MiniGameResult)
+	{
+	case EMiniGameResult::Success:
+		EarnedPoint = DisguisePointRow->Point;
+		break;
+	case EMiniGameResult::Partial:
+		EarnedPoint = DisguisePointRow->Point / 2;
+		break;
+	default:
+		break;
+	}
+
+	// 0점이면 기록하지 않는다. 기록하면 변신 목록에서 완료한 대상으로 표시된다.
+	if (EarnedPoint > 0)
+	{
+		NAPlayerState->SetDisguisePoint(DisguiseID, EarnedPoint);
+	}
 }

@@ -18,6 +18,7 @@ class UStudentMinigameComponent;
 class USkeletalMesh;
 class UAnimInstance;
 class UDisguiseDataAsset;
+enum class EMiniGameResult : uint8;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerFormChanged, EPlayerFormType);
 
@@ -36,7 +37,7 @@ public:
 	void HandleDisguiseInput();
 	void TryToDisguiseInLobby();
 	void TryToDisguiseInPlay();
-	void Disguise();
+	void Disguise(EMiniGameResult MiniGameResult); // 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다.
 	void Undisguise();
 
 	void SetOwner(AStudentCharacter* Owner);
