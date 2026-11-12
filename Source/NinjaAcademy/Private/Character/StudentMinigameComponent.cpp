@@ -284,11 +284,6 @@ void UStudentMinigameComponent::ResetMiniGameState()
 
 void UStudentMinigameComponent::AddMiniGameUI()
 {
-	if (!MiniGameUIClass)
-	{
-		return;
-	}
-
 	UNAUIManagerSubsystem* UIManager = FindUIManager();
 	if (!IsValid(UIManager))
 	{
@@ -299,7 +294,7 @@ void UStudentMinigameComponent::AddMiniGameUI()
 	CachedUIManager = UIManager;
 
 	// 위젯 생성과 화면 표시는 UIManager가 맡는다.
-	UNACommandInputWidget* CommandInput = Cast<UNACommandInputWidget>(UIManager->ShowCommandInput(MiniGameUIClass));
+	UNACommandInputWidget* CommandInput = UIManager->ShowCommandInput();
 	if (!IsValid(CommandInput))
 	{
 		return;

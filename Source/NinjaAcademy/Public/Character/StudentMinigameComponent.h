@@ -65,9 +65,6 @@ protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<ANAPlayerController> OwnerController;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UNACommandInputWidget> MiniGameUIClass;
-
 	UPROPERTY(BlueprintReadWrite)
 	bool bInMiniGame = false;
 

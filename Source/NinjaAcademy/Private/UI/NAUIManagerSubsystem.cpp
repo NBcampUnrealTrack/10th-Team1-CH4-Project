@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
+#include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
 
@@ -403,11 +404,13 @@ void UNAUIManagerSubsystem::HideHUD()
 }
 
 // 커맨드 입력 UI 표시
-UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
-	TSubclassOf<UUserWidget> WidgetClass)
+UNACommandInputWidget* UNAUIManagerSubsystem::ShowCommandInput()
 {
+	UClass* WidgetClass = CommandInputClass.LoadSynchronous();
+
 	if (!WidgetClass)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("CommandInput WidgetClass is null"));
 		return nullptr;
 	}
 
@@ -426,8 +429,8 @@ UUserWidget* UNAUIManagerSubsystem::ShowCommandInput(
 		return nullptr;
 	}
 
-	UUserWidget* NewCommandInput =
-		CreateWidget<UUserWidget>(PC, WidgetClass);
+	UNACommandInputWidget* NewCommandInput =
+		CreateWidget<UNACommandInputWidget>(PC, WidgetClass);
 
 	if (!IsValid(NewCommandInput))
 	{
