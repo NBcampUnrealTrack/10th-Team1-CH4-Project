@@ -1,9 +1,10 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "Components/WidgetComponent.h"
 #include "Engine/TimerHandle.h"
+
 #include "NAPlayerNameComponent.generated.h"
 
 // 캐릭터의 닉네임을 머리 위 위젯에 표시하는 컴포넌트.
@@ -15,6 +16,10 @@ class NINJAACADEMY_API UNAPlayerNameComponent : public UWidgetComponent
 public:
 	// 화면 공간에 표시할 이름표의 기본 크기와 기준점을 설정한다.
 	UNAPlayerNameComponent();
+
+public:
+	void SetProfessorNickname();
+	void SetNicknameReady(bool bIsReady);
 
 protected:
 	// 첫 표시를 갱신하고 늦게 복제되는 닉네임을 확인할 타이머를 시작한다.

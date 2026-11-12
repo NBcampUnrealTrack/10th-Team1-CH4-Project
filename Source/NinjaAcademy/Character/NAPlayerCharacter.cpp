@@ -225,6 +225,11 @@ void ANAPlayerCharacter::RefreshNicknameVisibility()
 	const bool bIsHidden = ANAPlayerState::ShouldHideNickname(ViewerPlayerState->GetRoleType(), TargetPlayerState->GetRoleType()) || IsSeparatedFromLocalViewer();
 
 	NAPlayerNameComponent->SetHiddenInGame(bIsHidden);
+
+	if (ViewerPlayerState->GetRoleType() == ERoleType::Student && TargetPlayerState->GetRoleType() == ERoleType::Professor)
+	{
+		NAPlayerNameComponent->SetProfessorNickname();
+	}
 }
 
 void ANAPlayerCharacter::SetCharacterVisibility()

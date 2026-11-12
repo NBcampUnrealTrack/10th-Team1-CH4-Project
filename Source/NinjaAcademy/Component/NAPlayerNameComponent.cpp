@@ -1,15 +1,17 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Component/NAPlayerNameComponent.h"
 
+#include "TimerManager.h"
+
 #include "Blueprint/UserWidget.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Manager/GameEventManager.h"
-#include "TimerManager.h"
 
 UNAPlayerNameComponent::UNAPlayerNameComponent()
 {
@@ -17,6 +19,41 @@ UNAPlayerNameComponent::UNAPlayerNameComponent()
 	SetPivot(FVector2D(0.5, 1.0));
 	SetDrawSize(FVector2D(240, 40));
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void UNAPlayerNameComponent::SetProfessorNickname()
+{
+	UUserWidget* NameWidget = GetUserWidgetObject();
+	if (!IsValid(NameWidget))
+	{
+		return;
+	}
+
+	UTextBlock* NameText = Cast<UTextBlock>(NameWidget->GetWidgetFromName(TEXT("TXT_Nickname")));
+	if (!IsValid(NameText))
+	{
+		return;
+	}
+
+	NameText->SetColorAndOpacity(FColor::Red);
+}
+
+void UNAPlayerNameComponent::SetNicknameReady(bool bIsReady)
+{
+	UUserWidget* NameWidget = GetUserWidgetObject();
+	if (!IsValid(NameWidget))
+	{
+		return;
+	}
+
+	UImage* NameReadyIcon = Cast<UImage>(NameWidget->GetWidgetFromName(TEXT("IMG_Ready")));
+	if (!IsValid(NameReadyIcon))
+	{
+		return;
+	}
+
+	ESlateVisibility Visibility = bIsReady ? ESlateVisibility::Visible : ESlateVisibility::Hidden;
+	NameReadyIcon->SetVisibility(Visibility);
 }
 
 void UNAPlayerNameComponent::BeginPlay()
@@ -33,14 +70,26 @@ void UNAPlayerNameComponent::BeginPlay()
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnPlayerNicknameUpdated.AddWeakLambda(this,
-				[this](const ANAPlayerState* UpdatedState, const FString&)
-				{
-					const APawn* Pawn = Cast<APawn>(GetOwner());
-					if (Pawn && Pawn->GetPlayerState() == UpdatedState)
-					{
-						RefreshPlayerName();
-					}
-				});
+														  [this](const ANAPlayerState* UpdatedState, const FString&)
+														  {
+															  const APawn* Pawn = Cast<APawn>(GetOwner());
+															  if (Pawn && Pawn->GetPlayerState() == UpdatedState)
+															  {
+																  RefreshPlayerName();
+															  }
+														  });
+			Events->OnPlayerReadyStateUpdated.AddWeakLambda(this,
+															[this](const ANAPlayerState* UpdatedState, bool bIsReady)
+															{
+																if (IsValid(GetOwner()))
+																{
+																	const APawn* Pawn = Cast<APawn>(GetOwner());
+																	if (IsValid(Pawn) && Pawn->GetPlayerState() == UpdatedState)
+																	{
+																		SetNicknameReady(bIsReady);
+																	}
+																}
+															});
 		}
 	}
 
@@ -57,6 +106,7 @@ void UNAPlayerNameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnPlayerNicknameUpdated.RemoveAll(this);
+			Events->OnPlayerReadyStateUpdated.RemoveAll(this);
 		}
 	}
 	GetWorld()->GetTimerManager().ClearTimer(RefreshTimer);
