@@ -25,6 +25,7 @@ public:
 	UStudentMinigameComponent();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void SetOwner(AStudentCharacter* Owner);
 	void SetSetting();
@@ -47,6 +48,11 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void TypeMiniGameCommand(const EMiniGameCommand InputCommand);
+
+	// 결과를 판정하지 않고 미니게임을 중단한다. 변신도 하지 않는다. (예: 탈락, 폰 파괴)
+	// 진행 중이 아니면 아무 동작도 하지 않으므로, 로컬 플레이어 여부와 관계없이 호출해도 된다.
+	// 입력 매핑은 되돌리지 않는다. 탈락 시에는 관전 전환이 입력 매핑을 새로 구성하기 때문이다.
+	void CancelMiniGame();
 
 	// 미니게임을 진행하는 로컬 플레이어의 클라이언트에서만 사용하는 값. 복제하지 않는다.
 	UPROPERTY()
@@ -71,6 +77,10 @@ private:
 	// 맞힌 개수로 결과(Fail/Partial/Success)를 판정하고 미니게임을 끝낸다.
 	// 모든 커맨드를 맞혔을 때와 제한시간이 끝났을 때 호출된다.
 	void EndMiniGame();
+
+	// 미니게임 진행 상태를 모두 초기화한다: 타이머, UI, 진행 플래그, 입력한 커맨드.
+	// 정상 종료(EndMiniGame)와 중단(CancelMiniGame)이 함께 쓴다. 입력 매핑은 다루지 않는다.
+	void ResetMiniGameState();
 
 	void AddMiniGameUI();
 	void RemoveMiniGameUI();

@@ -48,6 +48,14 @@ void UStudentMinigameComponent::BeginPlay()
 	Super::BeginPlay();
 }
 
+void UStudentMinigameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 폰이 파괴되거나 레벨이 바뀔 때 미니게임 UI와 타이머가 남지 않도록 하는 안전망
+	CancelMiniGame();
+
+	Super::EndPlay(EndPlayReason);
+}
+
 void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
 {
 	if (!IsValid(Owner))
@@ -206,9 +214,6 @@ void UStudentMinigameComponent::EndMiniGame()
 		return;
 	}
 
-	// 모든 커맨드를 맞혀 제한시간 전에 끝난 경우를 위해 타이머를 정리
-	GetWorld()->GetTimerManager().ClearTimer(MiniGameTimerHandle);
-
 	// 아래에서 값을 초기화하기 전에, 맞힌 개수로 결과를 판정한다.
 	const int32 TotalCommandCount = TargetMiniGameCommand.Num();
 	const EMiniGameResult Result = EvaluateMiniGameResult(CorrectCommandCount, TotalCommandCount);
@@ -233,8 +238,41 @@ void UStudentMinigameComponent::EndMiniGame()
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
 	// 미니게임 종료
-	bInMiniGame = false;
 	ConvertInputToMainGame();
+
+	// 타이머(모든 커맨드를 맞혀 제한시간 전에 끝난 경우 포함), UI, 진행 상태를 정리
+	ResetMiniGameState();
+
+	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
+	if (Result != EMiniGameResult::Fail)
+	{
+		OwnerCharacter->Disguise(Result);
+	}
+}
+
+void UStudentMinigameComponent::CancelMiniGame()
+{
+	// 미니게임은 조종하는 로컬 클라이언트에서만 진행되므로, 진행 여부는 bInMiniGame으로 판단한다.
+	// 탈락 시점에는 컨트롤러가 이미 폰에서 떨어졌을 수 있어 IsLocallyControlled()로는 판별할 수 없다.
+	if (bInMiniGame == false)
+	{
+		return;
+	}
+
+	// 여기서 ConvertInputToMainGame()을 부르지 않는다.
+	// 탈락하면 관전 전환이 입력 매핑을 새로 구성하므로, 메인게임 매핑을 복구하면 관전자에게 이동·시점 입력이 다시 붙는다.
+	ResetMiniGameState();
+}
+
+void UStudentMinigameComponent::ResetMiniGameState()
+{
+	// EndPlay 중에도 불릴 수 있으므로 월드가 있을 때만 타이머를 정리한다.
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(MiniGameTimerHandle);
+	}
+
+	bInMiniGame = false;
 
 	// 미니게임 UI 제거
 	RemoveMiniGameUI();
@@ -242,12 +280,6 @@ void UStudentMinigameComponent::EndMiniGame()
 	TargetMiniGameCommand.Reset();
 	CorrectCommandCount = 0;
 	InputLockEndTime = 0.0;
-
-	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
-	if (Result != EMiniGameResult::Fail)
-	{
-		OwnerCharacter->Disguise(Result);
-	}
 }
 
 void UStudentMinigameComponent::AddMiniGameUI()
@@ -324,6 +356,13 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	// RPC가 도착하기 전에 조종 권한을 잃은 경우(예: 수리검에 맞아 탈락)에는 미니게임을 시작하지 않는다.
 	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
 	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
+	{
+		return;
+	}
+
+	// 요청 후 RPC가 도착하기 전에 미니게임이 중단된 경우(CancelMiniGame)에는 시작하지 않는다.
+	// 이 가드가 없으면 닫을 방법이 없는 UI가 새로 뜬다.
+	if (bInMiniGame == false)
 	{
 		return;
 	}
