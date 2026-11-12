@@ -63,8 +63,7 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 
 	UpdateVisibilityButtons();
 
-	UpdatedMaxPlayersTextBlock();
-	UpdatedProfessorCountTextBlock();
+	RefreshPlayerCountSettings();
 }
 
 void UNAHostMenuWidget::HandlePublicClicked() // 퍼블릭 버튼 클릭
@@ -111,25 +110,25 @@ void UNAHostMenuWidget::HandleIncreaseMaxPlayersClicked()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	++GameSettingManager->MaxPlayerCount;
+	GameSettingManager->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount() + 1);
 
-	UpdatedMaxPlayersTextBlock();
+	RefreshPlayerCountSettings();
 }
 
 void UNAHostMenuWidget::HandleDecreaseMaxPlayersClicked()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	--GameSettingManager->MaxPlayerCount;
+	GameSettingManager->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount() - 1);
 
-	UpdatedMaxPlayersTextBlock();
+	RefreshPlayerCountSettings();
 }
 
 void UNAHostMenuWidget::UpdatedMaxPlayersTextBlock()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	const int32 MaxPlayerCount = GameSettingManager->MaxPlayerCount;
+	const int32 MaxPlayerCount = GameSettingManager->GetMaxPlayerCount();
 
 	Txt_MaxPlayers->SetText(FText::AsNumber(MaxPlayerCount));
 }
@@ -138,27 +137,63 @@ void UNAHostMenuWidget::HandleIncreaseProfessorCountClicked()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	++GameSettingManager->TargetProfessorCount;
+	GameSettingManager->SetTargetProfessorCount(GameSettingManager->GetTargetProfessorCount() + 1);
 
-	UpdatedProfessorCountTextBlock();
+	RefreshPlayerCountSettings();
 }
 
 void UNAHostMenuWidget::HandleDecreaseProfessorCountClicked()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	--GameSettingManager->TargetProfessorCount;
+	GameSettingManager->SetTargetProfessorCount(GameSettingManager->GetTargetProfessorCount() - 1);
 
-	UpdatedProfessorCountTextBlock();
+	RefreshPlayerCountSettings();
 }
 
 void UNAHostMenuWidget::UpdatedProfessorCountTextBlock()
 {
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+	const int32 TargetProfessorCount = GameSettingManager->GetTargetProfessorCount();
 
 	Txt_ProfessorCount->SetText(FText::AsNumber(TargetProfessorCount));
+}
+
+void UNAHostMenuWidget::RefreshPlayerCountSettings()
+{
+	UpdatedMaxPlayersTextBlock();
+	UpdatedProfessorCountTextBlock();
+	UpdatePlayerCountButtons();
+}
+
+void UNAHostMenuWidget::UpdatePlayerCountButtons()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	const int32 MaxPlayerCount = GameSettingManager->GetMaxPlayerCount();
+	const int32 TargetProfessorCount = GameSettingManager->GetTargetProfessorCount();
+
+	// 최대 인원 수와 교수 수는 서로의 제약에 영향을 주므로 4개 버튼을 함께 갱신
+	if (Btn_IncreaseMaxPlayers)
+	{
+		Btn_IncreaseMaxPlayers->SetIsEnabled(GameSettingManager->CanSetMaxPlayerCount(MaxPlayerCount + 1));
+	}
+
+	if (Btn_DecreaseMaxPlayers)
+	{
+		Btn_DecreaseMaxPlayers->SetIsEnabled(GameSettingManager->CanSetMaxPlayerCount(MaxPlayerCount - 1));
+	}
+
+	if (Btn_IncreaseProfessorCount)
+	{
+		Btn_IncreaseProfessorCount->SetIsEnabled(GameSettingManager->CanSetTargetProfessorCount(TargetProfessorCount + 1));
+	}
+
+	if (Btn_DecreaseProfessorCount)
+	{
+		Btn_DecreaseProfessorCount->SetIsEnabled(GameSettingManager->CanSetTargetProfessorCount(TargetProfessorCount - 1));
+	}
 }
 
 // BACK 버튼 클릭
@@ -190,7 +225,7 @@ void UNAHostMenuWidget::HandleCreateGameClicked()
 	{
 		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
-		const int32 MaxPlayerCount = GameSettingManager->MaxPlayerCount;
+		const int32 MaxPlayerCount = GameSettingManager->GetMaxPlayerCount();
 
 		NAAdvancedFriendsGameInstance->CreateGameSession(MaxPlayerCount, !bIsPublic);
 	}

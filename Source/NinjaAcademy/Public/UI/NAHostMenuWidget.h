@@ -82,6 +82,14 @@ protected:
 
 	void UpdatedProfessorCountTextBlock();
 
+	/* 인원 수 설정 공통 */
+protected:
+	// 최대 인원 수 / 교수 수 텍스트와 버튼 활성화 상태를 모두 갱신
+	void RefreshPlayerCountSettings();
+
+	// 제약을 어기게 되는 증감 버튼은 비활성화
+	void UpdatePlayerCountButtons();
+
 	/* 뒤로가기 */
 protected:
 	// 뒤로 가기 버튼 클릭 이벤트
