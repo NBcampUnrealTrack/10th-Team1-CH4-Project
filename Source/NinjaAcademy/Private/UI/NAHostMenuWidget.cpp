@@ -2,8 +2,10 @@
 
 #include "UI/NAHostMenuWidget.h"
 
+#include "Components/TextBlock.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Manager/GameSettingManager.h"
 #include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
@@ -23,6 +25,30 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 			this, &UNAHostMenuWidget::HandlePrivateClicked);
 	}
 
+	if (Btn_IncreaseMaxPlayers)
+	{
+		Btn_IncreaseMaxPlayers->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleIncreaseMaxPlayersClicked);
+	}
+
+	if (Btn_DecreaseMaxPlayers)
+	{
+		Btn_DecreaseMaxPlayers->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleDecreaseMaxPlayersClicked);
+	}
+
+	if (Btn_IncreaseProfessorCount)
+	{
+		Btn_IncreaseProfessorCount->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleIncreaseProfessorCountClicked);
+	}
+
+	if (Btn_DecreaseProfessorCount)
+	{
+		Btn_DecreaseProfessorCount->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleDecreaseProfessorCountClicked);
+	}
+
 	if (Btn_Back)
 	{
 		Btn_Back->OnClicked.AddDynamic(
@@ -36,6 +62,9 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 	}
 
 	UpdateVisibilityButtons();
+
+	UpdatedMaxPlayersTextBlock();
+	UpdatedProfessorCountTextBlock();
 }
 
 void UNAHostMenuWidget::HandlePublicClicked() // 퍼블릭 버튼 클릭
@@ -78,6 +107,60 @@ void UNAHostMenuWidget::UpdateVisibilityButtons() // 선택된 버튼만 눌린 
 	}
 }
 
+void UNAHostMenuWidget::HandleIncreaseMaxPlayersClicked()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	++GameSettingManager->MaxPlayerCount;
+
+	UpdatedMaxPlayersTextBlock();
+}
+
+void UNAHostMenuWidget::HandleDecreaseMaxPlayersClicked()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	--GameSettingManager->MaxPlayerCount;
+
+	UpdatedMaxPlayersTextBlock();
+}
+
+void UNAHostMenuWidget::UpdatedMaxPlayersTextBlock()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	const int32 MaxPlayerCount = GameSettingManager->MaxPlayerCount;
+
+	Txt_MaxPlayers->SetText(FText::AsNumber(MaxPlayerCount));
+}
+
+void UNAHostMenuWidget::HandleIncreaseProfessorCountClicked()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	++GameSettingManager->TargetProfessorCount;
+
+	UpdatedProfessorCountTextBlock();
+}
+
+void UNAHostMenuWidget::HandleDecreaseProfessorCountClicked()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	--GameSettingManager->TargetProfessorCount;
+
+	UpdatedProfessorCountTextBlock();
+}
+
+void UNAHostMenuWidget::UpdatedProfessorCountTextBlock()
+{
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+
+	Txt_ProfessorCount->SetText(FText::AsNumber(TargetProfessorCount));
+}
+
 // BACK 버튼 클릭
 void UNAHostMenuWidget::HandleBackClicked()
 {
@@ -105,6 +188,10 @@ void UNAHostMenuWidget::HandleCreateGameClicked()
 
 	if (UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>())
 	{
-		NAAdvancedFriendsGameInstance->CreateGameSession(5, !bIsPublic);
+		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+		const int32 MaxPlayerCount = GameSettingManager->MaxPlayerCount;
+
+		NAAdvancedFriendsGameInstance->CreateGameSession(MaxPlayerCount, !bIsPublic);
 	}
 }
