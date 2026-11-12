@@ -6,8 +6,10 @@
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/MiniGameResult.h"
 #include "UI/NACommandInputWidget.h"
+#include "UI/NAUIManagerSubsystem.h"
 #include "NinjaAcademy.h"
 
+#include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -151,9 +153,9 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	++CorrectCommandCount;
 
 	// 맞힌 커맨드를 미니게임 UI에서 제거
-	if (IsValid(MiniGameUIInstance))
+	if (UNACommandInputWidget* CommandInput = MiniGameUIInstance.Get())
 	{
-		MiniGameUIInstance->PopFrontCommand();
+		CommandInput->PopFrontCommand();
 	}
 
 	// 제한시간 안에 모든 커맨드를 맞히면 기다리지 않고 바로 끝낸다.
@@ -255,21 +257,48 @@ void UStudentMinigameComponent::AddMiniGameUI()
 		return;
 	}
 
-	if (APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController()))
+	UNAUIManagerSubsystem* UIManager = FindUIManager();
+	if (!IsValid(UIManager))
 	{
-		MiniGameUIInstance = CreateWidget<UNACommandInputWidget>(PC, MiniGameUIClass);
-		MiniGameUIInstance->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
-		MiniGameUIInstance->AddToViewport();
+		return;
 	}
+
+	// 닫을 때 쓸 수 있도록 먼저 기억해 둔다.
+	CachedUIManager = UIManager;
+
+	// 위젯 생성과 화면 표시는 UIManager가 맡는다.
+	UNACommandInputWidget* CommandInput = Cast<UNACommandInputWidget>(UIManager->ShowCommandInput(MiniGameUIClass));
+	if (!IsValid(CommandInput))
+	{
+		return;
+	}
+
+	CommandInput->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
+	MiniGameUIInstance = CommandInput;
 }
 
 void UStudentMinigameComponent::RemoveMiniGameUI()
 {
-	if (IsValid(MiniGameUIInstance))
+	// UIManager가 이미 닫은 뒤(예: 결과 화면 표시)에 다시 호출해도 안전하다.
+	if (UNAUIManagerSubsystem* UIManager = CachedUIManager.Get())
 	{
-		MiniGameUIInstance->RemoveFromParent();
-		MiniGameUIInstance = nullptr;
+		UIManager->HideCommandInput();
 	}
+
+	MiniGameUIInstance.Reset();
+	CachedUIManager.Reset();
+}
+
+UNAUIManagerSubsystem* UStudentMinigameComponent::FindUIManager() const
+{
+	// 폰의 컨트롤러 → LocalPlayer → 서브시스템 순서로 찾는다.
+	// 리슨 서버 호스트에서 다른 플레이어의 컨트롤러는 LocalPlayer가 없으므로 nullptr를 반환한다.
+	// 캐싱된 OwnerCharacter는 초기화 시점에 의존하므로, 오너는 사용할 때 GetOwner()로 얻는다.
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	const APlayerController* PC = IsValid(OwnerPawn) ? OwnerPawn->GetController<APlayerController>() : nullptr;
+	const ULocalPlayer* LocalPlayer = IsValid(PC) ? PC->GetLocalPlayer() : nullptr;
+
+	return IsValid(LocalPlayer) ? LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>() : nullptr;
 }
 
 void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const int32 CommandLength)

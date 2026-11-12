@@ -12,6 +12,7 @@ enum class EMiniGameCommand : uint8;
 class ANAPlayerController;
 class AStudentCharacter;
 class UNACommandInputWidget;
+class UNAUIManagerSubsystem;
 
 // TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 생각해보고 추후 수정.
 // TODO: 프로토타이밍 끝나면 Blueprintable 제거 및 BlueprintImplementableEvent 제거하고 C++에서 구현하도록 변경
@@ -61,9 +62,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UNACommandInputWidget> MiniGameUIClass;
 
-	UPROPERTY()
-	TObjectPtr<UNACommandInputWidget> MiniGameUIInstance;
-
 	UPROPERTY(BlueprintReadWrite)
 	bool bInMiniGame = false;
 
@@ -76,6 +74,16 @@ private:
 
 	void AddMiniGameUI();
 	void RemoveMiniGameUI();
+
+	// 이 폰을 조종하는 로컬 플레이어의 UIManager를 찾는다. 로컬 플레이어가 조종하지 않는 폰이면 nullptr.
+	UNAUIManagerSubsystem* FindUIManager() const;
+
+	// 미니게임 UI는 UIManager가 생성하고 소유한다. 여기서는 커맨드 갱신에 쓸 약한 참조만 둔다.
+	// UIManager가 먼저 닫을 수 있으므로(예: 결과 화면 표시) 사용하기 전에 유효한지 확인한다.
+	TWeakObjectPtr<UNACommandInputWidget> MiniGameUIInstance;
+
+	// 미니게임 UI를 띄운 UIManager. 닫을 때 컨트롤러를 거치지 않고 접근하기 위해 캐싱해 둔다.
+	TWeakObjectPtr<UNAUIManagerSubsystem> CachedUIManager;
 
 	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
 	float MiniGameDuration = 5.f;
