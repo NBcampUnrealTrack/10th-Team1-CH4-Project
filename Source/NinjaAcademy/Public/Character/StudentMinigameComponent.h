@@ -96,9 +96,6 @@ private:
 	float MiniGameDuration;
 	// float MiniGameDuration = 5.f;
 
-	UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1.0"))
-	float MiniGameDuration = 5.f;
-
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
 	// UPROPERTY(EditDefaultsOnly, meta = (AllowPrivateAccess = "true", ClampMin = "1"))
 	int32 MaxCommandLength;
