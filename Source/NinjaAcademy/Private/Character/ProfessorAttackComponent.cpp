@@ -9,6 +9,7 @@
 #include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
+#include "Manager/GameSettingManager.h"
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
@@ -49,6 +50,15 @@ void UProfessorAttackComponent::BeginPlay()
 	// TODO: 교수 캐릭터로 교체
 	OwnerCharacter = Cast<ACharacter>(GetOwner());
 	OwnerController = OwnerCharacter ? OwnerCharacter->GetController() : nullptr;
+
+	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			AttackRange = GameSettingManager->GetAttackRange();
+		}
+	}
 }
 
 void UProfessorAttackComponent::Fire()

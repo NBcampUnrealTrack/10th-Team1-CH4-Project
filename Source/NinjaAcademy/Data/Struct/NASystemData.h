@@ -21,6 +21,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	float NicknameOffset = 10.f;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
+	float AttackRange = 1000.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
 	TObjectPtr<UParticleSystem> HitParticleSystem;
 

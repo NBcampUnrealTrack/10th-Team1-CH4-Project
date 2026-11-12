@@ -31,6 +31,8 @@ public:
 	FORCEINLINE float GetRunSpeed() const { return NASystemData.RunSpeed; }
 	// 플레이어 닉네임 머리 기준 위치
 	FORCEINLINE float GetNicknameOffset() const { return NASystemData.NicknameOffset; }
+	// 공격 사거리
+	FORCEINLINE float GetAttackRange() const { return NASystemData.AttackRange; }
 	// 피격 이펙트
 	FORCEINLINE TObjectPtr<UParticleSystem> GetHitParticleSystem() const { return NASystemData.HitParticleSystem; }
 

@@ -3,11 +3,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Components/ActorComponent.h"
+
 #include "ProfessorAttackComponent.generated.h"
 
-
-UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UProfessorAttackComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -42,6 +43,5 @@ private:
 	UPROPERTY()
 	TObjectPtr<AController> OwnerController;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
-	float AttackRange = 1000.f;
+	float AttackRange;
 };
