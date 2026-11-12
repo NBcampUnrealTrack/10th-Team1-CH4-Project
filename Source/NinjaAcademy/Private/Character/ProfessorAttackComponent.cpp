@@ -2,8 +2,11 @@
 
 #include "Character/ProfessorAttackComponent.h"
 
+#include "EngineUtils.h"
+
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -89,6 +92,21 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponTrace), /*bTraceComplex*/ false, OwnerCharacter);
 	Params.AddIgnoredActor(OwnerCharacter);
+
+	if (IsValid(GetWorld()))
+	{
+		ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+		if (IsValid(NAGameState))
+		{
+			if (NAGameState->GetGamePhase() == EGamePhase::Preparation)
+			{
+				for (TActorIterator<AStudentCharacter> It(GetWorld()); It; ++It)
+				{
+					Params.AddIgnoredActor(*It);
+				}
+			}
+		}
+	}
 
 	// 1. camera trace(카메라와 캐릭터 사이의 물체가 맞지 않도록 trace 시작점을 캐릭터 앞으로 당김)
 	const float DistToCharacter = FVector::DotProduct(OwnerCharacter->GetActorLocation() - CamLocation, CamDirection);

@@ -29,7 +29,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-
 	virtual void Tick(float DeltaTime) override;
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -51,8 +50,10 @@ public:
 	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
 	void RefreshNicknameVisibility();
 
-	/*void SetCharacterVisibility();
-	void ResetCharacterVisibility();*/
+	void SetCharacterVisibility();
+	void ResetCharacterVisibility();
+
+	bool IsSeparatedFromLocalViewer() const;
 
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
@@ -62,6 +63,10 @@ public:
 
 	void EnablePawn();
 	void DisablePawn();
+
+private:
+	UFUNCTION()
+	void OnGamePhaseUpdated(EGamePhase GamePhase);
 
 private:
 	/* Capsule Component & Skeletal Mesh Component */
@@ -119,10 +124,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UNAPlayerNameComponent> NAPlayerNameComponent;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Component")
 	TObjectPtr<USpringArmComponent> SpringArm;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Components")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Component")
 	TObjectPtr<UCameraComponent> Camera;
 
 protected:
@@ -152,6 +157,10 @@ protected:
 	float NicknameOffset;
 
 	FVector StartLocation;
+
+private:
+	TSet<TWeakObjectPtr<UPrimitiveComponent>> ComponentsHiddenByPreparation;
+
 #pragma region Cosmetic
 
 public:

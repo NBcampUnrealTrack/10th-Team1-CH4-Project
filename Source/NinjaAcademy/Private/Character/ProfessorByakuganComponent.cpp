@@ -1,18 +1,17 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "Character/ProfessorByakuganComponent.h"
 
 #include "NinjaAcademy.h"
-#include "Character/XRay.h"
-#include "Character/ProfessorCharacter.h"
-#include "Core/NAPlayerController.h"
 
+#include "Character/ProfessorCharacter.h"
+#include "Character/XRay.h"
+#include "Core/NAGameState.h"
+#include "Core/NAPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 UProfessorByakuganComponent::UProfessorByakuganComponent()
 {
-
 }
 
 // TODO: GetController로 사용하는 부분을 캐싱된 OwnerController로 변경. 현재는 BeginPlay()에서 크래시 남.
@@ -25,6 +24,22 @@ void UProfessorByakuganComponent::ActivateActorXRay()
 #if (UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT)
 	DeactivateActorXRay();
 #endif
+
+	if (!IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (!IsValid(NAGameState))
+	{
+		return;
+	}
+
+	if (NAGameState->GetGamePhase() == EGamePhase::Preparation)
+	{
+		return;
+	}
 
 	if (ProfessorCharacter->GetController()->IsLocalController() == false)
 	{
@@ -39,9 +54,10 @@ void UProfessorByakuganComponent::ActivateActorXRay()
 	}
 
 	FSceneViewFamilyContext ViewFamily(FSceneViewFamily::ConstructionValues(
-		LP->ViewportClient->Viewport,
-		GetWorld()->Scene,
-		LP->ViewportClient->EngineShowFlags).SetRealtimeUpdate(true));
+										   LP->ViewportClient->Viewport,
+										   GetWorld()->Scene,
+										   LP->ViewportClient->EngineShowFlags)
+										   .SetRealtimeUpdate(true));
 
 	FVector ViewLocation;
 	FRotator ViewRotation;
@@ -118,5 +134,5 @@ void UProfessorByakuganComponent::BeginPlay()
 	Super::BeginPlay();
 
 	ProfessorCharacter = CastChecked<AProfessorCharacter>(GetOwner());
-	//OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
+	// OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
 }
