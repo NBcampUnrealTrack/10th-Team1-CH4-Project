@@ -55,6 +55,8 @@ protected:
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+
 	virtual bool CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget) override;
 
 	/* GameEventManager */
@@ -96,6 +98,8 @@ protected:
 protected:
 	// 플레이 단계 시작
 	void StartPlayPhase();
+
+	void TeleportProfessorToStartLocation();
 
 	// 플레이 타이머 만료 콜백
 	void HandlePlayTimerExpired();

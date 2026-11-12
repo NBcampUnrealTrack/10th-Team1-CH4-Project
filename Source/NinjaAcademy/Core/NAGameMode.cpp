@@ -15,6 +15,8 @@
 #include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
+#include "Engine/PlayerStartPIE.h"
+#include "GameFramework/PlayerStart.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 
@@ -57,6 +59,62 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 	}
 
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
+}
+
+AActor* ANAGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+	// Choose a player start
+	APlayerStart* FoundPlayerStart{};
+	UClass* PawnClass = GetDefaultPawnClassForController(Player);
+	APawn* PawnToFit = PawnClass ? PawnClass->GetDefaultObject<APawn>() : nullptr;
+	TArray<APlayerStart*> UnOccupiedStartPoints{};
+	TArray<APlayerStart*> OccupiedStartPoints{};
+
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return nullptr;
+	}
+
+	for (TActorIterator<APlayerStart> It(World); It; ++It)
+	{
+		APlayerStart* PlayerStart = *It;
+
+		if (IsValid(PlayerStart) && PlayerStart->IsA<APlayerStartPIE>())
+		{
+			// Always prefer the first "Play from Here" PlayerStart, if we find one while in PIE mode
+			FoundPlayerStart = PlayerStart;
+			break;
+		}
+		else
+		{
+			FVector ActorLocation = PlayerStart->GetActorLocation();
+			const FRotator ActorRotation = PlayerStart->GetActorRotation();
+
+			if (!World->EncroachingBlockingGeometry(PawnToFit, ActorLocation, ActorRotation))
+			{
+				UnOccupiedStartPoints.Add(PlayerStart);
+			}
+			else if (World->FindTeleportSpot(PawnToFit, ActorLocation, ActorRotation))
+			{
+				OccupiedStartPoints.Add(PlayerStart);
+			}
+		}
+	}
+
+	if (FoundPlayerStart == nullptr)
+	{
+		if (UnOccupiedStartPoints.Num() > 0)
+		{
+			FoundPlayerStart = UnOccupiedStartPoints[FMath::RandRange(0, UnOccupiedStartPoints.Num() - 1)];
+		}
+		else if (OccupiedStartPoints.Num() > 0)
+		{
+			FoundPlayerStart = OccupiedStartPoints[FMath::RandRange(0, OccupiedStartPoints.Num() - 1)];
+		}
+	}
+
+	return FoundPlayerStart;
 }
 
 bool ANAGameMode::CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget)
@@ -236,6 +294,9 @@ void ANAGameMode::StartPlayPhase()
 	// Play 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Play);
 
+	// Teleport Professors to PlayerStart location
+	TeleportProfessorToStartLocation();
+
 	// 게임 플레이 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPlayDuration();
@@ -248,6 +309,40 @@ void ANAGameMode::StartPlayPhase()
 		&ThisClass::HandlePlayTimerExpired,
 		GameSettingManager->GetPlayDuration(),
 		false);
+}
+
+void ANAGameMode::TeleportProfessorToStartLocation()
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	for (TActorIterator<AProfessorCharacter> It(World); It; ++It)
+	{
+		AProfessorCharacter* Professor = *It;
+		if (!IsValid(Professor))
+		{
+			continue;
+		}
+
+		AController* Controller = Professor->GetController();
+		if (!IsValid(Controller))
+		{
+			continue;
+		}
+
+		AActor* PlayerStart = ChoosePlayerStart_Implementation(Controller);
+		if (!IsValid(PlayerStart))
+		{
+			continue;
+		}
+
+		const FVector Location = PlayerStart->GetActorLocation();
+		FRotator Rotation = PlayerStart->GetActorRotation();
+		Professor->TeleportTo(Location, Rotation);
+	}
 }
 
 void ANAGameMode::HandlePlayTimerExpired()
