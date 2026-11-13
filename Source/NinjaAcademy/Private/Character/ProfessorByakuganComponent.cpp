@@ -14,7 +14,6 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 {
 }
 
-// TODO: GetController로 사용하는 부분을 캐싱된 OwnerController로 변경. 현재는 BeginPlay()에서 크래시 남.
 void UProfessorByakuganComponent::ActivateActorXRay()
 {
 	/**
@@ -41,13 +40,16 @@ void UProfessorByakuganComponent::ActivateActorXRay()
 		return;
 	}
 
-	if (ProfessorCharacter->GetController()->IsLocalController() == false)
+	// 오너와 컨트롤러는 캐싱하지 않고 사용할 때마다 얻는다. 빙의 전이거나 다른 머신의 캐릭터면 컨트롤러가 없을 수 있다.
+	const AProfessorCharacter* ProfessorCharacter = GetOwner<AProfessorCharacter>();
+	const ANAPlayerController* OwnerController = IsValid(ProfessorCharacter) ? ProfessorCharacter->GetController<ANAPlayerController>() : nullptr;
+	if (!IsValid(OwnerController) || OwnerController->IsLocalController() == false)
 	{
 		return;
 	}
 	HighlightedActors.Reset();
 
-	ULocalPlayer* LP = Cast<ANAPlayerController>(ProfessorCharacter->GetController())->GetLocalPlayer();
+	ULocalPlayer* LP = OwnerController->GetLocalPlayer();
 	if (!LP || !LP->ViewportClient || !LP->ViewportClient->Viewport)
 	{
 		return;
@@ -127,12 +129,4 @@ void UProfessorByakuganComponent::ActivateByakuganSkill()
 
 	FTimerHandle ByakuganDurationTimer;
 	GetWorld()->GetTimerManager().SetTimer(ByakuganDurationTimer, this, &UProfessorByakuganComponent::DeactivateActorXRay, 1.0f, false);
-}
-
-void UProfessorByakuganComponent::BeginPlay()
-{
-	Super::BeginPlay();
-
-	ProfessorCharacter = CastChecked<AProfessorCharacter>(GetOwner());
-	// OwnerController = ProfessorCharacter ? CastChecked<ANAPlayerController>(ProfessorCharacter->GetController()) : nullptr;
 }

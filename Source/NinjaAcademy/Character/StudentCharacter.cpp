@@ -149,11 +149,6 @@ void AStudentCharacter::SetActorComponentSetting()
 	{
 		DisguiseComponent->SetOwner(this);
 	}
-
-	if (IsValid(StudentMinigameComponent))
-	{
-		StudentMinigameComponent->SetOwner(this);
-	}
 }
 
 void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)

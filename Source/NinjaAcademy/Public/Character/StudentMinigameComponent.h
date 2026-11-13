@@ -11,7 +11,6 @@
 enum class EGamePhase : uint8;
 enum class EMiniGameCommand : uint8;
 class ANAPlayerController;
-class AStudentCharacter;
 class UNACommandInputWidget;
 class UNAUIManagerSubsystem;
 
@@ -27,9 +26,6 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
-	void SetOwner(AStudentCharacter* Owner);
-	void SetSetting();
 
 	void ConvertInputToMiniGame();
 	void ConvertInputToMainGame();
@@ -65,12 +61,6 @@ public:
 	TArray<EMiniGameCommand> TargetMiniGameCommand;
 
 protected:
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<AStudentCharacter> OwnerCharacter;
-
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<ANAPlayerController> OwnerController;
-
 	UPROPERTY(BlueprintReadWrite)
 	bool bInMiniGame = false;
 
@@ -90,6 +80,16 @@ private:
 
 	void AddMiniGameUI();
 	void RemoveMiniGameUI();
+
+	/**
+	 * 컨트롤러는 캐싱하지 않고 사용할 때마다 얻는다. BeginPlay 시점에는 아직 빙의 전일 수 있고,
+	 * 탈락 등으로 빙의가 풀리면 캐싱한 값이 오래된 값이 되기 때문이다.
+	 * @return Owner Pawn을 지금 조종하고 있는 컨트롤러. 조종하는 컨트롤러가 없으면 nullptr.
+	 */
+	ANAPlayerController* GetOwnerController() const;
+
+	// Owner Pawn을 이 머신의 로컬 플레이어가 조종하고 있는지 여부. 미니게임은 조종하는 로컬 클라이언트에서만 진행한다.
+	bool IsOwnerLocallyControlled() const;
 
 	// 이 폰을 조종하는 로컬 플레이어의 UIManager를 찾는다. 로컬 플레이어가 조종하지 않는 폰이면 nullptr.
 	UNAUIManagerSubsystem* FindUIManager() const;

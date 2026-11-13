@@ -18,6 +18,12 @@ UProfessorAttackComponent::UProfessorAttackComponent()
 
 void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
 {
+	const ACharacter* OwnerCharacter = GetOwner<ACharacter>();
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
 	// 카메라가 폰에서 터무니없이 멀리 있으면 거부 (스프링암 길이 + 여유)
 	constexpr float MaxCamDist = 600.f;
 	if (FVector::DistSquared(CamLocation, OwnerCharacter->GetActorLocation()) > FMath::Square(MaxCamDist))
@@ -26,13 +32,17 @@ void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuanti
 	}
 
 	// 서버가 아는 컨트롤 회전과 방향이 크게 다르면 거부
-	if (OwnerController)
+	// 컨트롤러를 모르면 이 검증을 할 수 없으므로 공격을 거부한다. (검증을 건너뛰고 통과시키지 않는다)
+	const AController* OwnerController = OwnerCharacter->GetController();
+	if (!IsValid(OwnerController))
 	{
-		const FVector ServerDirection = OwnerController->GetControlRotation().Vector();
-		if (FVector::DotProduct(ServerDirection, CamDirection) < 0.9f) // 약 25도, 지연 감안해서 느슨하게
-		{
-			return;
-		}
+		return;
+	}
+
+	const FVector ServerDirection = OwnerController->GetControlRotation().Vector();
+	if (FVector::DotProduct(ServerDirection, CamDirection) < 0.9f) // 약 25도, 지연 감안해서 느슨하게
+	{
+		return;
 	}
 
 	DoShot(CamLocation, CamDirection);
@@ -47,10 +57,6 @@ void UProfessorAttackComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// TODO: 교수 캐릭터로 교체
-	OwnerCharacter = Cast<ACharacter>(GetOwner());
-	OwnerController = OwnerCharacter ? OwnerCharacter->GetController() : nullptr;
-
 	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
 	{
 		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
@@ -64,11 +70,14 @@ void UProfessorAttackComponent::BeginPlay()
 void UProfessorAttackComponent::Fire()
 {
 	// 로컬에서만 실행
-	if (OwnerCharacter->IsLocallyControlled() == false)
+	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
+	if (!IsValid(OwnerCharacter) || OwnerCharacter->IsLocallyControlled() == false)
 	{
 		return;
 	}
 
+	// 컨트롤러는 캐싱하지 않고 사용할 때마다 오너에서 얻는다. 빙의 전에는 컨트롤러가 없을 수 있다.
+	AController* OwnerController = OwnerCharacter->GetController();
 	if (IsValid(OwnerController) == false)
 	{
 		return;
@@ -99,6 +108,12 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
 {
 	constexpr float CameraTraceRange = 10000.f;
+
+	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponTrace), /*bTraceComplex*/ false, OwnerCharacter);
 	Params.AddIgnoredActor(OwnerCharacter);
