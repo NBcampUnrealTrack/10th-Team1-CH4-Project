@@ -10,7 +10,7 @@
 
 class AGameStateBase;
 class UTextBlock;
-class UProgressBar;
+class UNAProgressBar;
 
 UCLASS()
 class NINJAACADEMY_API UNALobbyHUDWidget : public UUserWidget
@@ -90,7 +90,7 @@ protected:
 
 	// 준비 인원 비율
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UProgressBar> PB_ReadyPercentage;
+	TObjectPtr<UNAProgressBar> NAPB_ReadyPercentage;
 
 	// 준비 완료 시 나타나는 카운트다운 위젯
 	UPROPERTY(meta = (BindWidget))
@@ -99,13 +99,6 @@ protected:
 	// 카운트다운
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_Countdown;
-
-protected:
-	UPROPERTY(EditAnywhere, Category = "Ready")
-	FLinearColor ReadyFillColor = FLinearColor(FColor::FromHex(TEXT("FFCB3D")));
-
-	UPROPERTY(EditAnywhere, Category = "Ready")
-	FLinearColor AllReadyFillColor = FLinearColor(FColor::FromHex(TEXT("7BD84E")));
 
 protected:
 	// 현재 플레이어 수
