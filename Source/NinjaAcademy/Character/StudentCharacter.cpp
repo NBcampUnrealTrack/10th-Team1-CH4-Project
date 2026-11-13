@@ -22,6 +22,12 @@
 #include "Net/UnrealNetwork.h"
 #include "UI/NAUIManagerSubsystem.h"
 
+namespace
+{
+// 위치 고정 중 회전 방향을 서버에 보내는 최소 간격(초). 약 30Hz.
+constexpr double LockedYawSyncInterval = 1.0 / 30.0;
+} // namespace
+
 AStudentCharacter::AStudentCharacter()
 {
 	DisguiseStaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Static Mesh"));
@@ -37,6 +43,9 @@ AStudentCharacter::AStudentCharacter()
 void AStudentCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 이동 고정을 해제할 때 되돌릴 기본값
+	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
 	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
 
@@ -63,6 +72,14 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
 		EnhancedInput->BindAction(MiniGameLeftAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameLeftInput);
 		EnhancedInput->BindAction(MiniGameRightAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameRightInput);
+
+		EnhancedInput->BindAction(RotationLockAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleRotationLockStarted);
+		EnhancedInput->BindAction(RotationLockAction, ETriggerEvent::Completed, this, &AStudentCharacter::HandleRotationLockEnded);
+		EnhancedInput->BindAction(RotationLockAction, ETriggerEvent::Canceled, this, &AStudentCharacter::HandleRotationLockEnded);
+
+		EnhancedInput->BindAction(PositionLockAction, ETriggerEvent::Started, this, &AStudentCharacter::HandlePositionLockStarted);
+		EnhancedInput->BindAction(PositionLockAction, ETriggerEvent::Completed, this, &AStudentCharacter::HandlePositionLockEnded);
+		EnhancedInput->BindAction(PositionLockAction, ETriggerEvent::Canceled, this, &AStudentCharacter::HandlePositionLockEnded);
 	}
 }
 
@@ -80,6 +97,26 @@ void AStudentCharacter::PawnClientRestart()
 	if (IsLocallyControlled())
 	{
 		InteractionComponent->SetComponentTickEnabled(true);
+
+		// 재빙의 시 입력 매핑이 다시 구성되므로, 버튼을 뗐다는 이벤트를 놓쳤을 수 있다.
+		ClearMovementLock();
+	}
+}
+
+void AStudentCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// 이동 고정 입력은 이 캐릭터를 조종하는 로컬 플레이어의 것만 처리한다.
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+
+	const EMovementLockMode DesiredMode = ResolveMovementLockMode();
+	if (DesiredMode != MovementLockMode)
+	{
+		SetMovementLockMode(DesiredMode);
 	}
 }
 
@@ -258,7 +295,163 @@ void AStudentCharacter::HandleExitInput(const FInputActionValue& InValue)
 		return;
 	}
 
+	// Esc 메뉴가 열리면 입력이 UI로 넘어가 버튼을 뗐다는 이벤트를 받지 못할 수 있으므로 이동 고정을 풀어 둔다.
+	ClearMovementLock();
+
 	Super::HandleExitInput(InValue);
+}
+
+void AStudentCharacter::HandleMoveInput(const FInputActionValue& InValue)
+{
+	if (MovementLockMode != EMovementLockMode::PositionLock)
+	{
+		Super::HandleMoveInput(InValue);
+		return;
+	}
+
+	// 위치 고정: 이동하지 않고, 좌우 입력(A/D)으로 제자리에서 회전한다. 앞뒤 입력(W/S)은 무시한다.
+	const FVector2D MoveInput = InValue.Get<FVector2D>();
+	if (FMath::IsNearlyZero(MoveInput.Y) || !IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	const float DeltaYaw = MoveInput.Y * PositionLockTurnRate * GetWorld()->GetDeltaSeconds();
+	AddActorWorldRotation(FRotator(0.f, DeltaYaw, 0.f));
+
+	// 서버가 아니면 돌린 방향을 서버에 알린다. 서버가 이를 다른 플레이어에게 복제한다.
+	if (!HasAuthority())
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (Now - LastLockedYawSyncTime >= LockedYawSyncInterval)
+		{
+			LastLockedYawSyncTime = Now;
+			ServerSetLockedYaw(GetActorRotation().Yaw);
+		}
+	}
+}
+
+bool AStudentCharacter::CanJumpInternal_Implementation() const
+{
+	if (MovementLockMode == EMovementLockMode::PositionLock)
+	{
+		return false;
+	}
+
+	return Super::CanJumpInternal_Implementation();
+}
+
+void AStudentCharacter::ClearMovementLock()
+{
+	bRotationLockHeld = false;
+	bPositionLockHeld = false;
+
+	if (IsLocallyControlled() && MovementLockMode != EMovementLockMode::None)
+	{
+		SetMovementLockMode(EMovementLockMode::None);
+	}
+}
+
+void AStudentCharacter::HandleRotationLockStarted(const FInputActionValue& InValue)
+{
+	bRotationLockHeld = true;
+}
+
+void AStudentCharacter::HandleRotationLockEnded(const FInputActionValue& InValue)
+{
+	bRotationLockHeld = false;
+}
+
+void AStudentCharacter::HandlePositionLockStarted(const FInputActionValue& InValue)
+{
+	bPositionLockHeld = true;
+}
+
+void AStudentCharacter::HandlePositionLockEnded(const FInputActionValue& InValue)
+{
+	bPositionLockHeld = false;
+}
+
+EMovementLockMode AStudentCharacter::ResolveMovementLockMode() const
+{
+	// 현재 모드의 버튼이 계속 눌려 있으면 유지한다. (먼저 누른 쪽 우선)
+	if (MovementLockMode == EMovementLockMode::RotationLock && bRotationLockHeld)
+	{
+		return EMovementLockMode::RotationLock;
+	}
+	if (MovementLockMode == EMovementLockMode::PositionLock && bPositionLockHeld)
+	{
+		return EMovementLockMode::PositionLock;
+	}
+
+	// 켜진 모드가 없거나 그 버튼을 뗐다면, 아직 눌려 있는 버튼 중에서 고른다.
+	// 같은 프레임에 동시에 눌렀다면 회전 고정이 우선이다.
+	if (bRotationLockHeld)
+	{
+		return EMovementLockMode::RotationLock;
+	}
+	if (bPositionLockHeld)
+	{
+		return EMovementLockMode::PositionLock;
+	}
+
+	return EMovementLockMode::None;
+}
+
+void AStudentCharacter::SetMovementLockMode(EMovementLockMode NewMode)
+{
+	// 서버도 같은 모드여야 이동 처리와 회전 복제가 맞는다.
+	// 위치 고정을 끝내는 경우를 위해 마지막으로 돌린 방향도 함께 보낸다.
+	if (!HasAuthority())
+	{
+		ServerSetMovementLockMode(NewMode, GetActorRotation().Yaw);
+	}
+
+	ApplyMovementLockMode(NewMode);
+}
+
+void AStudentCharacter::ApplyMovementLockMode(EMovementLockMode NewMode)
+{
+	MovementLockMode = NewMode;
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!IsValid(Movement))
+	{
+		return;
+	}
+
+	// 이동 방향을 바라보는 동작은 아무 모드도 아닐 때만 쓴다.
+	// 회전 고정은 이 값이 꺼진 것처럼 동작하고, 위치 고정은 이동 입력이 없으므로 의도치 않게 돌지 않도록 함께 끈다.
+	Movement->bOrientRotationToMovement = (NewMode == EMovementLockMode::None) && bDefaultOrientRotationToMovement;
+
+	// 위치 고정이 시작되면 이동 중이던 속도를 즉시 없앤다.
+	if (NewMode == EMovementLockMode::PositionLock)
+	{
+		Movement->StopMovementImmediately();
+	}
+}
+
+void AStudentCharacter::ServerSetMovementLockMode_Implementation(EMovementLockMode NewMode, float ActorYaw)
+{
+	// 위치 고정을 끝내는 순간, 오너 클라이언트가 마지막으로 돌린 방향에 맞춘다.
+	// (Unreliable로 보낸 Yaw가 유실됐더라도, 이 함수는 Reliable이므로 최종 방향은 어긋나지 않는다)
+	if (MovementLockMode == EMovementLockMode::PositionLock && NewMode != EMovementLockMode::PositionLock)
+	{
+		SetActorRotation(FRotator(0.f, ActorYaw, 0.f));
+	}
+
+	ApplyMovementLockMode(NewMode);
+}
+
+void AStudentCharacter::ServerSetLockedYaw_Implementation(float NewYaw)
+{
+	// 서버에서도 위치 고정 상태일 때만 받아들인다.
+	if (MovementLockMode != EMovementLockMode::PositionLock)
+	{
+		return;
+	}
+
+	SetActorRotation(FRotator(0.f, NewYaw, 0.f));
 }
 
 void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
