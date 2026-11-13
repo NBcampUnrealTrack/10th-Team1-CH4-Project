@@ -156,6 +156,15 @@ void ANAGameMode::InitGameState()
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+
+	if (IsValid(NAGameState) == true)
+	{
+		if (UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>())
+		{
+			// 최대 플레이어 수 반영
+			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
+		}
+	}
 }
 
 UGameEventManager* ANAGameMode::GetGameEventManager()
