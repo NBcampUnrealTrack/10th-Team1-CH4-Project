@@ -10,6 +10,7 @@
 
 class AGameStateBase;
 class UTextBlock;
+class UProgressBar;
 
 UCLASS()
 class NINJAACADEMY_API UNALobbyHUDWidget : public UUserWidget
@@ -80,6 +81,10 @@ protected:
 	// 준비 대상 전체
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_ReadyTotalCount;
+
+	// 준비 인원 비율
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> PB_ReadyPercentage;
 
 	// 준비 완료 시 나타나는 카운트다운 위젯
 	UPROPERTY(meta = (BindWidget))

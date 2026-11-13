@@ -2,6 +2,7 @@
 
 #include "UI/NALobbyHUDWidget.h"
 
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Core/NAGameState.h"
 #include "Engine/GameInstance.h"
