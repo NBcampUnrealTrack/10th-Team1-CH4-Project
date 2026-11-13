@@ -7,6 +7,7 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "Camera/CameraComponent.h"
+#include "Character/NACharacterMovementComponent.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Component/NAPlayerNameComponent.h"
@@ -58,9 +59,11 @@ ERoleType GetRoleOf(const ANAPlayerCharacter* Character)
 }
 } // namespace
 
-ANAPlayerCharacter::ANAPlayerCharacter()
+ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UNACharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
+
 
 	bReplicates = true;
 
@@ -374,6 +377,31 @@ void ANAPlayerCharacter::OnGamePhaseUpdated(EGamePhase GamePhase)
 	}
 }
 
+UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
+{
+	// "지금 동물로 변신한 상태인가?"를 판단해서, 맞으면 스켈레탈 메시를 돌려줌
+	//
+	// PlayerSkeletalMesh에 들어 있는 값은 3가지 경우가 있음
+	//  1. nullptr           : 한 번도 변신 안 함           → 학생 모습
+	//  2. 학생 기본 메시     : 변신을 풀었음(ToStudent)     → 학생 모습
+	//  3. 동물 메시          : 동물 변신(ToAnimal)          → 이때만 메시 검사 필요
+	//
+	// 물체 변신 중에는 스켈레탈 메시가 숨겨져 있으므로(bIsSkeletalMeshVisible == false) 검사 안 함
+	if (bIsSkeletalMeshVisible == false || PlayerSkeletalMesh == nullptr)
+	{
+		return nullptr;
+	}
+
+	// 2번 구분: 블루프린트에 원래 설정돼 있던 메시(= 학생 메시)와 같으면 학생 모습
+	const USkeletalMeshComponent* DefaultMesh = GetClass()->GetDefaultObject<ACharacter>()->GetMesh();
+	if (DefaultMesh != nullptr && PlayerSkeletalMesh == DefaultMesh->GetSkeletalMeshAsset())
+	{
+		return nullptr;
+	}
+
+	return GetMesh();
+}
+
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
@@ -400,15 +428,20 @@ void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 {
 	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
 
-	ECollisionResponse PawnCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
-	ECollisionResponse VisibilityCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
-	ECollisionResponse CameraCollisionResponse = bIsSkeletalMeshVisible ? ECollisionResponse::ECR_Block : ECollisionResponse::ECR_Ignore;
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, PawnCollisionResponse);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, VisibilityCollisionResponse);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECR_Ignore);
+	if (bIsSkeletalMeshVisible == false)
+	{
+		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECollisionResponse::ECR_Ignore);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECollisionResponse::ECR_Ignore);
+		return;
+	}
+
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	GetMesh()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
+	GetMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Block);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECollisionResponse::ECR_Block);
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)

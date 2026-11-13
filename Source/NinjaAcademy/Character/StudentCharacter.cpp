@@ -141,6 +141,18 @@ bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 	return Super::CanBeBaseForCharacter(Pawn);
 }
 
+UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
+{
+	// 물체 변신 = 리플리케이트된 DisguiseStaticMesh가 있음
+	if (DisguiseStaticMesh != nullptr)
+	{
+		return DisguiseStaticMeshComponent;
+	}
+
+	// 동물 변신 / 학생 모습은 부모에서 판단
+	return Super::GetDisguiseBodyComponent();
+}
+
 void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
 {
 	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
@@ -302,7 +314,9 @@ void AStudentCharacter::HandleMoveInput(const FInputActionValue& InValue)
 	}
 
 	const float DeltaYaw = MoveInput.Y * PositionLockTurnRate * GetWorld()->GetDeltaSeconds();
-	AddActorWorldRotation(FRotator(0.f, DeltaYaw, 0.f));
+
+	// CharacterMovement를 통해 돌려야 변신 메시(머리, 꼬리, 긴 물체)가 벽에 박히는 회전이 막힌다.
+	GetCharacterMovement()->MoveUpdatedComponent(FVector::ZeroVector, GetActorRotation() + FRotator(0.f, DeltaYaw, 0.f), false);
 
 	// 서버가 아니면 돌린 방향을 서버에 알린다. 서버가 이를 다른 플레이어에게 복제한다.
 	if (!HasAuthority())
