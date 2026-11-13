@@ -252,7 +252,7 @@ void UStudentMinigameComponent::EndMiniGame()
 	}
 }
 
-void UStudentMinigameComponent::CancelMiniGame()
+void UStudentMinigameComponent::CancelMiniGame(const bool bRestoreInput)
 {
 	// 미니게임은 조종하는 로컬 클라이언트에서만 진행되므로, 진행 여부는 bInMiniGame으로 판단한다.
 	// 탈락 시점에는 컨트롤러가 이미 폰에서 떨어졌을 수 있어 IsLocallyControlled()로는 판별할 수 없다.
@@ -261,8 +261,13 @@ void UStudentMinigameComponent::CancelMiniGame()
 		return;
 	}
 
-	// 여기서 ConvertInputToMainGame()을 부르지 않는다.
-	// 탈락하면 관전 전환이 입력 매핑을 새로 구성하므로, 메인게임 매핑을 복구하면 관전자에게 이동·시점 입력이 다시 붙는다.
+	// 폰이 계속 유지되는 경우(플레이어의 취소)에만 입력 매핑을 메인게임으로 되돌린다.
+	// 탈락하면 관전 전환이 입력 매핑을 새로 구성하므로, 되돌리면 관전자에게 이동·시점 입력이 다시 붙는다.
+	if (bRestoreInput)
+	{
+		ConvertInputToMainGame();
+	}
+
 	ResetMiniGameState();
 }
 

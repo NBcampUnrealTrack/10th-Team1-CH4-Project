@@ -134,7 +134,9 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 		EnhancedInput->BindAction(LookAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleLookInput);
 
-		EnhancedInput->BindAction(ExitAction, ETriggerEvent::Triggered, this, &ANAPlayerCharacter::HandleExitInput);
+		// IA_Exit에는 트리거가 없어서 Triggered는 키를 누르고 있는 동안 매 프레임 발생한다.
+		// Esc 한 번에 한 번만 처리하도록 Started를 쓴다. (미니게임 취소 직후 메뉴가 바로 뜨는 것도 막는다)
+		EnhancedInput->BindAction(ExitAction, ETriggerEvent::Started, this, &ANAPlayerCharacter::HandleExitInput);
 
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Triggered, this, &ACharacter::Jump);
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);

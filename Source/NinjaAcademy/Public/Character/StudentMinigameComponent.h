@@ -49,10 +49,13 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void TypeMiniGameCommand(const EMiniGameCommand InputCommand);
 
-	// 결과를 판정하지 않고 미니게임을 중단한다. 변신도 하지 않는다. (예: 탈락, 폰 파괴)
+	// 미니게임이 진행 중인지 여부. 미니게임을 진행하는 로컬 클라이언트에서만 true가 된다.
+	FORCEINLINE bool IsInMiniGame() const { return bInMiniGame; }
+
+	// 결과를 판정하지 않고 미니게임을 중단한다. 변신도 하지 않는다. (예: 탈락, 폰 파괴, 플레이어의 Esc 취소)
 	// 진행 중이 아니면 아무 동작도 하지 않으므로, 로컬 플레이어 여부와 관계없이 호출해도 된다.
-	// 입력 매핑은 되돌리지 않는다. 탈락 시에는 관전 전환이 입력 매핑을 새로 구성하기 때문이다.
-	void CancelMiniGame();
+	// bRestoreInput: 입력 매핑을 메인게임으로 되돌릴지 여부. 폰이 계속 유지되는 경우(플레이어의 취소)에만 true로 넘긴다.
+	void CancelMiniGame(const bool bRestoreInput = false);
 
 	// 미니게임을 진행하는 로컬 플레이어의 클라이언트에서만 사용하는 값. 복제하지 않는다.
 	UPROPERTY()
