@@ -72,7 +72,7 @@ private:
 	void StartMiniGame();
 
 	// 맞힌 개수로 결과(Fail/Partial/Success)를 판정하고 미니게임을 끝낸다.
-	// 모든 커맨드를 맞혔을 때와 제한시간이 끝났을 때 호출된다.
+	// 모든 커맨드를 처리했을 때(맞히거나 틀렸을 때)와 제한시간이 끝났을 때 호출된다.
 	void EndMiniGame();
 
 	// 미니게임 진행 상태를 모두 초기화한다: 타이머, UI, 진행 플래그, 입력한 커맨드.
@@ -97,14 +97,11 @@ private:
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
 	int32 MaxCommandLength;
 
-	// 커맨드를 틀렸을 때 이후 입력을 무시하는 시간(초). 방향키 연타로 미니게임을 쉽게 통과하는 것을 막는다.
-	float WrongInputLockDuration;
+	// 지금까지 처리한(맞히거나 틀린) 커맨드 개수. 다음에 입력할 커맨드는 TargetMiniGameCommand[CurrentCommandIndex]이다.
+	int32 CurrentCommandIndex = 0;
 
-	// 지금까지 순서대로 맞힌 커맨드 개수. 틀린 입력은 버리므로, 다음에 입력할 커맨드는 TargetMiniGameCommand[CorrectCommandCount]이다.
+	// 처리한 커맨드 중 맞힌 개수. 결과(Fail/Partial/Success) 판정에 쓴다.
 	int32 CorrectCommandCount = 0;
-
-	// 이 시각(월드 시간, 초) 전까지는 입력을 무시한다. 틀린 입력이 들어오면 갱신되고, 미니게임이 시작되거나 끝나면 0으로 되돌린다.
-	double InputLockEndTime = 0.0;
 
 	FTimerHandle MiniGameTimerHandle;
 };
