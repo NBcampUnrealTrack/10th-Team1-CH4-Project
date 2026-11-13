@@ -2,12 +2,12 @@
 
 #include "UI/NALobbyHUDWidget.h"
 
-#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Core/NAGameState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Manager/GameEventManager.h"
+#include "UI/Common/NAProgressBar.h"
 
 void UNALobbyHUDWidget::NativeConstruct()
 {
@@ -80,9 +80,8 @@ void UNALobbyHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
 		// 준비 대상 전체
 		Txt_ReadyTotalCount->SetText(FText::AsNumber(CurrentPlayerCount));
 
-		// 준비 비율 프로그래스 바
-		const float ReadyPercentage = static_cast<float>(ReadyPlayerCount) / CurrentPlayerCount;
-		PB_ReadyPercentage->SetPercent(ReadyPercentage);
+		// 준비 프로그래스 바
+		RefreshReadyProgressBar();
 
 		// 카운트다운 진행 - HUD가 늦게 생성되어 카운트다운이 이미 진행 중일 때 처리
 		HandleLobbyCountdownEndServerTimeUpdated(NAGameState->GetLobbyCountdownEndServerTime());
@@ -187,20 +186,7 @@ FText UNALobbyHUDWidget::ToDisplayCountdownText(float RemainingTime) const
 
 void UNALobbyHUDWidget::RefreshReadyProgressBar()
 {
-	// 모든 플레이어 준비 여부
-	const bool bAllReady = _TotalPlayerCount > 0 &&
-						   _ReadyPlayerCount >= _TotalPlayerCount;
-
-	if (bAllReady)
-	{
-		PB_ReadyPercentage->SetPercent(1.f);
-		PB_ReadyPercentage->SetFillColorAndOpacity(AllReadyFillColor);
-	}
-	else
-	{
-		PB_ReadyPercentage->SetPercent(static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount);
-		PB_ReadyPercentage->SetFillColorAndOpacity(ReadyFillColor);
-	}
+	NAPB_ReadyPercentage->SetPercent(static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount);
 }
 
 void UNALobbyHUDWidget::UpdateCountdown()
