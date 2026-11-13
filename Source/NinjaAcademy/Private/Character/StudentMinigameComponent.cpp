@@ -2,22 +2,22 @@
 
 #include "Character/StudentMinigameComponent.h"
 
-#include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
-
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/GamePhase.h"
 #include "Data/Enum/MiniGameResult.h"
-#include "Engine/GameInstance.h"
-#include "Engine/LocalPlayer.h"
-#include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NAUIManagerSubsystem.h"
+
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 namespace
 {
@@ -88,26 +88,15 @@ void UStudentMinigameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason
 	Super::EndPlay(EndPlayReason);
 }
 
-void UStudentMinigameComponent::SetOwner(AStudentCharacter* Owner)
+void UStudentMinigameComponent::ConvertInputToMiniGame()
 {
-	if (!IsValid(Owner))
+	AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>();
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerCharacter) || !IsValid(OwnerController))
 	{
 		return;
 	}
 
-	OwnerCharacter = Owner;
-
-	SetSetting();
-}
-
-void UStudentMinigameComponent::SetSetting()
-{
-	// TODO: 학생 캐릭터로 교체
-	OwnerController = OwnerCharacter && OwnerCharacter->GetController() ? Cast<ANAPlayerController>(OwnerCharacter->GetController()) : nullptr;
-}
-
-void UStudentMinigameComponent::ConvertInputToMiniGame()
-{
 	// 미니게임이 끝나고 캐릭터가 계속 달리는 것을 방지하기 위해 강제로 달리기를 멈춤
 	OwnerCharacter->ForceStopRunning();
 
@@ -126,6 +115,13 @@ void UStudentMinigameComponent::ConvertInputToMiniGame()
 
 void UStudentMinigameComponent::ConvertInputToMainGame()
 {
+	// 조종하는 컨트롤러가 없으면 되돌릴 입력 설정도 없다.
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerController))
+	{
+		return;
+	}
+
 	// 메인게임 IMC로 전환
 	if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OwnerController->GetLocalPlayer()))
 	{
@@ -140,7 +136,7 @@ void UStudentMinigameComponent::ConvertInputToMainGame()
 
 void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 {
-	if (OwnerCharacter->IsLocallyControlled() == false)
+	if (IsOwnerLocallyControlled() == false)
 	{
 		return;
 	}
@@ -165,7 +161,7 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand InputCommand)
 {
 	UE_LOG(LogTemp, Warning, TEXT("Input Command: %d"), static_cast<int32>(InputCommand));
-	if (OwnerCharacter->IsLocallyControlled() == false)
+	if (IsOwnerLocallyControlled() == false)
 	{
 		return;
 	}
@@ -232,7 +228,7 @@ void UStudentMinigameComponent::StartMiniGame()
 
 void UStudentMinigameComponent::EndMiniGame()
 {
-	if (OwnerCharacter->IsLocallyControlled() == false)
+	if (IsOwnerLocallyControlled() == false)
 	{
 		return;
 	}
@@ -269,7 +265,10 @@ void UStudentMinigameComponent::EndMiniGame()
 	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
 	if (Result != EMiniGameResult::Fail)
 	{
-		OwnerCharacter->Disguise(Result);
+		if (AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>())
+		{
+			OwnerCharacter->Disguise(Result);
+		}
 	}
 }
 
@@ -360,13 +359,23 @@ void UStudentMinigameComponent::RemoveMiniGameUI()
 	CachedUIManager.Reset();
 }
 
+ANAPlayerController* UStudentMinigameComponent::GetOwnerController() const
+{
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	return IsValid(OwnerPawn) ? OwnerPawn->GetController<ANAPlayerController>() : nullptr;
+}
+
+bool UStudentMinigameComponent::IsOwnerLocallyControlled() const
+{
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	return IsValid(OwnerPawn) && OwnerPawn->IsLocallyControlled();
+}
+
 UNAUIManagerSubsystem* UStudentMinigameComponent::FindUIManager() const
 {
 	// 폰의 컨트롤러 → LocalPlayer → 서브시스템 순서로 찾는다.
 	// 리슨 서버 호스트에서 다른 플레이어의 컨트롤러는 LocalPlayer가 없으므로 nullptr를 반환한다.
-	// 캐싱된 OwnerCharacter는 초기화 시점에 의존하므로, 오너는 사용할 때 GetOwner()로 얻는다.
-	const APawn* OwnerPawn = GetOwner<APawn>();
-	const APlayerController* PC = IsValid(OwnerPawn) ? OwnerPawn->GetController<APlayerController>() : nullptr;
+	const ANAPlayerController* PC = GetOwnerController();
 	const ULocalPlayer* LocalPlayer = IsValid(PC) ? PC->GetLocalPlayer() : nullptr;
 
 	return IsValid(LocalPlayer) ? LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>() : nullptr;
@@ -393,8 +402,7 @@ void UStudentMinigameComponent::ServerCreateMiniGameCommand_Implementation(const
 void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<EMiniGameCommand>& NewCommand)
 {
 	// RPC가 도착하기 전에 조종 권한을 잃은 경우(예: 수리검에 맞아 탈락)에는 미니게임을 시작하지 않는다.
-	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
-	if (!OwnerPawn || !OwnerPawn->IsLocallyControlled())
+	if (IsOwnerLocallyControlled() == false)
 	{
 		return;
 	}
