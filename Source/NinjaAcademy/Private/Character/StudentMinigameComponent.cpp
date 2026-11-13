@@ -55,7 +55,6 @@ void UStudentMinigameComponent::BeginPlay()
 		{
 			MiniGameDuration = GameSettingManager->GetStudentMiniGameDuration();
 			MaxCommandLength = GameSettingManager->GetStudentMaxCommandLength();
-			WrongInputLockDuration = GameSettingManager->GetStudentWrongInputLockDuration();
 		}
 	}
 }

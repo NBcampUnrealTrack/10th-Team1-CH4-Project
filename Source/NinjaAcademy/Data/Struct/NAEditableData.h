@@ -33,9 +33,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Editable", meta = (AllowPrivateAccess = "true", ClampMin = "1"))
 	int32 MaxCommandLength = 40; // 서버가 허용하는 커맨드 개수의 상한
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Editable", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
-	float WrongInputLockDuration = 0.4f; // 커맨드를 틀렸을 때 이후 입력을 무시하는 시간(초)
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Editable")
 	int32 MinPassScore = 50; // 합격 최소 점수
 
