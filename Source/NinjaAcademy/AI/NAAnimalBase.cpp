@@ -4,6 +4,7 @@
 #include "AI/NAAnimalBase.h"
 #include "NAAIController.h"
 #include "NinjaAcademy.h"
+#include "Character/NACharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Component/AnimalCryingComponent.h"
 #include "Component/AnimalEatingComponent.h"
@@ -12,7 +13,8 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
 
-ANAAnimalBase::ANAAnimalBase()
+ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UNACharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = false;
 	bReplicates = true;

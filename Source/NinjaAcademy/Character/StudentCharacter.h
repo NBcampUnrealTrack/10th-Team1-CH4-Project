@@ -48,6 +48,10 @@ protected:
 	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
 
 public:
+	// 물체 변신이면 DisguiseStaticMeshComponent, 동물 변신이면 스켈레탈 메시
+	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const override;
+
+public:
 	// 미니게임 결과가 Partial 또는 Success일 때 호출된다. 결과는 변신 점수 계산에 쓰인다.
 	void Disguise(EMiniGameResult MiniGameResult);
 
