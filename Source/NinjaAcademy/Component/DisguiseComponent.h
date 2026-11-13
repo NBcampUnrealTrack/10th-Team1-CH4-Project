@@ -12,7 +12,6 @@
 
 class UDisguiseManager;
 class ANAPlayerController;
-class AStudentCharacter;
 class UInteractionComponent;
 class UStudentMinigameComponent;
 class USkeletalMesh;
@@ -40,9 +39,6 @@ public:
 	void Disguise(EMiniGameResult MiniGameResult); // 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다.
 	void Undisguise();
 
-	void SetOwner(AStudentCharacter* Owner);
-	void SetSetting();
-
 	EPlayerFormType GetPlayerForm() const { return PlayerForm; }
 	void SetPlayerForm(EPlayerFormType NewForm);
 	FOnPlayerFormChanged OnPlayerFormChanged;
@@ -57,18 +53,21 @@ public:
 private:
 	void ResetDisguiseCooldown();
 
+	/**
+	 * 컨트롤러는 캐싱하지 않고 사용할 때마다 얻는다. BeginPlay 시점에는 아직 빙의 전일 수 있고,
+	 * 탈락 등으로 빙의가 풀리면 캐싱한 값이 오래된 값이 되기 때문이다.
+	 * @return 오너 캐릭터를 지금 조종하는 컨트롤러. 조종하는 컨트롤러가 없으면 nullptr.
+	 */
+	ANAPlayerController* GetOwnerController() const;
+
+	/**
+	 * 오너 캐릭터가 가진 컴포넌트는 복사해 두지 않고, 필요할 때 오너의 getter로 가져온다.
+	 * @return 오너가 학생 캐릭터가 아니면 nullptr.
+	 */
+	UInteractionComponent* GetOwnerInteractionComponent() const;
+	UStudentMinigameComponent* GetOwnerMinigameComponent() const;
+
 protected:
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<AStudentCharacter> OwnerCharacter;
-
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<ANAPlayerController> OwnerController;
-
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<UInteractionComponent> InteractionComponent;
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<UStudentMinigameComponent> StudentMinigameComponent;
-
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UDisguiseManager> DisguiseManager;
 

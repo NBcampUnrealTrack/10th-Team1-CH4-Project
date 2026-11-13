@@ -47,9 +47,6 @@ protected:
 	// Pawn A가 Pawn B를 밟으려 할 때 B에서 아래 함수 호출 후 A에 반환, true면 발판 삼아 올라갈 수 있음
 	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
 
-protected:
-	virtual void SetActorComponentSetting() override;
-
 public:
 	// 미니게임 결과가 Partial 또는 Success일 때 호출된다. 결과는 변신 점수 계산에 쓰인다.
 	void Disguise(EMiniGameResult MiniGameResult);

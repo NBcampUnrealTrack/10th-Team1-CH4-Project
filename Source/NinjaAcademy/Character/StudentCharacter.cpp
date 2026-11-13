@@ -141,16 +141,6 @@ bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 	return Super::CanBeBaseForCharacter(Pawn);
 }
 
-void AStudentCharacter::SetActorComponentSetting()
-{
-	Super::SetActorComponentSetting();
-
-	if (IsValid(DisguiseComponent))
-	{
-		DisguiseComponent->SetOwner(this);
-	}
-}
-
 void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
 {
 	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
