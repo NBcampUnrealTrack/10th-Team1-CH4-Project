@@ -80,6 +80,10 @@ void UNALobbyHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
 		// 준비 대상 전체
 		Txt_ReadyTotalCount->SetText(FText::AsNumber(CurrentPlayerCount));
 
+		// 준비 비율 프로그래스 바
+		const float ReadyPercentage = static_cast<float>(ReadyPlayerCount) / CurrentPlayerCount;
+		PB_ReadyPercentage->SetPercent(ReadyPercentage);
+
 		// 카운트다운 진행 - HUD가 늦게 생성되어 카운트다운이 이미 진행 중일 때 처리
 		HandleLobbyCountdownEndServerTimeUpdated(NAGameState->GetLobbyCountdownEndServerTime());
 	}
@@ -87,14 +91,28 @@ void UNALobbyHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
 
 void UNALobbyHUDWidget::HandleCurrentPlayerCountUpdated(int32 PlayerCount)
 {
+	Txt_CurrentPlayerCount->SetText(FText::AsNumber(PlayerCount));
+	Txt_ReadyTotalCount->SetText(FText::AsNumber(PlayerCount));
+
+	_TotalPlayerCount = PlayerCount;
+
+	const float ReadyPercentage = static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount;
+	PB_ReadyPercentage->SetPercent(ReadyPercentage);
 }
 
 void UNALobbyHUDWidget::HandleMaxPlayerCountUpdated(int32 MaxPlayerCount)
 {
+	Txt_MaxPlayerCount->SetText(FText::AsNumber(MaxPlayerCount));
 }
 
 void UNALobbyHUDWidget::HandleReadyPlayerCountUpdated(int32 ReadyPlayerCount)
 {
+	Txt_ReadyPlayerCount->SetText(FText::AsNumber(ReadyPlayerCount));
+
+	_ReadyPlayerCount = ReadyPlayerCount;
+
+	const float ReadyPercentage = static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount;
+	PB_ReadyPercentage->SetPercent(ReadyPercentage);
 }
 
 void UNALobbyHUDWidget::HandleLobbyCountdownEndServerTimeUpdated(double NewLobbyCountdownEndServerTime)

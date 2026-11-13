@@ -98,6 +98,13 @@ protected:
 	TObjectPtr<UTextBlock> Txt_Countdown;
 
 protected:
+	// 현재 플레이어 수
+	int32 _TotalPlayerCount = 1;
+
+	// 준비 플레이어 수
+	int32 _ReadyPlayerCount = 0;
+
+protected:
 	// 카운트다운 종료 서버 시각
 	double CountdownEndServerTime = 0.0;
 
