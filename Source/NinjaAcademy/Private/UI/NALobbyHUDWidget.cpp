@@ -93,7 +93,7 @@ void UNALobbyHUDWidget::HandleMaxPlayerCountUpdated(int32 MaxPlayerCount)
 {
 }
 
-void UNALobbyHUDWidget::HandleReadyPlayerCountUpdated(int32 MaxPlayerCount)
+void UNALobbyHUDWidget::HandleReadyPlayerCountUpdated(int32 ReadyPlayerCount)
 {
 }
 

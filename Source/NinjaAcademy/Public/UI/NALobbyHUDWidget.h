@@ -37,7 +37,7 @@ protected:
 	void HandleMaxPlayerCountUpdated(int32 MaxPlayerCount);
 
 	// 준비 인원 수 변경 이벤트 핸들러
-	void HandleReadyPlayerCountUpdated(int32 MaxPlayerCount);
+	void HandleReadyPlayerCountUpdated(int32 ReadyPlayerCount);
 
 	// 방 코드 변경 이벤트 핸들러
 	// TODO
