@@ -32,8 +32,20 @@ void UDisguiseComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 원래 외형(기본 메시·애님·캡슐)은 변신하면 바뀌어 나중에는 읽을 수 없으므로 BeginPlay에서 기억해 둔다.
+	// 컨트롤러가 필요 없는 값이라 빙의 여부와 상관없이 설정된다.
+	if (const AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>())
+	{
+		DefaultSkeletalMesh = OwnerCharacter->GetMesh()->GetSkeletalMeshAsset();
+		DefaultAnimClass = OwnerCharacter->GetMesh()->GetAnimClass();
+		DefaultCapsuleHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		DefaultCapsuleRadius = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius();
+	}
+
 	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
 	{
+		DisguiseManager = GetWorld()->GetGameInstance()->GetSubsystem<UDisguiseManager>();
+
 		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
 		if (IsValid(GameSettingManager))
 		{
@@ -44,11 +56,7 @@ void UDisguiseComponent::BeginPlay()
 
 void UDisguiseComponent::HandleDisguiseInput()
 {
-	if (!IsValid(OwnerCharacter))
-	{
-		return;
-	}
-
+	ANAPlayerController* OwnerController = GetOwnerController();
 	if (!IsValid(OwnerController))
 	{
 		return;
@@ -92,7 +100,8 @@ void UDisguiseComponent::HandleDisguiseInput()
 
 void UDisguiseComponent::TryToDisguiseInLobby()
 {
-	if (!IsValid(DisguiseManager) || !IsValid(StudentMinigameComponent))
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerController) || !IsValid(DisguiseManager) || !IsValid(GetOwnerMinigameComponent()))
 	{
 		return;
 	}
@@ -111,6 +120,13 @@ void UDisguiseComponent::TryToDisguiseInLobby()
 void UDisguiseComponent::TryToDisguiseInPlay()
 {
 	if (!bCanDisguise)
+	{
+		return;
+	}
+
+	UInteractionComponent* InteractionComponent = GetOwnerInteractionComponent();
+	UStudentMinigameComponent* StudentMinigameComponent = GetOwnerMinigameComponent();
+	if (!IsValid(InteractionComponent) || !IsValid(StudentMinigameComponent))
 	{
 		return;
 	}
@@ -155,7 +171,8 @@ void UDisguiseComponent::TryToDisguiseInPlay()
 
 void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 {
-	if (!IsValid(DisguiseManager))
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerController) || !IsValid(DisguiseManager))
 	{
 		return;
 	}
@@ -176,7 +193,8 @@ void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 
 void UDisguiseComponent::Undisguise()
 {
-	if (!IsValid(DisguiseManager))
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerController) || !IsValid(DisguiseManager))
 	{
 		return;
 	}
@@ -191,44 +209,22 @@ void UDisguiseComponent::Undisguise()
 	DisguiseManager->Undisguise(OwnerController);
 }
 
-void UDisguiseComponent::SetOwner(AStudentCharacter* Owner)
+ANAPlayerController* UDisguiseComponent::GetOwnerController() const
 {
-	if (!IsValid(Owner))
-	{
-		return;
-	}
-
-	OwnerCharacter = Owner;
-
-	SetSetting();
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	return IsValid(OwnerPawn) ? OwnerPawn->GetController<ANAPlayerController>() : nullptr;
 }
 
-void UDisguiseComponent::SetSetting()
+UInteractionComponent* UDisguiseComponent::GetOwnerInteractionComponent() const
 {
-	if (!IsValid(OwnerCharacter))
-	{
-		return;
-	}
+	const AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>();
+	return IsValid(OwnerCharacter) ? OwnerCharacter->GetInteractionComponent() : nullptr;
+}
 
-	if (!IsValid(OwnerCharacter->GetController()))
-	{
-		return;
-	}
-
-	OwnerController = Cast<ANAPlayerController>(OwnerCharacter->GetController());
-
-	InteractionComponent = OwnerCharacter->GetInteractionComponent();
-	StudentMinigameComponent = OwnerCharacter->GetStudentMinigameComponent();
-
-	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameInstance()))
-	{
-		DisguiseManager = GetWorld()->GetGameInstance()->GetSubsystem<UDisguiseManager>();
-	}
-
-	DefaultSkeletalMesh = OwnerCharacter->GetMesh()->GetSkeletalMeshAsset();
-	DefaultAnimClass = OwnerCharacter->GetMesh()->GetAnimClass();
-	DefaultCapsuleHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	DefaultCapsuleRadius = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius();
+UStudentMinigameComponent* UDisguiseComponent::GetOwnerMinigameComponent() const
+{
+	const AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>();
+	return IsValid(OwnerCharacter) ? OwnerCharacter->GetStudentMinigameComponent() : nullptr;
 }
 
 void UDisguiseComponent::SetPlayerForm(EPlayerFormType NewForm)
