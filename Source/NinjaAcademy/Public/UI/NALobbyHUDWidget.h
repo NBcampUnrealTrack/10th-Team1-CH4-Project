@@ -56,6 +56,9 @@ protected:
 	// 카운트다운 타이머 비활성화
 	void DeactivateCountdown();
 
+	// 표시용 카운트다운 텍스트
+	FText ToDisplayCountdownText(float RemainingTime) const;
+
 protected:
 	// 카운트다운 업데이트
 	void UpdateCountdown();

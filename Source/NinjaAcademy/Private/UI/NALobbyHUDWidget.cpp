@@ -138,7 +138,7 @@ void UNALobbyHUDWidget::ActivateCountdown()
 	const float RemainingTime = CountdownEndServerTime - GetServerWorldTimeSeconds();
 
 	// 카운트다운 시간 설정
-	Txt_Countdown->SetText(FText::AsNumber(FMath::CeilToInt(RemainingTime)));
+	Txt_Countdown->SetText(ToDisplayCountdownText(RemainingTime));
 
 	if (UWorld* World = GetWorld())
 	{
@@ -164,6 +164,11 @@ void UNALobbyHUDWidget::DeactivateCountdown()
 	}
 }
 
+FText UNALobbyHUDWidget::ToDisplayCountdownText(float RemainingTime) const
+{
+	return FText::AsNumber(FMath::FloorToInt(RemainingTime));
+}
+
 void UNALobbyHUDWidget::UpdateCountdown()
 {
 	// 남은 카운트다운 시간
@@ -177,5 +182,5 @@ void UNALobbyHUDWidget::UpdateCountdown()
 	}
 
 	// 카운트다운 시간 설정
-	Txt_Countdown->SetText(FText::AsNumber(FMath::CeilToInt(RemainingTime)));
+	Txt_Countdown->SetText(ToDisplayCountdownText(RemainingTime));
 }
