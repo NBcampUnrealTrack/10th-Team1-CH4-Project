@@ -59,6 +59,9 @@ protected:
 	// 표시용 카운트다운 텍스트
 	FText ToDisplayCountdownText(float RemainingTime) const;
 
+	// 준비 비율 프로그래스 바 새로고침
+	void RefreshReadyProgressBar();
+
 protected:
 	// 카운트다운 업데이트
 	void UpdateCountdown();
@@ -96,6 +99,13 @@ protected:
 	// 카운트다운
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_Countdown;
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "Ready")
+	FLinearColor ReadyFillColor = FLinearColor(FColor::FromHex(TEXT("FFCB3D")));
+
+	UPROPERTY(EditAnywhere, Category = "Ready")
+	FLinearColor AllReadyFillColor = FLinearColor(FColor::FromHex(TEXT("7BD84E")));
 
 protected:
 	// 현재 플레이어 수

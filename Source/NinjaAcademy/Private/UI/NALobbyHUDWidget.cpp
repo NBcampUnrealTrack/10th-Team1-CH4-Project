@@ -96,8 +96,7 @@ void UNALobbyHUDWidget::HandleCurrentPlayerCountUpdated(int32 PlayerCount)
 
 	_TotalPlayerCount = PlayerCount;
 
-	const float ReadyPercentage = static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount;
-	PB_ReadyPercentage->SetPercent(ReadyPercentage);
+	RefreshReadyProgressBar();
 }
 
 void UNALobbyHUDWidget::HandleMaxPlayerCountUpdated(int32 MaxPlayerCount)
@@ -111,8 +110,7 @@ void UNALobbyHUDWidget::HandleReadyPlayerCountUpdated(int32 ReadyPlayerCount)
 
 	_ReadyPlayerCount = ReadyPlayerCount;
 
-	const float ReadyPercentage = static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount;
-	PB_ReadyPercentage->SetPercent(ReadyPercentage);
+	RefreshReadyProgressBar();
 }
 
 void UNALobbyHUDWidget::HandleLobbyCountdownEndServerTimeUpdated(double NewLobbyCountdownEndServerTime)
@@ -185,6 +183,24 @@ void UNALobbyHUDWidget::DeactivateCountdown()
 FText UNALobbyHUDWidget::ToDisplayCountdownText(float RemainingTime) const
 {
 	return FText::AsNumber(FMath::FloorToInt(RemainingTime));
+}
+
+void UNALobbyHUDWidget::RefreshReadyProgressBar()
+{
+	// 모든 플레이어 준비 여부
+	const bool bAllReady = _TotalPlayerCount > 0 &&
+						   _ReadyPlayerCount >= _TotalPlayerCount;
+
+	if (bAllReady)
+	{
+		PB_ReadyPercentage->SetPercent(1.f);
+		PB_ReadyPercentage->SetFillColorAndOpacity(AllReadyFillColor);
+	}
+	else
+	{
+		PB_ReadyPercentage->SetPercent(static_cast<float>(_ReadyPlayerCount) / _TotalPlayerCount);
+		PB_ReadyPercentage->SetFillColorAndOpacity(ReadyFillColor);
+	}
 }
 
 void UNALobbyHUDWidget::UpdateCountdown()
