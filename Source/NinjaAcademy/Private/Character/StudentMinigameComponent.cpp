@@ -7,11 +7,14 @@
 
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerController.h"
+#include "Data/Enum/GamePhase.h"
 #include "Data/Enum/MiniGameResult.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NAUIManagerSubsystem.h"
@@ -56,11 +59,29 @@ void UStudentMinigameComponent::BeginPlay()
 			MiniGameDuration = GameSettingManager->GetStudentMiniGameDuration();
 			MaxCommandLength = GameSettingManager->GetStudentMaxCommandLength();
 		}
+
+		// 게임 단계가 바뀌면 진행 중인 미니게임을 정리하기 위해 구독한다.
+		UGameEventManager* GameEventManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameEventManager>();
+		if (IsValid(GameEventManager))
+		{
+			GameEventManager->OnGamePhaseUpdated.AddUObject(this, &UStudentMinigameComponent::HandleGamePhaseUpdated);
+		}
 	}
 }
 
 void UStudentMinigameComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (const UWorld* World = GetWorld())
+	{
+		if (const UGameInstance* GameInstance = World->GetGameInstance())
+		{
+			if (UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>())
+			{
+				GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
+			}
+		}
+	}
+
 	// 폰이 파괴되거나 레벨이 바뀔 때 미니게임 UI와 타이머가 남지 않도록 하는 안전망
 	CancelMiniGame();
 
@@ -269,6 +290,22 @@ void UStudentMinigameComponent::CancelMiniGame(const bool bRestoreInput)
 	}
 
 	ResetMiniGameState();
+}
+
+void UStudentMinigameComponent::HandleGamePhaseUpdated(const EGamePhase GamePhase)
+{
+	// 미니게임은 준비·플레이 단계에서만 진행한다. UIManager가 미니게임 UI를 닫는 기준과 같다.
+	if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
+	{
+		return;
+	}
+
+	// 그 밖의 단계(예: Finished)로 넘어갈 때 중단하지 않으면 타이머가 끝나는 순간 결과 화면 뒤에서 변신이 실행될 수 있다.
+	// 이 경우 폰은 그대로 유지되므로 입력 매핑도 메인게임으로 되돌린다.
+	// 되돌리지 않으면 이동 입력 무시(SetIgnoreMoveInput)가 컨트롤러에 남는데,
+	// 레벨 이동은 심리스 트래블이라 컨트롤러가 유지되어 다음 레벨에서도 이동할 수 없게 될 수 있다.
+	// 진행 중이 아니거나 로컬 플레이어의 폰이 아니면 CancelMiniGame이 바로 반환한다.
+	CancelMiniGame(true);
 }
 
 void UStudentMinigameComponent::ResetMiniGameState()
