@@ -55,7 +55,6 @@ void UStudentMinigameComponent::BeginPlay()
 		{
 			MiniGameDuration = GameSettingManager->GetStudentMiniGameDuration();
 			MaxCommandLength = GameSettingManager->GetStudentMaxCommandLength();
-			WrongInputLockDuration = GameSettingManager->GetStudentWrongInputLockDuration();
 		}
 	}
 }
@@ -136,8 +135,8 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 	ConvertInputToMiniGame();
 
 	TargetMiniGameCommand.Reset();
+	CurrentCommandIndex = 0;
 	CorrectCommandCount = 0;
-	InputLockEndTime = 0.0;
 
 	ServerCreateMiniGameCommand(CommandLength);
 }
@@ -150,36 +149,27 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		return;
 	}
 
-	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 끝까지 입력한 뒤의 입력은 무시한다.
-	if (TargetMiniGameCommand.IsValidIndex(CorrectCommandCount) == false)
+	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 모든 커맨드를 처리한 뒤의 입력은 무시한다.
+	if (TargetMiniGameCommand.IsValidIndex(CurrentCommandIndex) == false)
 	{
 		return;
 	}
 
-	// 틀린 입력 직후에는 잠시 모든 입력을 무시한다.
-	const double CurrentTime = GetWorld()->GetTimeSeconds();
-	if (CurrentTime < InputLockEndTime)
+	// 맞든 틀리든 이 커맨드는 처리된 것으로 보고 다음 커맨드로 넘어간다. 맞힌 경우에만 정답 수가 오른다.
+	if (InputCommand == TargetMiniGameCommand[CurrentCommandIndex])
 	{
-		return;
+		++CorrectCommandCount;
 	}
+	++CurrentCommandIndex;
 
-	// 틀린 입력은 실패 처리하지 않고 버린다. 지금까지 맞힌 개수는 유지되고, 잠시 입력이 막힌다.
-	if (InputCommand != TargetMiniGameCommand[CorrectCommandCount])
-	{
-		InputLockEndTime = CurrentTime + WrongInputLockDuration;
-		return;
-	}
-
-	++CorrectCommandCount;
-
-	// 맞힌 커맨드를 미니게임 UI에서 제거
+	// 처리한 커맨드를 미니게임 UI에서 제거 (정답/오답 구분 없이 동일)
 	if (UNACommandInputWidget* CommandInput = MiniGameUIInstance.Get())
 	{
 		CommandInput->PopFrontCommand();
 	}
 
-	// 제한시간 안에 모든 커맨드를 맞히면 기다리지 않고 바로 끝낸다.
-	if (CorrectCommandCount == TargetMiniGameCommand.Num())
+	// 모든 커맨드를 처리하면 제한시간을 기다리지 않고 바로 끝낸다.
+	if (CurrentCommandIndex == TargetMiniGameCommand.Num())
 	{
 		EndMiniGame();
 	}
@@ -290,8 +280,8 @@ void UStudentMinigameComponent::ResetMiniGameState()
 	RemoveMiniGameUI();
 
 	TargetMiniGameCommand.Reset();
+	CurrentCommandIndex = 0;
 	CorrectCommandCount = 0;
-	InputLockEndTime = 0.0;
 }
 
 void UStudentMinigameComponent::AddMiniGameUI()
@@ -375,8 +365,8 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	}
 
 	TargetMiniGameCommand = NewCommand;
+	CurrentCommandIndex = 0;
 	CorrectCommandCount = 0;
-	InputLockEndTime = 0.0;
 
 	StartMiniGame();
 }

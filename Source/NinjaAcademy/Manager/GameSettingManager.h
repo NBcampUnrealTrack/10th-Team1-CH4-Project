@@ -98,10 +98,6 @@ public:
 	FORCEINLINE int32 GetStudentMaxCommandLength() const { return NAEditableData.MaxCommandLength; }
 	bool SetStudentMaxCommandLength(int32 NewStudentMaxCommandLength);
 
-	// 학생의 변신 딜레이
-	FORCEINLINE float GetStudentWrongInputLockDuration() const { return NAEditableData.WrongInputLockDuration; }
-	bool SetStudentWrongInputLockDuration(float NewStudentWrongInputLockDuration);
-
 	// 합격 최소 점수 (0 이상)
 	FORCEINLINE int32 GetMinPassScore() const { return NAEditableData.MinPassScore; }
 	bool SetMinPassScore(int32 NewMinPassScore);

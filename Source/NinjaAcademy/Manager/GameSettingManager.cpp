@@ -123,17 +123,6 @@ bool UGameSettingManager::SetStudentMaxCommandLength(int32 NewStudentMaxCommandL
 	return true;
 }
 
-bool UGameSettingManager::SetStudentWrongInputLockDuration(float NewStudentWrongInputLockDuration)
-{
-	if (NewStudentWrongInputLockDuration < 0.f)
-	{
-		return false;
-	}
-
-	NAEditableData.WrongInputLockDuration = NewStudentWrongInputLockDuration;
-	return true;
-}
-
 bool UGameSettingManager::SetMinPassScore(int32 NewMinPassScore)
 {
 	if (NewMinPassScore < NASystemData.MinMinPassScore)
