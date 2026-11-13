@@ -248,6 +248,19 @@ void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
 	DisguiseComponent->HandleDisguiseInput();
 }
 
+void AStudentCharacter::HandleExitInput(const FInputActionValue& InValue)
+{
+	// 미니게임 중에는 Esc가 메뉴 대신 미니게임을 취소한다.
+	if (IsValid(StudentMinigameComponent) && StudentMinigameComponent->IsInMiniGame())
+	{
+		// 폰이 계속 유지되므로 이동·시점 입력도 메인게임 상태로 되돌린다.
+		StudentMinigameComponent->CancelMiniGame(true);
+		return;
+	}
+
+	Super::HandleExitInput(InValue);
+}
+
 void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 {
 	if (!IsLocallyControlled() || !IsValid(GetWorld()))

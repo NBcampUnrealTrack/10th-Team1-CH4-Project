@@ -93,9 +93,10 @@ private:
 
 	void HandleLookInput(const FInputActionValue& InValue);
 
-	void HandleExitInput(const FInputActionValue& InValue);
-
 protected:
+	// Esc 입력. 학생이 미니게임 중에 Esc로 미니게임을 취소할 수 있도록 virtual로 변경.
+	virtual void HandleExitInput(const FInputActionValue& InValue);
+
 	/* Capsule Component & Skeletal Mesh Component */
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
 	bool bIsSkeletalMeshVisible = true;

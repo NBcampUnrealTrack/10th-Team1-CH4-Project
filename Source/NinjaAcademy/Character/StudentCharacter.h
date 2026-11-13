@@ -33,6 +33,9 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PawnClientRestart() override;
 
+	// Esc: 미니게임 중이면 미니게임을 취소하고, 아니면 기본 동작(Esc 메뉴 표시)을 한다.
+	virtual void HandleExitInput(const FInputActionValue& InValue) override;
+
 	// Pawn A가 Pawn B를 밟으려 할 때 B에서 아래 함수 호출 후 A에 반환, true면 발판 삼아 올라갈 수 있음
 	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
 
