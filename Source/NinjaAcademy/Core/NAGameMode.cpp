@@ -20,6 +20,14 @@
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 
+namespace
+{
+bool UsesBlockoutStarts(const UWorld* World)
+{
+	return World && UWorld::RemovePIEPrefix(World->GetMapName()) == TEXT("L_AlphaTest_Blockout");
+}
+}
+
 ANAGameMode::ANAGameMode()
 {
 	bUseSeamlessTravel = true;
@@ -56,6 +64,12 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 			}
 			NAPS->SetRoleType(bHasProfessor ? ERoleType::Student : ERoleType::Professor);
 		}
+
+		if (UsesBlockoutStarts(GetWorld()))
+		{
+			// Login may have cached a start before the role was assigned.
+			NewPlayer->StartSpot.Reset();
+		}
 	}
 
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
@@ -76,6 +90,25 @@ AActor* ANAGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		return nullptr;
 	}
 
+	FName RequiredStartTag = NAME_None;
+	if (UsesBlockoutStarts(World) && Player)
+	{
+		if (const ANAPlayerState* PlayerState = Player->GetPlayerState<ANAPlayerState>())
+		{
+			switch (PlayerState->GetRoleType())
+			{
+			case ERoleType::Professor:
+				RequiredStartTag = TEXT("Professor");
+				break;
+			case ERoleType::Student:
+				RequiredStartTag = TEXT("Student");
+				break;
+			default:
+				break;
+			}
+		}
+	}
+
 	for (TActorIterator<APlayerStart> It(World); It; ++It)
 	{
 		APlayerStart* PlayerStart = *It;
@@ -88,6 +121,11 @@ AActor* ANAGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		}
 		else
 		{
+			if (!RequiredStartTag.IsNone() && PlayerStart->PlayerStartTag != RequiredStartTag)
+			{
+				continue;
+			}
+
 			FVector ActorLocation = PlayerStart->GetActorLocation();
 			const FRotator ActorRotation = PlayerStart->GetActorRotation();
 
