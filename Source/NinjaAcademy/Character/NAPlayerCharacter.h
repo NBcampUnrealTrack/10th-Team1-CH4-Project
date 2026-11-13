@@ -87,7 +87,6 @@ private:
 	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
 
 private:
-	void HandleMoveInput(const FInputActionValue& InValue);
 	void HandleRunInput(const FInputActionValue& InValue);
 	void HandleStopRunningInput(const FInputActionValue& InValue);
 
@@ -96,6 +95,9 @@ private:
 protected:
 	// Esc 입력. 학생이 미니게임 중에 Esc로 미니게임을 취소할 수 있도록 virtual로 변경.
 	virtual void HandleExitInput(const FInputActionValue& InValue);
+
+	// 이동 입력. 학생의 위치 고정처럼 상황에 따라 자식 클래스가 다르게 처리할 수 있도록 virtual로 설정.
+	virtual void HandleMoveInput(const FInputActionValue& InValue);
 
 	/* Capsule Component & Skeletal Mesh Component */
 	UPROPERTY(ReplicatedUsing = OnRep_SetSkeletalMeshVisibility)
