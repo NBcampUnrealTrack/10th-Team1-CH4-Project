@@ -37,11 +37,5 @@ public:
 	void DoShot(const FVector& CamLocation, const FVector& CamDirection) const;
 
 private:
-	UPROPERTY()
-	TObjectPtr<ACharacter> OwnerCharacter;
-
-	UPROPERTY()
-	TObjectPtr<AController> OwnerController;
-
 	float AttackRange;
 };
