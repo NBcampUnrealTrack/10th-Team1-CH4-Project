@@ -5,7 +5,11 @@
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
 
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
+#include "Animation/AnimSequence.h"
 #include "Character/StudentCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/GamePhase.h"
 #include "Data/Enum/MiniGameResult.h"
@@ -13,14 +17,25 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Particles/ParticleSystem.h"
+#include "Sound/SoundBase.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NAUIManagerSubsystem.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
+const FName HandSealSlot(TEXT("HandSeal"));
+constexpr float HandSealBlendIn = 0.10f;
+constexpr float HandSealReleaseBlendIn = 0.02f;
+constexpr float HandSealBlendOut = 0.12f;
+// The first seven frames at 60 fps open the hands and close the same seal again.
+constexpr float HandSealResealTime = 7.f / 60.f;
+
 // 맞힌 커맨드 개수로 미니게임 결과를 판정한다.
 // 전부 맞히면 Success, 절반(정수 나눗셈의 몫) 이상이면 Partial, 그 미만이면 Fail.
 EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 TotalCount)
@@ -45,6 +60,26 @@ EMiniGameResult EvaluateMiniGameResult(const int32 CorrectCount, const int32 Tot
 UStudentMinigameComponent::UStudentMinigameComponent()
 {
 	SetIsReplicatedByDefault(true);
+
+	static ConstructorHelpers::FObjectFinderOptional<UAnimSequence> Up(
+		TEXT("/Game/MeshyImports/StudentNinja/HandSeals/AS_Seal_TwinBlade"));
+	static ConstructorHelpers::FObjectFinderOptional<UAnimSequence> Down(
+		TEXT("/Game/MeshyImports/StudentNinja/HandSeals/AS_Seal_DownFang"));
+	static ConstructorHelpers::FObjectFinderOptional<UAnimSequence> Left(
+		TEXT("/Game/MeshyImports/StudentNinja/HandSeals/AS_Seal_FingerKnot"));
+	static ConstructorHelpers::FObjectFinderOptional<UAnimSequence> Right(
+		TEXT("/Game/MeshyImports/StudentNinja/HandSeals/AS_Seal_TriangleGate"));
+	static ConstructorHelpers::FObjectFinderOptional<USoundBase> Contact(
+		TEXT("/Game/Fab/Interface_And_Item_Sounds/WAV/Click_03"));
+	static ConstructorHelpers::FObjectFinderOptional<UParticleSystem> FinishEffect(
+		TEXT("/Game/Fab/Realistic_Starter_VFX_Pack_Vol2/Particles/Explosion/P_Explosion_Smoke"));
+
+	HandSeals.Add(EMiniGameCommand::ArrowUp, Up.Get());
+	HandSeals.Add(EMiniGameCommand::ArrowDown, Down.Get());
+	HandSeals.Add(EMiniGameCommand::ArrowLeft, Left.Get());
+	HandSeals.Add(EMiniGameCommand::ArrowRight, Right.Get());
+	HandSealContactSound = Contact.Get();
+	HandSealFinishEffect = FinishEffect.Get();
 }
 
 void UStudentMinigameComponent::BeginPlay()
@@ -164,14 +199,13 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 
 void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand InputCommand)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Input Command: %d"), static_cast<int32>(InputCommand));
 	if (OwnerCharacter->IsLocallyControlled() == false)
 	{
 		return;
 	}
 
 	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 모든 커맨드를 처리한 뒤의 입력은 무시한다.
-	if (TargetMiniGameCommand.IsValidIndex(CurrentCommandIndex) == false)
+	if (PendingMiniGameResult.IsSet() || !TargetMiniGameCommand.IsValidIndex(CurrentCommandIndex))
 	{
 		return;
 	}
@@ -182,6 +216,7 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		++CorrectCommandCount;
 	}
 	++CurrentCommandIndex;
+	PlayHandSeal(InputCommand);
 
 	// 처리한 커맨드를 미니게임 UI에서 제거 (정답/오답 구분 없이 동일)
 	if (UNACommandInputWidget* CommandInput = MiniGameUIInstance.Get())
@@ -193,6 +228,66 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	if (CurrentCommandIndex == TargetMiniGameCommand.Num())
 	{
 		EndMiniGame();
+	}
+}
+
+void UStudentMinigameComponent::PlayHandSeal(EMiniGameCommand InputCommand)
+{
+	USkeletalMeshComponent* Mesh = OwnerCharacter->GetMesh();
+	UAnimInstance* AnimInstance = Mesh->GetAnimInstance();
+	UAnimSequence* Sequence = HandSeals.FindRef(InputCommand);
+	if (!AnimInstance || !Sequence || !Mesh->GetSkeletalMeshAsset() ||
+		Mesh->GetSkeletalMeshAsset()->GetSkeleton() != Sequence->GetSkeleton())
+	{
+		return;
+	}
+
+	UAnimMontage* PreviousMontage = HandSealMontage.Get();
+	const bool bRepeat = PreviousMontage && PreviousMontage->GetFirstAnimReference() == Sequence &&
+		AnimInstance->Montage_IsActive(PreviousMontage);
+	FMontageBlendSettings BlendIn(bRepeat ? HandSealReleaseBlendIn : HandSealBlendIn);
+	BlendIn.BlendMode = EMontageBlendMode::Inertialization;
+
+	UAnimMontage* Montage = UAnimMontage::CreateSlotAnimationAsDynamicMontage_WithBlendSettings(
+		Sequence, HandSealSlot, BlendIn, FMontageBlendSettings(HandSealBlendOut));
+	if (!Montage)
+	{
+		return;
+	}
+
+	Montage->bEnableAutoBlendOut = false;
+	const float StartTime = bRepeat ? 0.f : HandSealResealTime;
+	if (AnimInstance->Montage_PlayWithBlendSettings(Montage, BlendIn, 1.f,
+		EMontagePlayReturnType::MontageLength, StartTime, false) > 0.f)
+	{
+		HandSealMontage = Montage;
+		GetWorld()->GetTimerManager().SetTimer(HandSealContactTimer, this,
+			&UStudentMinigameComponent::PlayHandSealContact, bRepeat ? HandSealResealTime : HandSealBlendIn);
+	}
+}
+
+void UStudentMinigameComponent::PlayHandSealContact()
+{
+	if (HandSealContactSound && IsValid(OwnerCharacter) && OwnerCharacter->IsLocallyControlled())
+	{
+		UGameplayStatics::PlaySound2D(this, HandSealContactSound, 0.45f);
+	}
+	if (PendingMiniGameResult.IsSet())
+	{
+		FinishMiniGame(PendingMiniGameResult.GetValue());
+	}
+}
+
+void UStudentMinigameComponent::StopHandSeal()
+{
+	UAnimMontage* Montage = HandSealMontage.Get();
+	HandSealMontage.Reset();
+	if (Montage && IsValid(OwnerCharacter))
+	{
+		if (UAnimInstance* AnimInstance = OwnerCharacter->GetMesh()->GetAnimInstance())
+		{
+			AnimInstance->Montage_Stop(HandSealBlendOut, Montage);
+		}
 	}
 }
 
@@ -260,15 +355,41 @@ void UStudentMinigameComponent::EndMiniGame()
 	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCommandCount, TotalCommandCount);
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
-	// 미니게임 종료
+	// 손이 마지막 수인에 닿는 순간에 맞춰 변신한다.
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	Timers.ClearTimer(MiniGameTimerHandle);
+	if (Timers.TimerExists(HandSealContactTimer))
+	{
+		PendingMiniGameResult = Result;
+		return;
+	}
+
+	FinishMiniGame(Result);
+}
+
+void UStudentMinigameComponent::FinishMiniGame(EMiniGameResult Result)
+{
+	if (!IsValid(OwnerCharacter) || !OwnerCharacter->IsLocallyControlled())
+	{
+		ResetMiniGameState();
+		return;
+	}
+
+	const bool bPlayEffect = HandSealMontage.IsValid();
+
 	ConvertInputToMainGame();
 
-	// 타이머(모든 커맨드를 맞혀 제한시간 전에 끝난 경우 포함), UI, 진행 상태를 정리
 	ResetMiniGameState();
 
 	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
 	if (Result != EMiniGameResult::Fail)
 	{
+		if (bPlayEffect && HandSealFinishEffect)
+		{
+			const FVector Chest = OwnerCharacter->GetMesh()->GetSocketLocation(TEXT("Spine02"));
+			UGameplayStatics::SpawnEmitterAtLocation(this, HandSealFinishEffect, Chest,
+				FRotator::ZeroRotator, FVector(0.4f));
+		}
 		OwnerCharacter->Disguise(Result);
 	}
 }
@@ -314,7 +435,10 @@ void UStudentMinigameComponent::ResetMiniGameState()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(MiniGameTimerHandle);
+		World->GetTimerManager().ClearTimer(HandSealContactTimer);
 	}
+	PendingMiniGameResult.Reset();
+	StopHandSeal();
 
 	bInMiniGame = false;
 

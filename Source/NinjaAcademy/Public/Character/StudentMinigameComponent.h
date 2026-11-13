@@ -10,10 +10,15 @@
 
 enum class EGamePhase : uint8;
 enum class EMiniGameCommand : uint8;
+enum class EMiniGameResult : uint8;
 class ANAPlayerController;
 class AStudentCharacter;
+class UAnimMontage;
+class UAnimSequence;
 class UNACommandInputWidget;
 class UNAUIManagerSubsystem;
+class UParticleSystem;
+class USoundBase;
 
 // TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 생각해보고 추후 수정.
 // TODO: 프로토타이밍 끝나면 Blueprintable 제거 및 BlueprintImplementableEvent 제거하고 C++에서 구현하도록 변경
@@ -80,6 +85,11 @@ private:
 	// 맞힌 개수로 결과(Fail/Partial/Success)를 판정하고 미니게임을 끝낸다.
 	// 모든 커맨드를 처리했을 때(맞히거나 틀렸을 때)와 제한시간이 끝났을 때 호출된다.
 	void EndMiniGame();
+	void FinishMiniGame(EMiniGameResult Result);
+
+	void PlayHandSeal(EMiniGameCommand InputCommand);
+	void PlayHandSealContact();
+	void StopHandSeal();
 
 	// 미니게임 진행 상태를 모두 초기화한다: 타이머, UI, 진행 플래그, 입력한 커맨드.
 	// 정상 종료(EndMiniGame)와 중단(CancelMiniGame)이 함께 쓴다. 입력 매핑은 다루지 않는다.
@@ -113,4 +123,17 @@ private:
 	int32 CorrectCommandCount = 0;
 
 	FTimerHandle MiniGameTimerHandle;
+	FTimerHandle HandSealContactTimer;
+	TOptional<EMiniGameResult> PendingMiniGameResult;
+
+	UPROPERTY()
+	TMap<EMiniGameCommand, TObjectPtr<UAnimSequence>> HandSeals;
+
+	UPROPERTY()
+	TObjectPtr<USoundBase> HandSealContactSound;
+
+	UPROPERTY()
+	TObjectPtr<UParticleSystem> HandSealFinishEffect;
+
+	TWeakObjectPtr<UAnimMontage> HandSealMontage;
 };

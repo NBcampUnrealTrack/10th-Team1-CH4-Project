@@ -110,7 +110,7 @@ void UDisguiseComponent::TryToDisguiseInLobby()
 
 void UDisguiseComponent::TryToDisguiseInPlay()
 {
-	if (!bCanDisguise)
+	if (!bCanDisguise || !IsValid(StudentMinigameComponent) || StudentMinigameComponent->IsInMiniGame())
 	{
 		return;
 	}
