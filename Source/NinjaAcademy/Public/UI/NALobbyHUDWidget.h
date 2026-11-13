@@ -1,9 +1,11 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
+
 #include "NALobbyHUDWidget.generated.h"
 
 class AGameStateBase;
@@ -14,6 +16,7 @@ class NINJAACADEMY_API UNALobbyHUDWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
+	/* UUserWidget Interfaces */
 protected:
 	// 인원 변경 이벤트 구독 및 초기 표시
 	virtual void NativeConstruct() override;
@@ -21,16 +24,78 @@ protected:
 	// 이벤트 구독 해제
 	virtual void NativeDestruct() override;
 
-private:
+	/* Event Handlers */
+protected:
 	// GameState 설정 시 준비 인원 갱신
 	void HandleGameStateSet(AGameStateBase* GameState);
 
-	// 준비·접속 인원 변경 처리
-	void HandlePlayerCountUpdated(int32 PlayerCount);
+	// 현재 인원 수 변경 핸들러
+	void HandleCurrentPlayerCountUpdated(int32 PlayerCount);
 
-	// 준비 인원과 접속 인원 표시
-	void RefreshReadyCount();
+	// 최대 인원 수 변경 이벤트 핸들러
+	void HandleMaxPlayerCountUpdated(int32 MaxPlayerCount);
 
+	// 준비 인원 수 변경 이벤트 핸들러
+	void HandleReadyPlayerCountUpdated(int32 MaxPlayerCount);
+
+	// 방 코드 변경 이벤트 핸들러
+	// TODO
+
+	// 카운트다운 종료 서버 시각 변경 이벤트 핸들러
+	void HandleLobbyCountdownEndServerTimeUpdated(double NewLobbyCountdownEndServerTime);
+
+	/* Helpers */
+protected:
+	// GameState의 GetServerWorldTimeSeconds() 값을 반환 (실패 시 0 반환)
+	double GetServerWorldTimeSeconds() const;
+
+	// 카운트다운 타이머 활성화
+	void ActivateCountdown();
+
+	// 카운트다운 타이머 비활성화
+	void DeactivateCountdown();
+
+protected:
+	// 카운트다운 업데이트
+	void UpdateCountdown();
+
+	/* Members */
+protected:
+	// 현재 접속 인원
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_ReadyCount;
+	TObjectPtr<UTextBlock> Txt_CurrentPlayerCount;
+
+	// 최대 인원
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_MaxPlayerCount;
+
+	// 방 코드
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_RoomCode;
+
+	// 준비한 인원
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_ReadyPlayerCount;
+
+	// 준비 대상 전체
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_ReadyTotalCount;
+
+	// 준비 완료 시 나타나는 카운트다운 위젯
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> Widget_CountdownPanel;
+
+	// 카운트다운
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_Countdown;
+
+protected:
+	// 카운트다운 종료 서버 시각
+	double CountdownEndServerTime = 0.0;
+
+	// 카운트다운 타이머 핸들
+	FTimerHandle CountdownTimerHandle;
+
+	// 카운트다운 업데이트 간격
+	float CountdownUpdateInterval = 0.1f;
 };
