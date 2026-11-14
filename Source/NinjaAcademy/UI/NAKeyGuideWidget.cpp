@@ -2,36 +2,25 @@
 
 #include "UI/NAKeyGuideWidget.h"
 
+#include "Manager/PlayerEventManager.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 void UNAKeyGuideWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	if (UGameInstance* GameInstance = GetGameInstance())
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwningPlayer()))
 	{
-		if (ULocalPlayer* LocalPlayer = GameInstance->GetFirstGamePlayer())
-		{
-			if (UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>())
-			{
-				HandleToggled(UIManager->IsKeyGuideExpanded());
-				UIManager->OnKeyGuideToggled.AddUObject(this, &ThisClass::HandleToggled);
-			}
-		}
+		HandleToggled(PlayerEventManager->IsKeyGuideExpanded());
+		PlayerEventManager->OnKeyGuideToggled.AddUObject(this, &ThisClass::HandleToggled);
 	}
 }
 
 void UNAKeyGuideWidget::NativeDestruct()
 {
-	if (UGameInstance* GameInstance = GetGameInstance())
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwningPlayer()))
 	{
-		if (ULocalPlayer* LocalPlayer = GameInstance->GetFirstGamePlayer())
-		{
-			if (UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>())
-			{
-				UIManager->OnKeyGuideToggled.RemoveAll(this);
-			}
-		}
+		PlayerEventManager->OnKeyGuideToggled.RemoveAll(this);
 	}
 
 	Super::NativeDestruct();

@@ -183,13 +183,6 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	}
 }
 
-void UNAUIManagerSubsystem::ToggleKeyGuide()
-{
-	bIsKeyGuideExpanded = !bIsKeyGuideExpanded;
-
-	OnKeyGuideToggled.Broadcast(bIsKeyGuideExpanded);
-}
-
 UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
