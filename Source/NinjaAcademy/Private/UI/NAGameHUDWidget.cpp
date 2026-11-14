@@ -1,7 +1,8 @@
-// Copyright OneBee Studios. All rights reserved.
-
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAGameHUDWidget.h"
+
+#include "TimerManager.h"
 
 #include "AI/NAAnimalBase.h"
 #include "Character/ProfessorCharacter.h"
@@ -12,14 +13,16 @@
 #include "Core/NAGameState.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "TimerManager.h"
 
 void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
 {
 	if (WS_ActionPanels)
 	{
-		// 상태 열거형과 Designer 패널 순서 대응
-		WS_ActionPanels->SetActiveWidgetIndex(static_cast<int32>(ActionState));
+		// 상태에 맞는 행동 패널을 지정
+		if (UWidget* Panel = GetActionPanel(ActionState))
+		{
+			WS_ActionPanels->SetActiveWidget(Panel);
+		}
 	}
 }
 
@@ -37,7 +40,6 @@ void UNAGameHUDWidget::NativeConstruct()
 	}
 
 	RefreshMatchTimer();
-
 
 	if (APlayerController* PlayerController = GetOwningPlayer())
 	{
@@ -154,3 +156,19 @@ void UNAGameHUDWidget::UnbindPlayerForm()
 	ObservedDisguiseComponent.Reset();
 }
 
+UWidget* UNAGameHUDWidget::GetActionPanel(EGameHUDActionState ActionState) const
+{
+	switch (ActionState)
+	{
+	case EGameHUDActionState::Student:
+		return Panel_Student;
+	case EGameHUDActionState::Professor:
+		return Panel_Professor;
+	case EGameHUDActionState::Animal:
+		return Panel_Animal;
+	case EGameHUDActionState::Object:
+		return Panel_Object;
+	default:
+		return nullptr;
+	}
+}

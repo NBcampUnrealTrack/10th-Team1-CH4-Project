@@ -1,16 +1,19 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
 #include "Engine/TimerHandle.h"
+
 #include "NAGameHUDWidget.generated.h"
 
 class APawn;
 class UDisguiseComponent;
 enum class EPlayerFormType : uint8;
 class UTextBlock;
+class UWidget;
 class UWidgetSwitcher;
 
 UENUM(BlueprintType)
@@ -50,6 +53,10 @@ private:
 	void HandlePlayerFormChanged(EPlayerFormType Form);
 	void UnbindPlayerForm();
 
+	// 상태에 맞는 행동 패널 반환
+	UWidget* GetActionPanel(EGameHUDActionState ActionState) const;
+
+protected:
 	TWeakObjectPtr<UDisguiseComponent> ObservedDisguiseComponent;
 
 	UPROPERTY(Transient)
@@ -57,4 +64,17 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidgetSwitcher> WS_ActionPanels;
+
+	// 상태별 행동 패널 (모두 WS_ActionPanels의 직속 자식이어야 함)
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> Panel_Student;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> Panel_Professor;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> Panel_Animal;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> Panel_Object;
 };
