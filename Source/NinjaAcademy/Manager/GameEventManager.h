@@ -77,7 +77,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 // 살아있는 학생 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnAliveStudentCountUpdated,
-	float // NewGameTimeRemaining
+	int32 // NewAliveStudentCount
 );
 
 // 게임 종료 요청 이벤트
