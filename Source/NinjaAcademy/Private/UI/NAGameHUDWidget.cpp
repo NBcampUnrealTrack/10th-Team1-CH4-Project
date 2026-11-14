@@ -13,6 +13,7 @@
 #include "Core/NAGameState.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "UI/Common/NAPanel.h"
 
 void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
 {
@@ -33,6 +34,7 @@ void UNAGameHUDWidget::NativeConstruct()
 	MatchTimerText = Cast<UTextBlock>(GetWidgetFromName(TEXT("TXT_MatchTimer")));
 
 	DisplayedMatchSeconds = INDEX_NONE;
+	DisplayedTimerState = EGameHUDTimerState::None;
 	if (UWorld* World = GetWorld(); World && MatchTimerText)
 	{
 		World->GetTimerManager().SetTimer(
@@ -88,6 +90,17 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 
 	const double RemainingTime = EndServerTime > 0.0 ? EndServerTime - GameState->GetServerWorldTimeSeconds() : 0.0;
 	const int32 TotalSeconds = FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
+
+	// 단계와 남은 시간으로 표시 상태 결정 (준비 / 시험 중 / 마지막)
+	EGameHUDTimerState TimerState = EGameHUDTimerState::Preparation;
+	if (GameState->GetGamePhase() == EGamePhase::Play)
+	{
+		TimerState = TotalSeconds < LastSecondsThreshold
+						 ? EGameHUDTimerState::LastSeconds
+						 : EGameHUDTimerState::Play;
+	}
+	ApplyTimerState(TimerState);
+
 	if (TotalSeconds == DisplayedMatchSeconds)
 	{
 		return;
@@ -96,6 +109,59 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 	DisplayedMatchSeconds = TotalSeconds;
 	MatchTimerText->SetText(FText::FromString(FString::Printf(
 		TEXT("%02d:%02d"), TotalSeconds / 60, TotalSeconds % 60)));
+}
+
+void UNAGameHUDWidget::ApplyTimerState(EGameHUDTimerState TimerState)
+{
+	if (TimerState == DisplayedTimerState)
+	{
+		return;
+	}
+
+	DisplayedTimerState = TimerState;
+
+	// 시간 패널 바탕색
+	if (NAPanel_MatchTimer)
+	{
+		switch (TimerState)
+		{
+		case EGameHUDTimerState::Preparation:
+			NAPanel_MatchTimer->SetFillColor(PreparationTimerColor);
+			break;
+		case EGameHUDTimerState::Play:
+			NAPanel_MatchTimer->SetFillColor(PlayTimerColor);
+			break;
+		case EGameHUDTimerState::LastSeconds:
+			NAPanel_MatchTimer->SetFillColor(LastSecondsTimerColor);
+			break;
+		default:
+			break;
+		}
+	}
+
+	// 시간 패널 위 단계 패널
+	if (WS_TimerPanels)
+	{
+		if (UWidget* TimerPanel = GetTimerPanel(TimerState))
+		{
+			WS_TimerPanels->SetActiveWidget(TimerPanel);
+		}
+	}
+}
+
+UWidget* UNAGameHUDWidget::GetTimerPanel(EGameHUDTimerState TimerState) const
+{
+	switch (TimerState)
+	{
+	case EGameHUDTimerState::Preparation:
+		return TimerPanel_Preparation;
+	case EGameHUDTimerState::Play:
+		return TimerPanel_Play;
+	case EGameHUDTimerState::LastSeconds:
+		return TimerPanel_LastSeconds;
+	default:
+		return nullptr;
+	}
 }
 
 void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
