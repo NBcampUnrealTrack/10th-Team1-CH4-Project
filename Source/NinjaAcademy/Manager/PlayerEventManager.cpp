@@ -60,6 +60,61 @@ UPlayerEventManager* UPlayerEventManager::Get(const AActor* Context)
 	return LocalPlayer->GetSubsystem<UPlayerEventManager>();
 }
 
+void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, float Duration)
+{
+	FSkillCooldownState& State = SkillCooldowns.FindOrAdd(Skill);
+	State.EndTime = GetWorldTime() + Duration;
+	State.Duration = Duration;
+
+	OnSkillCooldownStarted.Broadcast(Skill, Duration);
+}
+
+void UPlayerEventManager::NotifySkillCooldownReset(ESkillType Skill)
+{
+	SkillCooldowns.Remove(Skill);
+
+	OnSkillCooldownReset.Broadcast(Skill);
+}
+
+bool UPlayerEventManager::GetSkillCooldown(ESkillType Skill, double& OutEndTime, float& OutDuration) const
+{
+	const FSkillCooldownState* State = SkillCooldowns.Find(Skill);
+	if (State == nullptr ||               // 실행된 적 없음
+		State->EndTime <= GetWorldTime()) // 쿨타임 종료
+	{
+		// 쿨타임 중이 아님
+		return false;
+	}
+
+	// 반환할 값 설정
+	OutEndTime = State->EndTime;
+	OutDuration = State->Duration;
+
+	// 쿨타임 중임
+	return true;
+}
+
+void UPlayerEventManager::PlayerControllerChanged(APlayerController* NewPlayerController)
+{
+	Super::PlayerControllerChanged(NewPlayerController);
+
+	// 맵이 변경되면 월드 시간이 초기화되므로 이전 쿨타임 정보 제거
+	SkillCooldowns.Reset();
+}
+
+double UPlayerEventManager::GetWorldTime() const
+{
+	if (const ULocalPlayer* LocalPlayer = GetLocalPlayer())
+	{
+		if (const UWorld* World = LocalPlayer->GetWorld())
+		{
+			return World->GetTimeSeconds();
+		}
+	}
+
+	return 0.0;
+}
+
 void UPlayerEventManager::ToggleKeyGuide()
 {
 	bIsKeyGuideExpanded = !bIsKeyGuideExpanded;
