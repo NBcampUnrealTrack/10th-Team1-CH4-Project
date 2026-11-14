@@ -11,8 +11,10 @@
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/NAGameState.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Manager/GameEventManager.h"
 #include "UI/Common/NAPanel.h"
 
 void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
@@ -48,6 +50,24 @@ void UNAGameHUDWidget::NativeConstruct()
 		PlayerController->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::HandlePossessedPawnChanged);
 		HandlePossessedPawnChanged(nullptr, PlayerController->GetPawn());
 	}
+
+	// 인원 수 변경 이벤트 구독
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerRoleCountUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleCountUpdated);
+			Events->OnAliveStudentCountUpdated.AddUObject(this, &ThisClass::HandleAliveStudentCountUpdated);
+		}
+	}
+
+	// HUD가 먼저 생성된 경우 GameState 설정 시 초기 표시
+	if (UWorld* World = GetWorld())
+	{
+		World->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);
+
+		HandleGameStateSet(World->GetGameState());
+	}
 }
 
 void UNAGameHUDWidget::NativeDestruct()
@@ -60,6 +80,17 @@ void UNAGameHUDWidget::NativeDestruct()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
+		World->GameStateSetEvent.RemoveAll(this);
+	}
+
+	// 인원 수 변경 이벤트 구독 해제
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerRoleCountUpdated.RemoveAll(this);
+			Events->OnAliveStudentCountUpdated.RemoveAll(this);
+		}
 	}
 
 	UnbindPlayerForm();
@@ -161,6 +192,49 @@ UWidget* UNAGameHUDWidget::GetTimerPanel(EGameHUDTimerState TimerState) const
 		return TimerPanel_LastSeconds;
 	default:
 		return nullptr;
+	}
+}
+
+void UNAGameHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
+{
+	const ANAGameState* NAGameState = Cast<ANAGameState>(GameState);
+	if (NAGameState == nullptr)
+	{
+		return;
+	}
+
+	// 직접 반영
+	HandlePlayerRoleCountUpdated(ERoleType::Student, NAGameState->GetStudentCount());
+	HandlePlayerRoleCountUpdated(ERoleType::Professor, NAGameState->GetProfessorCount());
+	HandleAliveStudentCountUpdated(NAGameState->GetAliveStudentCount());
+}
+
+void UNAGameHUDWidget::HandlePlayerRoleCountUpdated(ERoleType RoleType, int32 NewCount)
+{
+	switch (RoleType)
+	{
+	case ERoleType::Student:
+		if (Txt_TotalStudentCount)
+		{
+			Txt_TotalStudentCount->SetText(FText::AsNumber(NewCount));
+		}
+		break;
+	case ERoleType::Professor:
+		if (Txt_ProfessorCount)
+		{
+			Txt_ProfessorCount->SetText(FText::AsNumber(NewCount));
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void UNAGameHUDWidget::HandleAliveStudentCountUpdated(int32 NewAliveStudentCount)
+{
+	if (Txt_AliveStudentCount)
+	{
+		Txt_AliveStudentCount->SetText(FText::AsNumber(NewAliveStudentCount));
 	}
 }
 

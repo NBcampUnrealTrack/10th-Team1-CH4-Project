@@ -9,10 +9,12 @@
 
 #include "NAGameHUDWidget.generated.h"
 
+class AGameStateBase;
 class APawn;
 class UDisguiseComponent;
 class UNAPanel;
 enum class EPlayerFormType : uint8;
+enum class ERoleType : uint8;
 class UTextBlock;
 class UWidget;
 class UWidgetSwitcher;
@@ -71,6 +73,15 @@ private:
 	// 상태에 맞는 단계 패널 반환
 	UWidget* GetTimerPanel(EGameHUDTimerState TimerState) const;
 
+	// GameState 설정 핸들러
+	void HandleGameStateSet(AGameStateBase* GameState);
+
+	// 역할 별 인원 수 변경 핸들러
+	void HandlePlayerRoleCountUpdated(ERoleType RoleType, int32 NewCount);
+
+	// 남은 학생 수 변경 핸들러
+	void HandleAliveStudentCountUpdated(int32 NewAliveStudentCount);
+
 protected:
 	FTimerHandle MatchTimerRefreshHandle;
 
@@ -116,6 +127,18 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidget> TimerPanel_LastSeconds;
+
+	// 남은 학생 수
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_AliveStudentCount;
+
+	// 전체 학생 수
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_TotalStudentCount;
+
+	// 교수 수
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Txt_ProfessorCount;
 
 	/* Settings - Timer */
 protected:
