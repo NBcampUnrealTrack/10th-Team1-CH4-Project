@@ -88,16 +88,16 @@ protected:
 
 	// 상태별 행동 패널 (모두 WS_ActionPanels의 직속 자식이어야 함)
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UWidget> Panel_Student;
+	TObjectPtr<UWidget> ActionPanel_Student;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UWidget> Panel_Professor;
+	TObjectPtr<UWidget> ActionPanel_Professor;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UWidget> Panel_Animal;
+	TObjectPtr<UWidget> ActionPanel_Animal;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UWidget> Panel_Object;
+	TObjectPtr<UWidget> ActionPanel_Object;
 
 	// 남은 시간 패널 (상태에 따라 바탕색 변경)
 	UPROPERTY(meta = (BindWidget))

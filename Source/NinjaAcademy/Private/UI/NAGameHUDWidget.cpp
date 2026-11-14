@@ -227,13 +227,13 @@ UWidget* UNAGameHUDWidget::GetActionPanel(EGameHUDActionState ActionState) const
 	switch (ActionState)
 	{
 	case EGameHUDActionState::Student:
-		return Panel_Student;
+		return ActionPanel_Student;
 	case EGameHUDActionState::Professor:
-		return Panel_Professor;
+		return ActionPanel_Professor;
 	case EGameHUDActionState::Animal:
-		return Panel_Animal;
+		return ActionPanel_Animal;
 	case EGameHUDActionState::Object:
-		return Panel_Object;
+		return ActionPanel_Object;
 	default:
 		return nullptr;
 	}
