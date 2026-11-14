@@ -9,8 +9,10 @@
 #include "Character/ProfessorByakuganComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/SkillType.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Manager/PlayerEventManager.h"
 
 AProfessorCharacter::AProfessorCharacter()
 	: bCanAttack(true)
@@ -71,6 +73,12 @@ void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 
 	GetWorld()->GetTimerManager().SetTimer(AttackTimer, this, &AProfessorCharacter::ResetAttackCooldown, AttackCooldown, false);
 
+	// 스킬 슬롯 위젯에 쿨타임 시작 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	{
+		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Attack, AttackCooldown);
+	}
+
 	// connect attack component
 	ProfessorAttackComponent->Fire();
 }
@@ -85,6 +93,12 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 	bCanXRaySight = false;
 
 	GetWorld()->GetTimerManager().SetTimer(XRaySightTimer, this, &AProfessorCharacter::ResetXRaySightCooldown, XRaySightCooldown, false);
+
+	// 스킬 슬롯 위젯에 쿨타임 시작 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	{
+		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::XRay, XRaySightCooldown);
+	}
 
 	// connect X-ray sight component
 	ProfessorByakuganComponent->ActivateByakuganSkill();
@@ -125,6 +139,12 @@ void AProfessorCharacter::ResetAttackCooldown()
 	GetWorld()->GetTimerManager().ClearTimer(AttackTimer);
 
 	bCanAttack = true;
+
+	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	{
+		PlayerEventManager->NotifySkillCooldownReset(ESkillType::Attack);
+	}
 }
 
 void AProfessorCharacter::ResetXRaySightCooldown()
@@ -132,6 +152,12 @@ void AProfessorCharacter::ResetXRaySightCooldown()
 	GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
 
 	bCanXRaySight = true;
+
+	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	{
+		PlayerEventManager->NotifySkillCooldownReset(ESkillType::XRay);
+	}
 }
 
 void AProfessorCharacter::EliminateStudent()
