@@ -7,8 +7,11 @@
 UENUM(BlueprintType)
 enum class ESkillType : uint8
 {
+	None UMETA(DisplayName = "미지정"),
+
 	// 학생
 	Disguise UMETA(DisplayName = "변신술"),
+	Undisguise UMETA(DisplayName = "변신 해제"),
 	Cry UMETA(DisplayName = "울음소리"),
 
 	// 교수
