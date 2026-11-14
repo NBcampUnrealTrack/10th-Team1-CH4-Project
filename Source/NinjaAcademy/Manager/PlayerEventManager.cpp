@@ -59,3 +59,10 @@ UPlayerEventManager* UPlayerEventManager::Get(const AActor* Context)
 
 	return LocalPlayer->GetSubsystem<UPlayerEventManager>();
 }
+
+void UPlayerEventManager::ToggleKeyGuide()
+{
+	bIsKeyGuideExpanded = !bIsKeyGuideExpanded;
+
+	OnKeyGuideToggled.Broadcast(bIsKeyGuideExpanded);
+}
