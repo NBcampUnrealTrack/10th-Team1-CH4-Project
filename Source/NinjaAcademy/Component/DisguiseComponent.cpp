@@ -9,11 +9,13 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/SkillType.h"
 #include "Disguise/DataAsset/DisguiseDataAsset.h"
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Manager/PlayerEventManager.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: TargetActor(nullptr)
@@ -187,6 +189,12 @@ void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 
 	GetWorld()->GetTimerManager().SetTimer(DisguiseTimer, this, &UDisguiseComponent::ResetDisguiseCooldown, DisguiseCooldown, false);
 
+	// 스킬 슬롯 위젯에 쿨타임 시작 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(OwnerController))
+	{
+		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Disguise, DisguiseCooldown);
+	}
+
 	NAPlayerState->SetDisguising(true);
 	DisguiseManager->Disguise(OwnerController, TargetActor, MiniGameResult);
 }
@@ -241,4 +249,10 @@ void UDisguiseComponent::ResetDisguiseCooldown()
 	GetWorld()->GetTimerManager().ClearTimer(DisguiseTimer);
 
 	bCanDisguise = true;
+
+	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwner()))
+	{
+		PlayerEventManager->NotifySkillCooldownReset(ESkillType::Disguise);
+	}
 }
