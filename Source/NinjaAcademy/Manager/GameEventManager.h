@@ -80,6 +80,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	int32 // NewAliveStudentCount
 );
 
+// 합격 최소 점수 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnMinPassScoreUpdated,
+	int32 // NewMinPassScore
+);
+
 // 게임 종료 요청 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnGameEndRequested,
@@ -180,6 +186,8 @@ public:
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;
+
+	FOnMinPassScoreUpdated OnMinPassScoreUpdated;
 
 	FOnGameEndRequested OnGameEndRequested;
 

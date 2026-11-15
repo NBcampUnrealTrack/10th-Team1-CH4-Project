@@ -163,6 +163,9 @@ void ANAGameMode::InitGameState()
 		{
 			// 최대 플레이어 수 반영
 			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
+
+			// 합격 최소 점수 반영
+			NAGameState->SetMinPassScore(GameSettingManager->GetMinPassScore());
 		}
 	}
 }

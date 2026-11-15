@@ -160,6 +160,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
 	DOREPLIFETIME(ThisClass, AliveStudentCount);
+	DOREPLIFETIME(ThisClass, MinPassScore);
 }
 
 UGameEventManager* ANAGameState::GetGameEventManager()
@@ -605,4 +606,28 @@ void ANAGameState::HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerS
 			SetAliveStudentCount(AliveStudentCount - 1);
 		}
 	}
+}
+
+void ANAGameState::OnRep_MinPassScore()
+{
+	GetGameEventManager()->OnMinPassScoreUpdated.Broadcast(MinPassScore);
+}
+
+void ANAGameState::SetMinPassScore(int32 NewMinPassScore)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (MinPassScore == NewMinPassScore)
+	{
+		return;
+	}
+
+	MinPassScore = FMath::Max(0, NewMinPassScore);
+
+	GetGameEventManager()->OnMinPassScoreUpdated.Broadcast(MinPassScore);
 }
