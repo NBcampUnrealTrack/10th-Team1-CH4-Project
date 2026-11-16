@@ -77,7 +77,12 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
 	{
 		HideDisguiseList();
-		HideCommandInput();
+
+		// 커맨드 입력 UI(변신 미니게임)는 로비에서도 쓴다.
+		if (Phase != EGamePhase::Lobby)
+		{
+			HideCommandInput();
+		}
 	}
 
 	switch (Phase)
@@ -99,6 +104,14 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			break;
 		}
 
+		// 서버(ANAGameMode::HandleGameFinished)와 같은 기준으로 결과를 정리한다.
+		// 학생: 적발 = 불합격(적발), 생존 + 합격 점수 이상 = 합격, 그 외 = 불합격(점수 부족)
+		// 교수: 합격한 학생이 한 명도 없으면 교수 팀 승리
+		const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+		const APlayerController* LocalPC = LocalPlayer ? LocalPlayer->GetPlayerController(World) : nullptr;
+		const APlayerState* LocalPlayerState = LocalPC ? LocalPC->PlayerState.Get() : nullptr;
+		const int32 MinPassScore = GameState->GetMinPassScore();
+
 		TArray<const ANAPlayerState*> StudentStates;
 		TArray<FNAProfessorResult> Professors;
 		for (const APlayerState* PlayerState : GameState->PlayerArray)
@@ -119,6 +132,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 				FNAProfessorResult& Professor = Professors.AddDefaulted_GetRef();
 				Professor.Nickname = FText::FromString(Participant->GetNickname());
 				Professor.SubduedCount = Participant->GetProfessorScore();
+				Professor.bIsLocalPlayer = Participant == LocalPlayerState;
 				break;
 			}
 			default:
@@ -126,7 +140,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			}
 		}
 
-		// 프로토타입: 생존 학생은 점수 순위에 따라 학점을 부여하고, 탈락 학생은 F로 처리합니다.
+		// 생존 학생을 점수 순으로 먼저, 적발된 학생은 뒤에 둔다.
 		StudentStates.Sort([](const ANAPlayerState& Left, const ANAPlayerState& Right)
 						   {
 			if (Left.IsAlive() != Right.IsAlive())
@@ -139,27 +153,37 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			}
 			return Left.GetPlayerId() < Right.GetPlayerId(); });
 
-		const TCHAR* const RankGrades[] = {TEXT("A+"), TEXT("B+"), TEXT("C+"), TEXT("D+")};
+		bool bProfessorWon = true;
 		TArray<FNAStudentResult> Students;
 		Students.Reserve(StudentStates.Num());
-		for (int32 Index = 0; Index < StudentStates.Num(); ++Index)
+		for (const ANAPlayerState* StudentState : StudentStates)
 		{
-			const ANAPlayerState* StudentState = StudentStates[Index];
 			FNAStudentResult& Student = Students.AddDefaulted_GetRef();
 			Student.Nickname = FText::FromString(StudentState->GetNickname());
 			Student.Score = StudentState->GetStudentScore();
-			Student.Grade = FText::FromString(StudentState->IsAlive()
-												  ? RankGrades[FMath::Min(Index, static_cast<int32>(UE_ARRAY_COUNT(RankGrades)) - 1)]
-												  : TEXT("F"));
+			Student.bIsLocalPlayer = StudentState == LocalPlayerState;
+
+			if (!StudentState->IsAlive())
+			{
+				Student.Outcome = ENAStudentOutcome::Caught;
+			}
+			else if (Student.Score >= MinPassScore)
+			{
+				Student.Outcome = ENAStudentOutcome::Passed;
+				bProfessorWon = false;
+			}
+			else
+			{
+				Student.Outcome = ENAStudentOutcome::LowScore;
+			}
 		}
 
-		// 프로토타입: 아직 승패판정은 임시상태입니다.
 		if (UNAResultWidget* ExistingResult = Cast<UNAResultWidget>(CurrentScreen.Get()))
 		{
-			ExistingResult->SetResults(false, Students, Professors);
+			ExistingResult->SetResults(bProfessorWon, Students, Professors);
 			break;
 		}
-		if (UNAResultWidget* Result = ShowMatchResults(false, Students, Professors))
+		if (UNAResultWidget* Result = ShowMatchResults(bProfessorWon, Students, Professors))
 		{
 			Result->SetVisibility(ESlateVisibility::HitTestInvisible);
 			if (APlayerController* PC = Result->GetOwningPlayer())

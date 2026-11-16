@@ -12,6 +12,7 @@
 #include "Character/StudentCharacter.h"
 #include "Component/NAPlayerNameComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -103,12 +104,6 @@ void ANAPlayerCharacter::BeginPlay()
 
 	if (IsValid(GetWorld()) && IsValid(GetGameInstance()))
 	{
-		UGameEventManager* GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-		if (IsValid(GameEventManager))
-		{
-			GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerCharacter::OnGamePhaseUpdated);
-		}
-
 		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
 		if (IsValid(GameSettingManager))
 		{
@@ -161,6 +156,7 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
+	DOREPLIFETIME(ThisClass, bCanCollide);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
@@ -219,7 +215,7 @@ void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalD
 	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
 }
 
-void ANAPlayerCharacter::RefreshNicknameVisibility()
+void ANAPlayerCharacter::SetNicknameVisibility()
 {
 	if (!IsValid(GetWorld()) || !IsValid(NAPlayerNameComponent))
 	{
@@ -262,6 +258,11 @@ void ANAPlayerCharacter::RefreshNicknameVisibility()
 	{
 		NAPlayerNameComponent->SetProfessorNickname();
 	}
+}
+
+void ANAPlayerCharacter::SetPlayerCollision(bool InbCanCollide)
+{
+	ServerSetPlayerCollision(InbCanCollide);
 }
 
 void ANAPlayerCharacter::SetCharacterVisibility()
@@ -332,7 +333,8 @@ void ANAPlayerCharacter::SetCharacterVisibility()
 		ComponentsHiddenByPreparation.Reset();
 	}
 
-	RefreshNicknameVisibility();
+	SetNicknameVisibility();
+	SetPlayerCollision(!bIsPreparation);
 }
 
 bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
@@ -390,14 +392,6 @@ void ANAPlayerCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-void ANAPlayerCharacter::OnGamePhaseUpdated(EGamePhase GamePhase)
-{
-	if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
-	{
-		SetCharacterVisibility();
-	}
-}
-
 UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
 {
 	// "지금 동물로 변신한 상태인가?"를 판단해서, 맞으면 스켈레탈 메시를 돌려줌
@@ -449,26 +443,36 @@ void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 {
 	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
 
-	if (bIsSkeletalMeshVisible == false)
+	bCanCollide = bIsSkeletalMeshVisible ? true : false;
+	SetPlayerCollision(bCanCollide);
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerCollision()
+{
+	if (bCanCollide == false)
 	{
 		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECollisionResponse::ECR_Ignore);
-		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECollisionResponse::ECR_Ignore);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 		return;
 	}
 
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetMesh()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
-	GetMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Block);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECollisionResponse::ECR_Block);
+	GetMesh()->SetCollisionObjectType(ECC_Student);
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
 	OnRep_SetSkeletalMeshVisibility();
+}
+
+void ANAPlayerCharacter::ServerSetPlayerCollision_Implementation(bool InbCanCollide)
+{
+	bCanCollide = InbCanCollide;
+	OnRep_SetPlayerCollision();
 }
 
 void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
