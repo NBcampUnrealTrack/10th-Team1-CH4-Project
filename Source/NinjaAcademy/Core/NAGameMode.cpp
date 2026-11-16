@@ -17,8 +17,17 @@
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
 #include "Engine/PlayerStartPIE.h"
 #include "GameFramework/PlayerStart.h"
+#include "HAL/IConsoleManager.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+
+#if !UE_BUILD_SHIPPING
+// 혼자 테스트할 때 로비를 거치지 않은 플레이어의 역할을 강제한다. (0: 기본 동작, 1: 학생, 2: 교수)
+static TAutoConsoleVariable<int32> CVarTestForceRole(
+	TEXT("NA.Test.ForceRole"),
+	0,
+	TEXT("로비를 거치지 않고 접속한 플레이어의 역할을 강제한다. 0: 기본(교수가 없으면 교수), 1: 학생, 2: 교수"));
+#endif
 
 ANAGameMode::ANAGameMode()
 {
@@ -54,7 +63,16 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 					break;
 				}
 			}
-			NAPS->SetRoleType(bHasProfessor ? ERoleType::Student : ERoleType::Professor);
+			ERoleType NewRole = bHasProfessor ? ERoleType::Student : ERoleType::Professor;
+#if !UE_BUILD_SHIPPING
+			switch (CVarTestForceRole.GetValueOnGameThread())
+			{
+			case 1: NewRole = ERoleType::Student; break;
+			case 2: NewRole = ERoleType::Professor; break;
+			default: break;
+			}
+#endif
+			NAPS->SetRoleType(NewRole);
 		}
 	}
 

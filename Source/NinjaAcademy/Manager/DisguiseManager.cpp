@@ -76,7 +76,14 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 			return;
 		}
 
-		ToObject(Student, ObjectDataAsset);
+		// Partial이면 어설픈 메시(FailMesh)가 지정된 경우 그 메시로 변신한다.
+		UStaticMesh* DisguiseMesh = ObjectDataAsset->Mesh;
+		if (MiniGameResult == EMiniGameResult::Partial && IsValid(ObjectDataAsset->FailMesh))
+		{
+			DisguiseMesh = ObjectDataAsset->FailMesh;
+		}
+
+		ToObject(Student, DisguiseMesh);
 		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset, MiniGameResult);
 
 		return;

@@ -17,7 +17,16 @@
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+
+#if !UE_BUILD_SHIPPING
+// 테스트용: 미니게임 결과를 강제한다. (0: 실제 판정, 1: Fail, 2: Partial, 3: Success)
+static TAutoConsoleVariable<int32> CVarTestForceMiniGameResult(
+	TEXT("NA.Test.ForceMiniGameResult"),
+	0,
+	TEXT("미니게임 결과를 강제한다. 0: 실제 판정, 1: Fail, 2: Partial, 3: Success"));
+#endif
 
 namespace
 {
@@ -235,7 +244,16 @@ void UStudentMinigameComponent::EndMiniGame()
 
 	// 아래에서 값을 초기화하기 전에, 맞힌 개수로 결과를 판정한다.
 	const int32 TotalCommandCount = TargetMiniGameCommand.Num();
-	const EMiniGameResult Result = EvaluateMiniGameResult(CorrectCommandCount, TotalCommandCount);
+	EMiniGameResult Result = EvaluateMiniGameResult(CorrectCommandCount, TotalCommandCount);
+#if !UE_BUILD_SHIPPING
+	switch (CVarTestForceMiniGameResult.GetValueOnGameThread())
+	{
+	case 1: Result = EMiniGameResult::Fail; break;
+	case 2: Result = EMiniGameResult::Partial; break;
+	case 3: Result = EMiniGameResult::Success; break;
+	default: break;
+	}
+#endif
 
 	const TCHAR* ResultText = TEXT("Failed");
 	FLinearColor ResultColor = FLinearColor::Red;
