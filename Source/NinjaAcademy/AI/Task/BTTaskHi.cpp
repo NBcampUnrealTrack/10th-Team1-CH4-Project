@@ -1,21 +1,21 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
 
-#include "AI/Task/BTTaskEat.h"
+#include "AI/Task/BTTaskHi.h"
 #include "AI/NAAnimalBase.h"
 #include "AIController.h"
-#include "AI/Component/AnimalEatingComponent.h"
+#include "AI/Component/AnimalHiComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "AI/AIAnimalState.h"
 
-UBTTaskEat::UBTTaskEat()
+UBTTaskHi::UBTTaskHi()
 {
-	NodeName = TEXT("Eat");
+	NodeName = TEXT("Hi");
 	INIT_TASK_NODE_NOTIFY_FLAGS();
-	StateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBTTaskEat, StateKey), StaticEnum<EAIAnimalState>());
+	StateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBTTaskHi, StateKey), StaticEnum<EAIAnimalState>());
 }
 
-EBTNodeResult::Type UBTTaskEat::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
+EBTNodeResult::Type UBTTaskHi::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	Super::ExecuteTask(OwnerComp, NodeMemory);
 
@@ -25,12 +25,12 @@ EBTNodeResult::Type UBTTaskEat::ExecuteTask(UBehaviorTreeComponent& OwnerComp, u
 		return EBTNodeResult::Failed;
 	}
 
-	NAAnimal->StartEating();
+	NAAnimal->StartHi();
 
 	return EBTNodeResult::InProgress;
 }
 
-void UBTTaskEat::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+void UBTTaskHi::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
 {
 	Super::TickTask(OwnerComp, NodeMemory, DeltaSeconds);
 
@@ -48,21 +48,21 @@ void UBTTaskEat::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, 
 		return;
 	}
 
-	UAnimalEatingComponent* EatingComponent = NAAnimal->FindComponentByClass<UAnimalEatingComponent>();
-	if (EatingComponent == nullptr)
+	UAnimalHiComponent* HiComponent = NAAnimal->FindComponentByClass<UAnimalHiComponent>();
+	if (HiComponent == nullptr)
 	{
 		FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
 		return;
 	}
 
-	if (EatingComponent->IsEating() == false)
+	if (HiComponent->IsHi() == false)
 	{
 		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
 		return;
 	}
 }
 
-void UBTTaskEat::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
+void UBTTaskHi::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
 {
 	Super::OnTaskFinished(OwnerComp, NodeMemory, TaskResult);
 

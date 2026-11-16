@@ -7,7 +7,7 @@
 #include "NinjaAcademy.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
-#include "AI/Component/AnimalEatingComponent.h"
+#include "AI/Component/AnimalHiComponent.h"
 #include "Character/NACharacterMovementComponent.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
@@ -32,7 +32,7 @@ AStudentCharacter::AStudentCharacter()
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 	AnimalCryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("Animal Crying Component"));
-	AnimalEatingComponent = CreateDefaultSubobject<UAnimalEatingComponent>(TEXT("Animal Eating Component"));
+	AnimalHiComponent = CreateDefaultSubobject<UAnimalHiComponent>(TEXT("Animal Hi Component"));
 }
 
 void AStudentCharacter::BeginPlay()
@@ -61,7 +61,7 @@ void AStudentCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 		EnhancedInput->BindAction(ViewInfoAction, ETriggerEvent::Canceled, this, &AStudentCharacter::HandleStopViewingInfoInput);
 
 		EnhancedInput->BindAction(CryAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleCryInput);
-		EnhancedInput->BindAction(EatAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleEatInput);
+		EnhancedInput->BindAction(HiAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleHiInput);
 
 		EnhancedInput->BindAction(MiniGameUpAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameUpInput);
 		EnhancedInput->BindAction(MiniGameDownAction, ETriggerEvent::Started, this, &AStudentCharacter::HandleMiniGameDownInput);
@@ -163,9 +163,9 @@ void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDi
 	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
-void AStudentCharacter::SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+void AStudentCharacter::SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
 {
-	ServerSetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
+	ServerSetPlayerAnimalComponent(CryMontage, HiMontage, CrySound);
 }
 
 void AStudentCharacter::OnHitByShuriken()
@@ -260,11 +260,11 @@ void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObject
 	OnRep_SetDisguiseStaticMesh();
 }
 
-void AStudentCharacter::ServerSetPlayerAnimalComponent_Implementation(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+void AStudentCharacter::ServerSetPlayerAnimalComponent_Implementation(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
 {
 	AnimalCryingComponent->SetMontage(CryMontage);
 	AnimalCryingComponent->SetSound(CrySound);
-	AnimalEatingComponent->SetMontage(EatMontage);
+	AnimalHiComponent->SetMontage(HiMontage);
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
@@ -503,17 +503,17 @@ void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
 	AnimalCryingComponent->StartCrying();
 }
 
-void AStudentCharacter::HandleEatInput(const FInputActionValue& InValue)
+void AStudentCharacter::HandleHiInput(const FInputActionValue& InValue)
 {
-	if (!IsLocallyControlled() || !IsValid(AnimalEatingComponent))
+	if (!IsLocallyControlled() || !IsValid(AnimalHiComponent))
 	{
 		return;
 	}
 
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
 
-	// eating action
-	AnimalEatingComponent->StartEating();
+	// hi action
+	AnimalHiComponent->StartHi();
 }
 
 void AStudentCharacter::HandleMiniGameUpInput(const FInputActionValue& InValue)

@@ -3,7 +3,7 @@
 #include "Manager/DisguiseManager.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
-#include "AI/Component/AnimalEatingComponent.h"
+#include "AI/Component/AnimalHiComponent.h"
 #include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
@@ -166,7 +166,7 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
-void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
 {
 	FAnimalDisguiseData AnimalDisguiseData{};
 	AnimalDisguiseData.SkeletalMesh = SkeletalMesh;
@@ -180,13 +180,13 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 
 	Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
 	Student->SetPlayerSkeletalMeshVisibility(true);
-	Student->SetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
+	Student->SetPlayerAnimalComponent(CryMontage, HiMontage, CrySound);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
 {
-	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->EatMontage, AnimalDataAsset->CrySound);
+	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->HiMontage, AnimalDataAsset->CrySound);
 
 	if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
 	{

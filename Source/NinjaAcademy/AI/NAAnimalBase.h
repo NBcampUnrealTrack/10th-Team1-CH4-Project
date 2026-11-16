@@ -10,7 +10,7 @@
 #include "NAAnimalBase.generated.h"
 
 class UAnimalCryingComponent;
-class UAnimalEatingComponent;
+class UAnimalHiComponent;
 class UDisguiseDataAsset;
 
 UCLASS()
@@ -36,7 +36,7 @@ protected:
 
 public:
 	UFUNCTION(BlueprintCallable)
-	void StartEating();
+	void StartHi();
 
 	UFUNCTION(BlueprintCallable)
 	void StartCrying();
@@ -49,7 +49,7 @@ protected:
 	TObjectPtr<UAnimalCryingComponent> CryingComponent;
 
 	UPROPERTY(VisibleAnywhere, Category = "Component")
-	TObjectPtr<UAnimalEatingComponent> EatingComponent;
+	TObjectPtr<UAnimalHiComponent> HiComponent;
 
 	UPROPERTY(EditDefaultsOnly, Category = "DataAsset")
 	TObjectPtr<UDisguiseDataAsset> DisguiseDataAsset;
