@@ -50,6 +50,7 @@ void ANAPlayerController::BeginPlay()
 		// 호스트: PS가 이미 존재하므로 여기서 전체 재계산 (클라이언트는 OnRep_PlayerState에서 처리)
 		if (const ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>())
 		{
+			NAPlayerState->RefreshAllCharacterVisibility();
 			NAPlayerState->RefreshAllNicknameVisibility();
 		}
 	}
@@ -76,7 +77,8 @@ void ANAPlayerController::OnRep_PlayerState()
 		ANAPlayerCharacter* MyPawn = Cast<ANAPlayerCharacter>(GetPawn());
 		if (IsValid(MyPawn))
 		{
-			MyPawn->SetCharacterVisibility();
+			// MyPawn->SetCharacterVisibility();
+			NAPlayerState->RefreshAllCharacterVisibility();
 		}
 	}
 }
