@@ -1,6 +1,6 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-#include "UI/NAESCMenu.h"
+#include "UI/NAEscMenuWidget.h"
 
 #include "InputCoreTypes.h"
 
@@ -12,7 +12,7 @@
 #include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
-void UNAESCMenu::NativeOnInitialized()
+void UNAEscMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
@@ -23,7 +23,7 @@ void UNAESCMenu::NativeOnInitialized()
 	NABtn_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
 }
 
-FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+FReply UNAEscMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
 	if (InKeyEvent.GetKey() == EKeys::Escape)
 	{
@@ -37,7 +37,7 @@ FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent&
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
-void UNAESCMenu::HandleResumeClicked()
+void UNAEscMenuWidget::HandleResumeClicked()
 {
 	if (ULocalPlayer* LocalPlayer = GetOwningLocalPlayer())
 	{
@@ -48,11 +48,11 @@ void UNAESCMenu::HandleResumeClicked()
 	}
 }
 
-void UNAESCMenu::HandleSettingsClicked()
+void UNAEscMenuWidget::HandleSettingsClicked()
 {
 }
 
-void UNAESCMenu::HandleMainMenuClicked()
+void UNAEscMenuWidget::HandleMainMenuClicked()
 {
 	if (UNAAdvancedFriendsGameInstance* GameInstance = Cast<UNAAdvancedFriendsGameInstance>(GetGameInstance()))
 	{
@@ -60,7 +60,7 @@ void UNAESCMenu::HandleMainMenuClicked()
 	}
 }
 
-void UNAESCMenu::HandleQuitClicked()
+void UNAEscMenuWidget::HandleQuitClicked()
 {
 	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
 }

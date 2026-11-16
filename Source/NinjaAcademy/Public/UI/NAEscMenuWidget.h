@@ -6,12 +6,12 @@
 
 #include "Blueprint/UserWidget.h"
 
-#include "NAESCMenu.generated.h"
+#include "NAEscMenuWidget.generated.h"
 
 class UNAButton;
 
 UCLASS()
-class NINJAACADEMY_API UNAESCMenu : public UUserWidget
+class NINJAACADEMY_API UNAEscMenuWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
