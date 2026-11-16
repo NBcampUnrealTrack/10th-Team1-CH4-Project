@@ -4,6 +4,7 @@
 
 #include "NinjaAcademy.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Data/Enum/GamePhase.h"
 #include "Data/Enum/MiniGameResult.h"
@@ -149,6 +150,10 @@ void UStudentMinigameComponent::TryDisguise(const int32 CommandLength)
 
 	bInMiniGame = true;
 
+	// 로비에서는 제한시간이 없다.
+	const ANAGameState* GameState = GetWorld()->GetGameState<ANAGameState>();
+	bTimeLimited = !(IsValid(GameState) && GameState->GetGamePhase() == EGamePhase::Lobby);
+
 	ConvertInputToMiniGame();
 
 	TargetMiniGameCommand.Reset();
@@ -223,7 +228,11 @@ void UStudentMinigameComponent::StartMiniGame()
 	AddMiniGameUI();
 
 	// 제한시간이 끝나면 그때까지 맞힌 개수로 결과를 판정한다.
-	GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::EndMiniGame, MiniGameDuration, false);
+	// 제한시간이 없으면(로비) 모든 커맨드를 처리하거나 취소할 때까지 이어진다.
+	if (bTimeLimited)
+	{
+		GetWorld()->GetTimerManager().SetTimer(MiniGameTimerHandle, this, &UStudentMinigameComponent::EndMiniGame, MiniGameDuration, false);
+	}
 }
 
 void UStudentMinigameComponent::EndMiniGame()
@@ -293,8 +302,8 @@ void UStudentMinigameComponent::CancelMiniGame(const bool bRestoreInput)
 
 void UStudentMinigameComponent::HandleGamePhaseUpdated(const EGamePhase GamePhase)
 {
-	// 미니게임은 준비·플레이 단계에서만 진행한다. UIManager가 미니게임 UI를 닫는 기준과 같다.
-	if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
+	// 미니게임은 로비·준비·플레이 단계에서만 진행한다. UIManager가 미니게임 UI를 닫는 기준과 같다.
+	if (GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
 	{
 		return;
 	}
@@ -343,7 +352,8 @@ void UStudentMinigameComponent::AddMiniGameUI()
 		return;
 	}
 
-	CommandInput->SetCommandSequence(TargetMiniGameCommand, MiniGameDuration);
+	// 제한시간이 없으면 0을 넘겨 남은 시간 표시를 끈다.
+	CommandInput->SetCommandSequence(TargetMiniGameCommand, bTimeLimited ? MiniGameDuration : 0.f);
 	MiniGameUIInstance = CommandInput;
 }
 

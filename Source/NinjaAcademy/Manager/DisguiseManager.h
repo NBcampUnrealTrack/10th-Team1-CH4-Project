@@ -24,8 +24,7 @@ class NINJAACADEMY_API UDisguiseManager : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	void Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor, EMiniGameResult MiniGameResult); // In Game
-	void Disguise(ANAPlayerController* NAPlayerController, UDisguiseDataAsset* DisguiseDataAsset);               // Ready
+	void Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor, EMiniGameResult MiniGameResult);
 	void Undisguise(ANAPlayerController* NAPlayerController);
 
 	void ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimClass, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);

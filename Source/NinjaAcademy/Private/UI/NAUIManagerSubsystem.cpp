@@ -77,7 +77,12 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
 	{
 		HideDisguiseList();
-		HideCommandInput();
+
+		// 커맨드 입력 UI(변신 미니게임)는 로비에서도 쓴다.
+		if (Phase != EGamePhase::Lobby)
+		{
+			HideCommandInput();
+		}
 	}
 
 	switch (Phase)

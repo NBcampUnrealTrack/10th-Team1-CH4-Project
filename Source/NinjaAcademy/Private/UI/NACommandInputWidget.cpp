@@ -55,6 +55,12 @@ void UNACommandInputWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 
+	// 제한시간이 없으면 남은 시간 바를 쓰지 않는다.
+	if (TimerDuration <= 0.f)
+	{
+		return;
+	}
+
 	ProgressBar_RemainingTime->SetPercent(GetWorld()->GetTimerManager().GetTimerRemaining(RemainingTimeBarHandle) / TimerDuration);
 }
 
@@ -83,6 +89,14 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength, floa
 
 	TimerDuration = InMiniGameDuration;
 	GetWorld()->GetTimerManager().ClearTimer(RemainingTimeBarHandle);
+
+	// 제한시간이 없으면(로비) 남은 시간 바를 숨긴다.
+	if (TimerDuration <= 0.f)
+	{
+		ProgressBar_RemainingTime->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
 	GetWorld()->GetTimerManager().SetTimer(RemainingTimeBarHandle, TimerDuration, false);
 }
 

@@ -83,49 +83,6 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 	}
 }
 
-void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, UDisguiseDataAsset* DisguiseDataAsset)
-{
-	if (!IsValid(NAPlayerController))
-	{
-		return;
-	}
-
-	if (!IsValid(DisguiseDataAsset))
-	{
-		return;
-	}
-
-	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
-	if (!IsValid(PossessingCharacter))
-	{
-		return;
-	}
-
-	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
-	if (!IsValid(Student))
-	{
-		return;
-	}
-
-	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
-	if (IsValid(AnimalDataAsset))
-	{
-		NAPlayerController->AddAnimalMappingContext();
-
-		ToAnimal(Student, AnimalDataAsset);
-
-		return;
-	}
-
-	UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
-	if (IsValid(ObjectDataAsset))
-	{
-		ToObject(Student, ObjectDataAsset);
-
-		return;
-	}
-}
-
 void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 {
 	if (!IsValid(NAPlayerController))
