@@ -13,6 +13,15 @@ class UTextBlock;
 class UUniformGridPanel;
 class UVerticalBox;
 
+// 학생 한 명의 시험 결과 (서버 ANAGameMode::HandleGameFinished와 같은 기준)
+UENUM(BlueprintType)
+enum class ENAStudentOutcome : uint8
+{
+	LowScore UMETA(DisplayName = "불합격 - 점수 부족"),
+	Caught UMETA(DisplayName = "불합격 - 적발"),
+	Passed UMETA(DisplayName = "합격"),
+};
+
 USTRUCT(BlueprintType)
 struct FNAStudentResult
 {
@@ -23,6 +32,9 @@ struct FNAStudentResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Score = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	ENAStudentOutcome Outcome = ENAStudentOutcome::LowScore;
 };
 
 USTRUCT(BlueprintType)
