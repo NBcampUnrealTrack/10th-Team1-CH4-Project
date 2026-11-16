@@ -54,10 +54,10 @@ public:
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 
-	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
-	void RefreshNicknameVisibility();
-
 	void SetCharacterVisibility();
+	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
+	void SetNicknameVisibility();
+	void SetPlayerCollision(bool InbCanCollide);
 
 	bool IsSeparatedFromLocalViewer() const;
 
@@ -70,9 +70,9 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
-private:
-	UFUNCTION()
-	void OnGamePhaseUpdated(EGamePhase GamePhase);
+	// private:
+	//	UFUNCTION()
+	//	void OnGamePhaseUpdated(EGamePhase GamePhase);
 
 private:
 	/* Capsule Component & Skeletal Mesh Component */
@@ -82,10 +82,16 @@ private:
 	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
 
+	UFUNCTION()
+	void OnRep_SetPlayerCollision();
+
 private:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerCollision(bool InbCanCollide);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
@@ -112,6 +118,9 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
 	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCollision)
+	bool bCanCollide;
 
 	UPROPERTY(Replicated)
 	FVector PlayerSkeletalMeshLocation;

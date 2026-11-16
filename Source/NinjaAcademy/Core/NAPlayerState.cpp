@@ -346,47 +346,6 @@ void ANAPlayerState::SetReady(bool bNewReadyState)
 	ServerSetReady(bNewReadyState);
 }
 
-// void ANAPlayerState::RefreshAllCharacterVisibility()
-//{
-//	if (!IsValid(GetWorld()))
-//	{
-//		return;
-//	}
-//
-//	for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-//	{
-//		It->SetCharacterVisibility();
-//	}
-// }
-
-// void ANAPlayerState::SetAllCharacterVisibility(EGamePhase GamePhase)
-//{
-//	if (!(GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play))
-//	{
-//		return;
-//	}
-//
-//	if (!IsValid(GetWorld()))
-//	{
-//		return;
-//	}
-//
-//	if (GamePhase == EGamePhase::Preparation)
-//	{
-//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-//		{
-//			It->SetCharacterVisibility();
-//		}
-//	}
-//	else if (GamePhase == EGamePhase::Play)
-//	{
-//		for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
-//		{
-//			It->ResetCharacterVisibility();
-//		}
-//	}
-// }
-
 void ANAPlayerState::SetGameResult(EGameResult NewGameResult)
 {
 	ServerSetGameResult(NewGameResult);
@@ -424,7 +383,7 @@ bool ANAPlayerState::ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRo
 	return false;
 }
 
-void ANAPlayerState::RefreshAllNicknameVisibility() const
+void ANAPlayerState::RefreshAllCharacterVisibility() const
 {
 	UWorld* World = GetWorld();
 	if (!IsValid(World))
@@ -435,7 +394,20 @@ void ANAPlayerState::RefreshAllNicknameVisibility() const
 	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
 	{
 		It->SetCharacterVisibility();
-		// It->RefreshNicknameVisibility();
+	}
+}
+
+void ANAPlayerState::RefreshAllNicknameVisibility() const
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+	{
+		It->SetNicknameVisibility();
 	}
 }
 
@@ -446,7 +418,7 @@ void ANAPlayerState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPl
 		return;
 	}
 
-	// 로컬 Player State에서만 처리
+	// 로컬 Player State에서만 처리. 중복돼서 불리는 것 방지
 	if (!IsValid(GetWorld()) || this != GetLocalViewerPlayerState(GetWorld()))
 	{
 		return;
@@ -474,7 +446,18 @@ void ANAPlayerState::HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPl
 	}
 
 	TargetCharacter->SetCharacterVisibility();
-	// TargetCharacter->RefreshNicknameVisibility();
+	// TargetCharacter->SetNicknameVisibility();
+}
+
+void ANAPlayerState::HandleGamePhaseUpdated(EGamePhase NewGamePhase)
+{
+	// 로컬 Player State에서만 처리. 중복돼서 불리는 것 방지
+	if (!IsValid(GetWorld()) || this != GetLocalViewerPlayerState(GetWorld()))
+	{
+		return;
+	}
+
+	RefreshAllCharacterVisibility();
 }
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
@@ -581,7 +564,7 @@ void ANAPlayerState::BindGameEvents()
 
 	// GameEventManager 이벤트 바인딩
 	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ANAPlayerState::HandlePlayerRoleTypeUpdated);
-	// GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::SetAllCharacterVisibility);
+	GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerState::HandleGamePhaseUpdated);
 }
 
 void ANAPlayerState::UnbindGameEvents()
@@ -594,5 +577,5 @@ void ANAPlayerState::UnbindGameEvents()
 
 	// GameEventManager 이벤트 바인딩 해제 (바인딩한 이벤트는 모두 RemoveAll)
 	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
-	// GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
+	GameEventManager->OnGamePhaseUpdated.RemoveAll(this);
 }
