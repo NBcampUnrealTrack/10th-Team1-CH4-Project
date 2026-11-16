@@ -5,9 +5,11 @@
 #include "CoreMinimal.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Styling/SlateBrush.h"
 
 #include "NAResultWidget.generated.h"
 
+class UImage;
 class UNAPanel;
 class UNAResultProfessorRowWidget;
 class UNAResultStudentRowWidget;
@@ -124,6 +126,10 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> Txt_TeamResult;
+
+	// 팀 결과 그림
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> Img_ResultScene;
 
 	/* Widgets - Board */
 private:
@@ -245,6 +251,14 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Result|TeamResult")
 	FLinearColor ProfessorTeamWonColor = FLinearColor::FromSRGBColor(FColor(0xF5, 0xC4, 0xB3));
+
+	// 학생 팀이 이겼을 때 그림
+	UPROPERTY(EditAnywhere, Category = "Result|TeamResult")
+	FSlateBrush StudentTeamWonSceneBrush;
+
+	// 교수 팀이 이겼을 때 그림
+	UPROPERTY(EditAnywhere, Category = "Result|TeamResult")
+	FSlateBrush ProfessorTeamWonSceneBrush;
 
 	/* Settings - Board */
 protected:

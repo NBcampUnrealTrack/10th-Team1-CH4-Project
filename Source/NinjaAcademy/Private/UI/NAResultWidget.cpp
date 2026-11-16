@@ -2,6 +2,7 @@
 
 #include "UI/NAResultWidget.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Core/NAGameState.h"
@@ -150,6 +151,16 @@ void UNAResultWidget::RefreshTeamResult(bool bProfessorWon, int32 PassedCount)
 	if (NAPanel_TeamResult)
 	{
 		NAPanel_TeamResult->SetFillColor(bProfessorWon ? ProfessorTeamWonColor : StudentTeamWonColor);
+	}
+
+	if (Img_ResultScene)
+	{
+		const FSlateBrush& SceneBrush = bProfessorWon ? ProfessorTeamWonSceneBrush : StudentTeamWonSceneBrush;
+
+		if (SceneBrush.GetResourceObject())
+		{
+			Img_ResultScene->SetBrush(SceneBrush);
+		}
 	}
 }
 
