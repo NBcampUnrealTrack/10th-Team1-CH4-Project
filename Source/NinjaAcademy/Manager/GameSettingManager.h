@@ -29,10 +29,10 @@ public:
 	FORCEINLINE float GetWalkSpeed() const { return NASystemData.WalkSpeed; }
 	// 플레이어 달리는 속도
 	FORCEINLINE float GetRunSpeed() const { return NASystemData.RunSpeed; }
-	// 플레이어 닉네임 최대 길이 (한글 2, 영문/숫자 1로 계산한 가중치 합)
-	FORCEINLINE int32 GetNicknameMaxWeight() const { return NASystemData.NicknameMaxWeight; }
 	// 학생이 위치 고정 중 A/D로 제자리에서 회전하는 속도 (초당 도)
 	FORCEINLINE float GetPositionLockTurnRate() const { return NASystemData.PositionLockTurnRate; }
+	// 플레이어 닉네임 최대 길이 (한글 2, 영문/숫자 1로 계산한 가중치 합)
+	FORCEINLINE int32 GetNicknameMaxWeight() const { return NASystemData.NicknameMaxWeight; }
 	// 플레이어 닉네임 머리 기준 위치
 	FORCEINLINE float GetNicknameOffset() const { return NASystemData.NicknameOffset; }
 	// 플레이어 닉네임이 보이는 최대 거리 (카메라 기준, 0 이하면 제한 없음)
