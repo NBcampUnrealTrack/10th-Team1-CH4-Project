@@ -37,6 +37,7 @@ public:
 	virtual bool ShouldCorrectRotation() const override;
 
 protected:
+	virtual void BeginPlay() override;
 	virtual bool MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,
 		FHitResult* OutHit = nullptr, ETeleportType Teleport = ETeleportType::None) override;
 	virtual void ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds) override;
@@ -44,9 +45,6 @@ protected:
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
 
 public:
-	// 위치 고정 중 회전 속도 (초당 도). 학생 캐릭터가 BeginPlay에서 설정한다. (서버와 클라이언트가 같아야 한다)
-	float PositionLockTurnRate = 120.f;
-
 	// 이 캐릭터를 조종하는 머신에서, 위치 고정을 원하는지 알려 준다. (서버는 이동 데이터로 받는다)
 	void SetWantsPositionLock(bool bWants) { bPositionLockIntent = bWants; }
 
@@ -108,6 +106,9 @@ private:
 
 	// 아직 이동에 쓰이지 않은 회전 입력
 	float PendingPositionLockTurn = 0.f;
+
+	// 위치 고정 중 회전 속도 (초당 도). BeginPlay에서 NADataAsset의 값을 읽는다. (서버와 클라이언트가 같은 값을 써야 한다)
+	float PositionLockTurnRate = 120.f;
 
 	// 지금 메시가 캡슐 기준으로 기울어져 있는 정도
 	FQuat SlopeTilt = FQuat::Identity;

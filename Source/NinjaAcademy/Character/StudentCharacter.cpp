@@ -42,12 +42,6 @@ void AStudentCharacter::BeginPlay()
 	// 이동 고정을 해제할 때 되돌릴 기본값
 	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
-	// 위치 고정 회전 속도는 이동 컴포넌트가 서버와 클라이언트에서 같은 값으로 계산하도록 모든 머신에서 전달한다.
-	if (UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(GetCharacterMovement()))
-	{
-		NAMovement->PositionLockTurnRate = PositionLockTurnRate;
-	}
-
 	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
 
 	SetActorComponentSetting();

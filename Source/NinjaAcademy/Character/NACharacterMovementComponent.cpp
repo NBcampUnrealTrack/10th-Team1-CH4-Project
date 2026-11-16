@@ -5,7 +5,9 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Engine/GameInstance.h"
 #include "Engine/OverlapResult.h"
+#include "Manager/GameSettingManager.h"
 #include "PhysicsEngine/AggregateGeom.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
@@ -346,6 +348,22 @@ public:
 	}
 };
 } // namespace
+
+void UNACharacterMovementComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 위치 고정 회전 속도는 서버와 클라이언트가 같은 값으로 계산해야 하므로, 모든 머신에서 같은 데이터 에셋 값을 읽는다.
+	UGameInstance* GameInstance = IsValid(GetWorld()) ? GetWorld()->GetGameInstance() : nullptr;
+	if (IsValid(GameInstance))
+	{
+		UGameSettingManager* GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			PositionLockTurnRate = GameSettingManager->GetPositionLockTurnRate();
+		}
+	}
+}
 
 FNetworkPredictionData_Client* UNACharacterMovementComponent::GetPredictionData_Client() const
 {

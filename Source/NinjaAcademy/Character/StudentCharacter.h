@@ -184,11 +184,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input|MovementLock")
 	TObjectPtr<UInputAction> PositionLockAction;
 
-protected:
-	// 위치 고정 중 A/D로 회전하는 속도 (초당 도). 서버와 클라이언트가 같은 값을 쓰도록 BeginPlay에서 이동 컴포넌트에 전달된다.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|MovementLock", meta = (ClampMin = "0.0"))
-	float PositionLockTurnRate = 120.f;
-
 private:
 	// 현재 적용 중인 이동 고정 모드. 한 번에 하나만 적용된다.
 	EMovementLockMode MovementLockMode = EMovementLockMode::None;
