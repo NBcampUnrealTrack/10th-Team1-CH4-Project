@@ -244,28 +244,28 @@ void UNACharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	UPrimitiveComponent* Body = GetBodyComponent();
 	UpdateSlopeTilt(Body, DeltaTime);
 
-	// 디버그: 검사 모양 그리기 (초록: 안 박힘, 빨강: 박힘)
-	if (Body == nullptr || bDebugBodyCollision == false)
-	{
-		return;
-	}
+	//// 디버그: 검사 모양 그리기 (초록: 안 박힘, 빨강: 박힘)
+	//if (Body == nullptr || bDebugBodyCollision == false)
+	//{
+	//	return;
+	//}
 
-	const FTransform CapsuleTransform = UpdatedComponent->GetComponentTransform();
-	const FColor Color = GetPenetrationDepth(Body, CapsuleTransform) > DepthTolerance ? FColor::Red : FColor::Green;
+	//const FTransform CapsuleTransform = UpdatedComponent->GetComponentTransform();
+	//const FColor Color = GetPenetrationDepth(Body, CapsuleTransform) > DepthTolerance ? FColor::Red : FColor::Green;
 
-	TArray<FBodyShape> Shapes;
-	GetBodyShapes(Body, CapsuleTransform, Shapes);
-	for (const FBodyShape& Shape : Shapes)
-	{
-		if (Shape.Shape.IsCapsule())
-		{
-			DrawDebugCapsule(GetWorld(), Shape.Location, Shape.Shape.GetCapsuleHalfHeight(), Shape.Shape.GetCapsuleRadius(), Shape.Rotation, Color);
-		}
-		else
-		{
-			DrawDebugBox(GetWorld(), Shape.Location, Shape.Shape.GetExtent(), Shape.Rotation, Color);
-		}
-	}
+	//TArray<FBodyShape> Shapes;
+	//GetBodyShapes(Body, CapsuleTransform, Shapes);
+	//for (const FBodyShape& Shape : Shapes)
+	//{
+	//	if (Shape.Shape.IsCapsule())
+	//	{
+	//		DrawDebugCapsule(GetWorld(), Shape.Location, Shape.Shape.GetCapsuleHalfHeight(), Shape.Shape.GetCapsuleRadius(), Shape.Rotation, Color);
+	//	}
+	//	else
+	//	{
+	//		DrawDebugBox(GetWorld(), Shape.Location, Shape.Shape.GetExtent(), Shape.Rotation, Color);
+	//	}
+	//}
 }
 
 // ============================================================

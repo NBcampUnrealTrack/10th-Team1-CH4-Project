@@ -4,16 +4,16 @@
 
 #include "CoreMinimal.h"
 #include "BehaviorTree/BTTaskNode.h"
-#include "BTTaskEat.generated.h"
+#include "BTTaskHi.generated.h"
 
 
 UCLASS()
-class NINJAACADEMY_API UBTTaskEat : public UBTTaskNode
+class NINJAACADEMY_API UBTTaskHi : public UBTTaskNode
 {
 	GENERATED_BODY()
 
 public:
-	UBTTaskEat();
+	UBTTaskHi();
 
 protected:
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;

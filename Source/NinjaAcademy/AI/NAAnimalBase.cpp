@@ -7,7 +7,7 @@
 #include "Character/NACharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Component/AnimalCryingComponent.h"
-#include "Component/AnimalEatingComponent.h"
+#include "Component/AnimalHiComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
 #include "DrawDebugHelpers.h"
@@ -21,7 +21,7 @@ ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 	SetReplicateMovement(true);
 
 	CryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("CryingComponent"));
-	EatingComponent = CreateDefaultSubobject<UAnimalEatingComponent>(TEXT("EatingComponent"));
+	HiComponent = CreateDefaultSubobject<UAnimalHiComponent>(TEXT("HiComponent"));
 
 	AIControllerClass = ANAAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
@@ -39,6 +39,17 @@ void ANAAnimalBase::PostInitializeComponents()
 	Super::PostInitializeComponents();
 
 	ApplyAnimalData();
+	if (FNavMovementProperties* NavProperties =
+			GetCharacterMovement()->GetNavMovementProperties())
+	{
+		NavProperties->bUseAccelerationForPaths = true;
+	}
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+
+	Movement->MaxAcceleration = 300.f;
+	Movement->BrakingDecelerationWalking = 300.f;
+	Movement->GroundFriction = 6.f;
 }
 
 void ANAAnimalBase::BeginPlay()
@@ -60,11 +71,11 @@ bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
 	return Super::CanBeBaseForCharacter(Pawn);
 }
 
-void ANAAnimalBase::StartEating()
+void ANAAnimalBase::StartHi()
 {
-	if (HasAuthority() == true && EatingComponent)
+	if (HasAuthority() == true && HiComponent)
 	{
-		EatingComponent->StartEating();
+		HiComponent->StartHi();
 	}
 }
 
@@ -88,12 +99,12 @@ void ANAAnimalBase::ApplyAnimalData()
 
 	GetCharacterMovement()->MaxWalkSpeed = AnimalDataAsset->DefaultSpeed;
 
-	if (EatingComponent)
+	if (HiComponent)
 	{
-		UAnimMontage* Montage = AnimalDataAsset->EatMontage;
+		UAnimMontage* Montage = AnimalDataAsset->HiMontage;
 		if (Montage)
 		{
-			EatingComponent->SetMontage(Montage);
+			HiComponent->SetMontage(Montage);
 		}
 	}
 

@@ -17,7 +17,7 @@ public:
 	UPROPERTY()
 	TObjectPtr<UAnimMontage> CryMontage;
 	UPROPERTY()
-	TObjectPtr<UAnimMontage> EatMontage;
+	TObjectPtr<UAnimMontage> HiMontage;
 	UPROPERTY()
 	TObjectPtr<USoundBase> CrySound;
 	UPROPERTY()

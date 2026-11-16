@@ -11,6 +11,6 @@ enum class EAIAnimalState : uint8
 	Idle		UMETA(DisplayName = "Idle"),
 	Patrol		UMETA(DisplayName = "Patrol"),
 	Cry			UMETA(DisplayName = "Cry"),
-	Eat			UMETA(DisplayName = "Eat"),
+	Hi			UMETA(DisplayName = "Hi"),
 	Choose	UMETA(DisplayName = "Choose")
 };
