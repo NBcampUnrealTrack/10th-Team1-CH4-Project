@@ -1,14 +1,15 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAESCMenu.h"
 
-#include "Components/Button.h"
+#include "InputCoreTypes.h"
+
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Input/Events.h"
 #include "Input/Reply.h"
-#include "InputCoreTypes.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 void UNAESCMenu::NativeOnInitialized()
@@ -16,10 +17,10 @@ void UNAESCMenu::NativeOnInitialized()
 	Super::NativeOnInitialized();
 
 	SetIsFocusable(true);
-	BTN_Resume->OnClicked.AddDynamic(this, &ThisClass::HandleResumeClicked);
-	BTN_MainMenu->OnClicked.AddDynamic(this, &ThisClass::HandleMainMenuClicked);
-	BTN_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
-	BTN_Settings->SetIsEnabled(false);
+	NABtn_Resume->OnClicked.AddDynamic(this, &ThisClass::HandleResumeClicked);
+	NABtn_MainMenu->OnClicked.AddDynamic(this, &ThisClass::HandleMainMenuClicked);
+	NABtn_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
+	NABtn_Settings->SetIsEnabled(false);
 }
 
 FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
