@@ -12,6 +12,7 @@
 #include "Character/StudentCharacter.h"
 #include "Component/NAPlayerNameComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -103,12 +104,6 @@ void ANAPlayerCharacter::BeginPlay()
 
 	if (IsValid(GetWorld()) && IsValid(GetGameInstance()))
 	{
-		/*UGameEventManager* GameEventManager = GetGameInstance()->GetSubsystem<UGameEventManager>();
-		if (IsValid(GameEventManager))
-		{
-			GameEventManager->OnGamePhaseUpdated.AddUObject(this, &ANAPlayerCharacter::OnGamePhaseUpdated);
-		}*/
-
 		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
 		if (IsValid(GameSettingManager))
 		{
@@ -397,15 +392,6 @@ void ANAPlayerCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-// void ANAPlayerCharacter::OnGamePhaseUpdated(EGamePhase GamePhase)
-//{
-//	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Black, TEXT("Game Phase Updated"));
-//	if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
-//	{
-//		SetCharacterVisibility();
-//	}
-// }
-
 UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
 {
 	// "지금 동물로 변신한 상태인가?"를 판단해서, 맞으면 스켈레탈 메시를 돌려줌
@@ -466,17 +452,15 @@ void ANAPlayerCharacter::OnRep_SetPlayerCollision()
 	if (bCanCollide == false)
 	{
 		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECollisionResponse::ECR_Ignore);
-		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECollisionResponse::ECR_Ignore);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 		return;
 	}
 
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetMesh()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
-	GetMesh()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Block);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECollisionResponse::ECR_Block);
+	GetMesh()->SetCollisionObjectType(ECC_Student);
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)

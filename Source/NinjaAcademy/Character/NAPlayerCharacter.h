@@ -70,10 +70,6 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
-	// private:
-	//	UFUNCTION()
-	//	void OnGamePhaseUpdated(EGamePhase GamePhase);
-
 private:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION()

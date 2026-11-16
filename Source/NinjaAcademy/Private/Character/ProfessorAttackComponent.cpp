@@ -6,6 +6,7 @@
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
@@ -140,7 +141,8 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector CameraHitPoint = CamTraceEnd;
 	FHitResult CamHitResult;
-	if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Visibility, Params))
+	// if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Student, Params))
+	if (GetWorld()->LineTraceSingleByObjectType(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Student, Params))
 	{
 		CameraHitPoint = CamHitResult.ImpactPoint;
 	}
@@ -152,7 +154,8 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector TargetPoint = ShurikenEnd;
 	FHitResult ShotResult;
-	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_Visibility, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	// if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_Student, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	if (GetWorld()->LineTraceSingleByObjectType(ShotResult, ShurikenStart, ShurikenEnd, ECC_Student, Params)) // TODO: trace channel을 공격 전용 채널로 변경
 	{
 		TargetPoint = ShotResult.ImpactPoint;
 
