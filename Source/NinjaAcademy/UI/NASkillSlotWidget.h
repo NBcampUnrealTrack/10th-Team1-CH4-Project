@@ -11,6 +11,7 @@
 
 class UImage;
 class UTextBlock;
+class UWidget;
 class UNAPanel;
 class UNAProgressBar;
 
@@ -18,6 +19,11 @@ UCLASS()
 class NINJAACADEMY_API UNASkillSlotWidget : public UUserWidget
 {
 	GENERATED_BODY()
+
+public:
+	// 사용 불가(잠금) 표시 전환. 잠겨도 쿨타임 막대·남은 초는 계속 표시
+	UFUNCTION(BlueprintCallable, Category = "SkillSlot")
+	void SetBlocked(bool bInBlocked);
 
 	/* UUserWidget Interfaces */
 protected:
@@ -52,6 +58,9 @@ protected:
 	// 남은 시간으로 막대·초 갱신, 끝났으면 준비 완료로 전환
 	void UpdateCooling();
 
+	// 잠금 여부에 따라 바탕색·이름 투명도·잠금 덮개 적용
+	void ApplyBlockedAppearance(const FLinearColor& UnblockedFillColor, float UnblockedNameOpacity);
+
 	// 현재 월드 시간 (PlayerEventManager와 같은 기준)
 	double GetWorldTime() const;
 
@@ -70,15 +79,19 @@ protected:
 
 	// 키 아이콘 (F, 좌클릭, R 등)
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UImage> Image_Key;
+	TObjectPtr<UImage> Img_Key;
 
 	// 쿨타임 중 가운데 큰 숫자
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_Seconds;
 
-	// 아래 상태 글자 ("준비 완료" / "N초 남음")
+	// 아래 상태 글자 ("준비 완료" / "N초 남음" / 잠금 문구)
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_Status;
+
+	// 잠금 덮개 (NAPanel_Slot 위를 덮는 반투명 배경 + 자물쇠, 잠겼을 때만 표시)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> Cover_Lock;
 
 	// 쿨타임 막대 (0 → 1로 다시 차오름)
 	UPROPERTY(meta = (BindWidget))
@@ -89,6 +102,10 @@ protected:
 	// 이 슬롯이 표시할 스킬
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot")
 	ESkillType Skill = ESkillType::None;
+
+	// 잠긴 채로 시작 (변신 상태 패널의 변신술 슬롯처럼 항상 사용 불가인 슬롯에 체크)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot")
+	bool bBlocked = false;
 
 	// 키 아이콘 이미지 (Texture2D 또는 Material)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot", meta = (AllowedClasses = "/Script/Engine.Texture2D,/Script/Engine.MaterialInterface"))
@@ -109,6 +126,26 @@ protected:
 	// 쿨타임 중 이름 투명도
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Color", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float CoolingNameOpacity = 0.5f;
+
+	// 잠금 상태 배경색 (쿨타임 중이어도 이 색 사용)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Color")
+	FLinearColor BlockedColor = FLinearColor(FColor::FromHex(TEXT("A7ADBD")));
+
+	// 잠금 상태 이름 투명도
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Color", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BlockedNameOpacity = 0.5f;
+
+	// 사용 가능 상태 문구
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Text")
+	FText ReadyText = NSLOCTEXT("NASkillSlotWidget", "Ready", "준비 완료");
+
+	// 쿨타임 상태 문구 ({0} = 남은 초)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Text")
+	FText CoolingFormat = NSLOCTEXT("NASkillSlotWidget", "Cooling", "{0}초 남음");
+
+	// 잠금 상태에서 쿨타임이 끝났을 때 문구
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Text")
+	FText BlockedText = NSLOCTEXT("NASkillSlotWidget", "Blocked", "해제 후 사용");
 
 	/* State */
 protected:
