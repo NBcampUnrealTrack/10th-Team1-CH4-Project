@@ -63,6 +63,10 @@ private:
 	UFUNCTION()
 	void HandleNicknameCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 
+	// 입력 중 글자 수 제한, 공백 제한
+	UFUNCTION()
+	void HandleNicknameChanged(const FText& Text);
+
 	UPROPERTY(Transient)
 	TObjectPtr<UEditableText> NicknameInput;
 
