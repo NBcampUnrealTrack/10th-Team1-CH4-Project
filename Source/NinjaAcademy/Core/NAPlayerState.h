@@ -67,7 +67,8 @@ public:
 	// Nickname
 	static const ANAPlayerState* GetLocalViewerPlayerState(const UWorld* World);
 	static bool ShouldHideNickname(ERoleType ViewerRole, ERoleType TargetRole);
-	void RefreshAllNicknameVisibility() const; // 로컬 플레이어 시점으로 모든 플레이어 닉네임 설정
+	void RefreshAllCharacterVisibility() const; // 로컬 플레이어 시점으로 모든 플레이어 투명화 설정
+	void RefreshAllNicknameVisibility() const;  // 로컬 플레이어 시점으로 모든 플레이어 닉네임 설정
 
 	// test
 	/*void RefreshAllCharacterVisibility();
@@ -84,6 +85,7 @@ public:
 
 protected:
 	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* UpdatedPlayerState, ERoleType NewRoleType); // 로컬 플레이어 시점에서 처리
+	void HandleGamePhaseUpdated(EGamePhase NewGamePhase);
 
 protected:
 	/* Common */

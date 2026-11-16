@@ -14,6 +14,7 @@
 #include "Component/InteractionComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
@@ -27,12 +28,18 @@ AStudentCharacter::AStudentCharacter()
 {
 	DisguiseStaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Static Mesh"));
 	DisguiseStaticMeshComponent->SetupAttachment(GetRootComponent());
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Student);
 
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 	AnimalCryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("Animal Crying Component"));
 	AnimalEatingComponent = CreateDefaultSubobject<UAnimalEatingComponent>(TEXT("Animal Eating Component"));
+
+	if (IsValid(GetMesh()))
+	{
+		GetMesh()->SetCollisionObjectType(ECC_Student);
+	}
 }
 
 void AStudentCharacter::BeginPlay()
@@ -244,7 +251,7 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Student);
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
