@@ -16,7 +16,6 @@ class UInteractionComponent;
 class UStudentMinigameComponent;
 class USkeletalMesh;
 class UAnimInstance;
-class UDisguiseDataAsset;
 enum class EMiniGameResult : uint8;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerFormChanged, EPlayerFormType);
@@ -34,9 +33,12 @@ protected:
 
 public:
 	void HandleDisguiseInput();
-	void TryToDisguiseInLobby();
-	void TryToDisguiseInPlay();
-	void Disguise(EMiniGameResult MiniGameResult); // 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다.
+
+	// 바라보고 있는 변신 대상으로 변신 미니게임을 시작한다. 로비도 같은 경로를 쓰며, 로비에서는 쿨타임과 미니게임 제한시간이 없다.
+	void TryToDisguise();
+
+	// 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다. 로비에서는 쿨타임이 없고, 변신하면 준비 상태가 된다.
+	void Disguise(EMiniGameResult MiniGameResult);
 	void Undisguise();
 
 	EPlayerFormType GetPlayerForm() const { return PlayerForm; }
@@ -67,6 +69,9 @@ private:
 	UInteractionComponent* GetOwnerInteractionComponent() const;
 	UStudentMinigameComponent* GetOwnerMinigameComponent() const;
 
+	// 지금 게임 단계가 로비인지 여부.
+	bool IsInLobby() const;
+
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UDisguiseManager> DisguiseManager;
@@ -74,9 +79,6 @@ protected:
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|Value")
 	float DisguiseCooldown;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataAsset")
-	TObjectPtr<UDisguiseDataAsset> ReadyDisguiseDataAsset;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataTable")
 	UDataTable* DisguiseDataTable;
