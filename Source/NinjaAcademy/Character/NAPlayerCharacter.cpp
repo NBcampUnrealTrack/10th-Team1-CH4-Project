@@ -30,6 +30,11 @@ bool IsOppositeRole(const ANAPlayerCharacter* A, const ANAPlayerCharacter* B)
 }
 bool IsPreparation(const UWorld* World)
 {
+	if (!IsValid(World))
+	{
+		return false;
+	}
+
 	ANAGameState* NAGameState = World->GetGameState<ANAGameState>();
 	if (!IsValid(NAGameState))
 	{
@@ -63,7 +68,6 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UNACharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
-
 
 	bReplicates = true;
 
@@ -195,6 +199,16 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 	}
 }
 
+void ANAPlayerCharacter::SetReady(bool bIsReady)
+{
+	if (!IsValid(NAPlayerNameComponent))
+	{
+		return;
+	}
+
+	NAPlayerNameComponent->SetNicknameReady(bIsReady);
+}
+
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 {
 	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
@@ -218,9 +232,16 @@ void ANAPlayerCharacter::RefreshNicknameVisibility()
 		return;
 	}
 
+	ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
+	if (!IsValid(NAPlayerState))
+	{
+		return;
+	}
+
 	EGamePhase GamePhase = NAGameState->GetGamePhase();
 	if (GamePhase == EGamePhase::Lobby)
 	{
+		NAPlayerNameComponent->SetNicknameReady(NAPlayerState->IsReady());
 		return;
 	}
 

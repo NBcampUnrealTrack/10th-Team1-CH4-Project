@@ -19,6 +19,9 @@ public:
 	float RunSpeed = 900.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
+	int32 NicknameMaxWeight = 16; // 닉네임 최대 길이. 한글 2, 영문/숫자 1로 계산한 가중치 합
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	float NicknameOffset = 10.f;
 
 	// 이 거리(cm)보다 카메라에서 멀면 닉네임을 그리지 않는다. 0 이하면 거리 제한 없음

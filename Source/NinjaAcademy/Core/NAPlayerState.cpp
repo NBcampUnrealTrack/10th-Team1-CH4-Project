@@ -9,6 +9,7 @@
 #include "Character/StudentCharacter.h"
 #include "Core/NAGameState.h"
 #include "Core/NALobbyGameMode.h"
+#include "Core/NANicknameRule.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
@@ -130,6 +131,11 @@ void ANAPlayerState::ApplyLoadedSaveGame()
 		{
 			const UNASaveGame* SaveGame = SaveManager->GetSaveGame();
 
+			if (!IsValid(SaveGame))
+			{
+				return;
+			}
+
 			const FPlayerData& PlayerData = SaveGame->PlayerData;
 			SetPlayerNickname(PlayerData.Nickname);
 		}
@@ -164,13 +170,16 @@ void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNi
 		return;
 	}
 
-	if (PlayerNickname == NewNickname)
+	// 클라이언트 UI 제한은 RPC로 우회할 수 있어서 서버에서도 같은 규칙을 적용
+	const FString Sanitized = NANicknameRule::Sanitize(GetGameInstance(), NewNickname);
+	if (Sanitized.IsEmpty() || PlayerNickname == Sanitized)
 	{
 		return;
 	}
 
-	PlayerNickname = NewNickname;
+	PlayerNickname = Sanitized;
 	OnRep_SetPlayerNickname();
+	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
 }
 
 void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
@@ -203,6 +212,7 @@ void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 
 	bIsReady = bNewReadyState;
 	OnRep_SetReady();
+	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
 }
 
 void ANAPlayerState::ServerSetGameResult_Implementation(EGameResult NewGameResult)
