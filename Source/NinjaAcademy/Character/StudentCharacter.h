@@ -18,6 +18,7 @@ class UDisguiseComponent;
 class UStudentMinigameComponent;
 class UAnimalCryingComponent;
 class UAnimalEatingComponent;
+class UNACharacterMovementComponent;
 enum class EMiniGameResult : uint8;
 
 UCLASS()
@@ -39,6 +40,7 @@ protected:
 	virtual void HandleExitInput(const FInputActionValue& InValue) override;
 
 	// 이동: 위치 고정 중에는 이동하지 않고 A/D로 제자리에서 회전한다.
+	// 회전은 이동 컴포넌트가 이동 데이터에 실어 서버와 같은 계산으로 처리한다. 여기서는 입력만 넘긴다.
 	virtual void HandleMoveInput(const FInputActionValue& InValue) override;
 
 	// 위치 고정 중에는 점프로도 위치가 바뀌지 않도록 막는다.
@@ -90,13 +92,9 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
 
-	// 이동 고정 모드를 서버에 알린다. ActorYaw는 오너 클라이언트가 마지막으로 돌린 방향이다.
+	// 이동 고정 모드를 서버에 알린다. (위치 고정 회전은 이동 데이터로 전달되므로, 서버는 이 값으로 회전 고정 설정을 맞춘다)
 	UFUNCTION(Server, Reliable)
-	void ServerSetMovementLockMode(EMovementLockMode NewMode, float ActorYaw);
-
-	// 위치 고정 중 오너 클라이언트가 돌린 방향을 서버에 알린다. 서버가 이를 다른 플레이어에게 복제한다.
-	UFUNCTION(Server, Unreliable)
-	void ServerSetLockedYaw(float NewYaw);
+	void ServerSetMovementLockMode(EMovementLockMode NewMode);
 
 private:
 	void HandleDisguiseInput(const FInputActionValue& InValue);
@@ -186,11 +184,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input|MovementLock")
 	TObjectPtr<UInputAction> PositionLockAction;
 
-protected:
-	// 위치 고정 중 A/D로 회전하는 속도 (초당 도)
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|MovementLock", meta = (ClampMin = "0.0"))
-	float PositionLockTurnRate = 120.f;
-
 private:
 	// 현재 적용 중인 이동 고정 모드. 한 번에 하나만 적용된다.
 	EMovementLockMode MovementLockMode = EMovementLockMode::None;
@@ -201,7 +194,4 @@ private:
 
 	// 이동 고정을 해제할 때 되돌릴 bOrientRotationToMovement 기본값
 	bool bDefaultOrientRotationToMovement = true;
-
-	// 위치 고정 중 회전 방향을 서버에 마지막으로 보낸 월드 시간(초)
-	double LastLockedYawSyncTime = 0.0;
 };

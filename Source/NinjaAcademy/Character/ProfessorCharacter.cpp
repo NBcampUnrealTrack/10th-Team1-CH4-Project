@@ -26,6 +26,8 @@ AProfessorCharacter::AProfessorCharacter()
 
 	ProfessorAttackComponent = CreateDefaultSubobject<UProfessorAttackComponent>(TEXT("ProfessorAttackComponent"));
 	ProfessorByakuganComponent = CreateDefaultSubobject<UProfessorByakuganComponent>(TEXT("ProfessorByakuganComponent"));
+
+	bUseControllerRotationYaw = true; // 교수는 항상 카메라 방향으로 몸을 돌려야 함.
 }
 
 void AProfessorCharacter::BeginPlay()
