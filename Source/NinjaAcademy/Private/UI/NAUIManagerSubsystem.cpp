@@ -139,7 +139,6 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			}
 			return Left.GetPlayerId() < Right.GetPlayerId(); });
 
-		const TCHAR* const RankGrades[] = {TEXT("A+"), TEXT("B+"), TEXT("C+"), TEXT("D+")};
 		TArray<FNAStudentResult> Students;
 		Students.Reserve(StudentStates.Num());
 		for (int32 Index = 0; Index < StudentStates.Num(); ++Index)
@@ -148,9 +147,6 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			FNAStudentResult& Student = Students.AddDefaulted_GetRef();
 			Student.Nickname = FText::FromString(StudentState->GetNickname());
 			Student.Score = StudentState->GetStudentScore();
-			Student.Grade = FText::FromString(StudentState->IsAlive()
-												  ? RankGrades[FMath::Min(Index, static_cast<int32>(UE_ARRAY_COUNT(RankGrades)) - 1)]
-												  : TEXT("F"));
 		}
 
 		// 프로토타입: 아직 승패판정은 임시상태입니다.

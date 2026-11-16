@@ -22,9 +22,6 @@ struct FNAStudentResult
 	FText Nickname;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FText Grade;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Score = 0;
 };
 
