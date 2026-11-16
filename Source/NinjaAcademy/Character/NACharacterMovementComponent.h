@@ -21,6 +21,8 @@
  * 위치 고정 (학생: 이동하지 않고 A/D로 제자리 회전)
  *  - 회전 입력을 입력 핸들러에서 직접 돌리지 않고, 이동 데이터(압축 플래그)에 실어 서버로 보냄
  *  - 서버/클라가 PhysicsRotation에서 같은 입력으로 같은 회전을 계산 → 예측, MoveCombine, 재실행, 서버 권위가 그대로 동작
+ *  - 서버가 위치 보정을 보낼 때 서버의 회전도 함께 보냄 (ShouldCorrectRotation)
+ *    → 클라이언트가 보정 후 이동을 다시 실행할 때 같은 회전이 한 번 더 더해지는 것을 막음
  *  - 위치 고정이 아닌 이동(교수, AI 동물, 평소의 학생)은 기존 동작과 같음
  */
 UCLASS()
@@ -32,6 +34,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
+	virtual bool ShouldCorrectRotation() const override;
 
 protected:
 	virtual bool MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,

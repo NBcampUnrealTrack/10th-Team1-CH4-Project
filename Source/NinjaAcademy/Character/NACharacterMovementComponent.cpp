@@ -379,6 +379,12 @@ void UNACharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 	}
 }
 
+bool UNACharacterMovementComponent::ShouldCorrectRotation() const
+{
+	// 위치 고정 중에는 서버의 위치 보정에 회전도 포함한다. (기본값은 항상 false라서 위치만 보정된다)
+	return bWantsPositionLock;
+}
+
 void UNACharacterMovementComponent::ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds)
 {
 	// 이 캐릭터를 조종하는 머신: 로컬 플레이어의 의사를 이번 이동의 상태로 정한다.
