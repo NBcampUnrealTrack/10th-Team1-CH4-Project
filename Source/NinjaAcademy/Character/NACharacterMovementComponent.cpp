@@ -5,7 +5,9 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Engine/GameInstance.h"
 #include "Engine/OverlapResult.h"
+#include "Manager/GameSettingManager.h"
 #include "PhysicsEngine/AggregateGeom.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
@@ -264,4 +266,197 @@ void UNACharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			DrawDebugBox(GetWorld(), Shape.Location, Shape.Shape.GetExtent(), Shape.Rotation, Color);
 		}
 	}
+}
+
+// ============================================================
+// 위치 고정 (제자리 회전)
+// ============================================================
+
+namespace
+{
+// 위치 고정 상태를 담는 저장된 이동
+// 클라이언트는 이동마다 이 상태를 압축 플래그로 서버에 보내고, 서버 보정이 오면 이 이동을 다시 실행한다.
+class FSavedMove_NACharacter : public FSavedMove_Character
+{
+public:
+	using Super = FSavedMove_Character;
+
+	FSavedMove_NACharacter()
+		: bWantsPositionLock(false)
+		, PositionLockTurn(0)
+	{
+	}
+
+	virtual void Clear() override
+	{
+		Super::Clear();
+		bWantsPositionLock = false;
+		PositionLockTurn = 0;
+	}
+
+	virtual void SetMoveFor(ACharacter* C, float InDeltaTime, FVector const& NewAccel, FNetworkPredictionData_Client_Character& ClientData) override
+	{
+		Super::SetMoveFor(C, InDeltaTime, NewAccel, ClientData);
+
+		if (const UNACharacterMovementComponent* Movement = Cast<UNACharacterMovementComponent>(C->GetCharacterMovement()))
+		{
+			bWantsPositionLock = Movement->bWantsPositionLock;
+			PositionLockTurn = Movement->PositionLockTurn;
+		}
+	}
+
+	// 서버로 가는 CompressedFlags
+	// 플래그가 다른 이동은 합쳐지지 않고 "중요한 이동"으로 취급된다. (부모의 CanCombineWith, IsImportantMove가 플래그를 비교한다)
+	virtual uint8 GetCompressedFlags() const override
+	{
+		uint8 Result = Super::GetCompressedFlags();
+
+		if (bWantsPositionLock)
+		{
+			Result |= FSavedMove_Character::FLAG_Custom_0;
+
+			if (PositionLockTurn < 0)
+			{
+				Result |= FSavedMove_Character::FLAG_Custom_1;
+			}
+			else if (PositionLockTurn > 0)
+			{
+				Result |= FSavedMove_Character::FLAG_Custom_2;
+			}
+		}
+
+		return Result;
+	}
+
+	uint8 bWantsPositionLock : 1;
+	int8 PositionLockTurn;
+};
+
+class FNetworkPredictionData_Client_NACharacter : public FNetworkPredictionData_Client_Character
+{
+public:
+	using Super = FNetworkPredictionData_Client_Character;
+
+	explicit FNetworkPredictionData_Client_NACharacter(const UCharacterMovementComponent& ClientMovement)
+		: Super(ClientMovement)
+	{
+	}
+
+	virtual FSavedMovePtr AllocateNewMove() override
+	{
+		return MakeShared<FSavedMove_NACharacter>();
+	}
+};
+} // namespace
+
+void UNACharacterMovementComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 위치 고정 회전 속도는 서버와 클라이언트가 같은 값으로 계산해야 하므로, 모든 머신에서 같은 데이터 에셋 값을 읽는다.
+	UGameInstance* GameInstance = IsValid(GetWorld()) ? GetWorld()->GetGameInstance() : nullptr;
+	if (IsValid(GameInstance))
+	{
+		UGameSettingManager* GameSettingManager = GameInstance->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			PositionLockTurnRate = GameSettingManager->GetPositionLockTurnRate();
+		}
+	}
+}
+
+FNetworkPredictionData_Client* UNACharacterMovementComponent::GetPredictionData_Client() const
+{
+	if (ClientPredictionData == nullptr)
+	{
+		UNACharacterMovementComponent* MutableThis = const_cast<UNACharacterMovementComponent*>(this);
+		MutableThis->ClientPredictionData = new FNetworkPredictionData_Client_NACharacter(*this);
+	}
+
+	return ClientPredictionData;
+}
+
+void UNACharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
+{
+	Super::UpdateFromCompressedFlags(Flags);
+
+	// 서버가 이동 데이터에서 위치 고정 상태를 읽는다. 클라이언트가 보정 후 이동을 다시 실행할 때도 이 경로를 지난다.
+	bWantsPositionLock = (Flags & FSavedMove_Character::FLAG_Custom_0) != 0;
+
+	PositionLockTurn = 0;
+	if (bWantsPositionLock)
+	{
+		if ((Flags & FSavedMove_Character::FLAG_Custom_1) != 0)
+		{
+			PositionLockTurn = -1;
+		}
+		else if ((Flags & FSavedMove_Character::FLAG_Custom_2) != 0)
+		{
+			PositionLockTurn = 1;
+		}
+	}
+}
+
+bool UNACharacterMovementComponent::ShouldCorrectRotation() const
+{
+	// 위치 고정 중에는 서버의 위치 보정에 회전도 포함한다. (기본값은 항상 false라서 위치만 보정된다)
+	return bWantsPositionLock;
+}
+
+void UNACharacterMovementComponent::ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds)
+{
+	// 이 캐릭터를 조종하는 머신: 로컬 플레이어의 의사를 이번 이동의 상태로 정한다.
+	// bWantsPositionLock은 서버 보정 후 이동을 다시 실행할 때 덮어써지므로, 매 이동마다 의사(bPositionLockIntent)에서 다시 정한다.
+	bWantsPositionLock = bPositionLockIntent;
+
+	// 회전 입력은 -1, 0, 1로 줄인다. (이동 데이터의 플래그로 보내기 때문)
+	constexpr float TurnInputDeadZone = 0.1f;
+	PositionLockTurn = 0;
+	if (bWantsPositionLock)
+	{
+		if (PendingPositionLockTurn > TurnInputDeadZone)
+		{
+			PositionLockTurn = 1;
+		}
+		else if (PendingPositionLockTurn < -TurnInputDeadZone)
+		{
+			PositionLockTurn = -1;
+		}
+	}
+	PendingPositionLockTurn = 0.f;
+
+	// 위치 고정 중에는 이동 입력을 쓰지 않는다. (회전만 한다)
+	Super::ControlledCharacterMove(bWantsPositionLock ? FVector::ZeroVector : InputVector, DeltaSeconds);
+}
+
+void UNACharacterMovementComponent::PhysicsRotation(float DeltaTime)
+{
+	if (bWantsPositionLock == false)
+	{
+		Super::PhysicsRotation(DeltaTime);
+		return;
+	}
+
+	// 위치 고정: 입력 방향으로 고정 속도로 회전한다. 이동 방향을 바라보는 회전은 쓰지 않는다.
+	// MoveUpdatedComponent를 거치므로 변신 메시가 벽에 박히는 회전은 서버와 클라이언트 모두에서 막힌다.
+	if (HasValidData() == false || PositionLockTurn == 0)
+	{
+		return;
+	}
+
+	FRotator NewRotation = UpdatedComponent->GetComponentRotation();
+	NewRotation.Yaw += PositionLockTurn * PositionLockTurnRate * DeltaTime;
+	MoveUpdatedComponent(FVector::ZeroVector, NewRotation, false);
+}
+
+void UNACharacterMovementComponent::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
+{
+	// 위치 고정 중 지상에서는 제자리에 선다. (시작하는 순간 남아 있던 속도도 바로 없어진다)
+	if (bWantsPositionLock && IsMovingOnGround())
+	{
+		Velocity = FVector::ZeroVector;
+		return;
+	}
+
+	Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
 }
