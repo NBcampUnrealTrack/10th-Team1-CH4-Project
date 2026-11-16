@@ -50,7 +50,7 @@ void AStudentCharacter::BeginPlay()
 	// 이동 고정을 해제할 때 되돌릴 기본값
 	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
-	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 
 	SetActorComponentSetting();
 }
