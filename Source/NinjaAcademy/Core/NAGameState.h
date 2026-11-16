@@ -202,4 +202,18 @@ public:
 protected:
 	UFUNCTION()
 	void HandlePlayerAliveStateUpdated(const ANAPlayerState* NAPlayerState, bool bNewAliveState);
+
+	/* Play - Min Pass Score */
+protected:
+	// 합격 최소 점수
+	UPROPERTY(ReplicatedUsing = OnRep_MinPassScore)
+	int32 MinPassScore = 0;
+
+	UFUNCTION()
+	void OnRep_MinPassScore();
+
+public:
+	FORCEINLINE int32 GetMinPassScore() const { return MinPassScore; }
+
+	void SetMinPassScore(int32 NewMinPassScore);
 };

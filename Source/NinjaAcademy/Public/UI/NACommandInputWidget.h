@@ -19,6 +19,7 @@ class NINJAACADEMY_API UNACommandInputWidget : public UUserWidget
 
 public:
 	// 미니게임의 목표 커맨드를 입력 순서대로 화면에 표시함.
+	// InMiniGameDuration이 0 이하면 제한시간이 없는 것으로 보고 남은 시간 바를 숨김.
 	void SetCommandSequence(const TArray<EMiniGameCommand>& Commands, float InMiniGameDuration);
 
 	// 커맨드를 맞게 입력했을 때, 가장 앞의 커맨드를 제거함.
@@ -54,5 +55,5 @@ protected:
 
 private:
 	FTimerHandle RemainingTimeBarHandle;
-	float TimerDuration;
+	float TimerDuration = 0.f;
 };

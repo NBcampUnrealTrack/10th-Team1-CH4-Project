@@ -9,11 +9,13 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/Enum/SkillType.h"
 #include "Disguise/DataAsset/DisguiseDataAsset.h"
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Manager/PlayerEventManager.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: TargetActor(nullptr)
@@ -74,52 +76,34 @@ void UDisguiseComponent::HandleDisguiseInput()
 		return;
 	}
 
+	ANAPlayerCharacter* OwnerCharacter = Cast<ANAPlayerCharacter>(GetOwner());
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
 	EGamePhase GamePhase = GameState->GetGamePhase();
 
 	if (NAPlayerState->IsDisguising())
 	{
 		if (GamePhase == EGamePhase::Lobby)
 		{
+			OwnerCharacter->SetReady(false);
 			NAPlayerState->SetReady(false);
 		}
 
 		Undisguise();
 	}
-	else
+	else if (GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
 	{
-		if (GamePhase == EGamePhase::Lobby)
-		{
-			TryToDisguiseInLobby();
-		}
-		else if (GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
-		{
-			TryToDisguiseInPlay();
-		}
+		TryToDisguise();
 	}
 }
 
-void UDisguiseComponent::TryToDisguiseInLobby()
+void UDisguiseComponent::TryToDisguise()
 {
-	ANAPlayerController* OwnerController = GetOwnerController();
-	if (!IsValid(OwnerController) || !IsValid(DisguiseManager) || !IsValid(GetOwnerMinigameComponent()))
-	{
-		return;
-	}
-
-	ANAPlayerState* NAPlayerState = OwnerController->GetPlayerState<ANAPlayerState>();
-	if (!IsValid(NAPlayerState))
-	{
-		return;
-	}
-
-	NAPlayerState->SetReady(true);
-	NAPlayerState->SetDisguising(true);
-	DisguiseManager->Disguise(OwnerController, ReadyDisguiseDataAsset);
-}
-
-void UDisguiseComponent::TryToDisguiseInPlay()
-{
-	if (!bCanDisguise)
+	// 로비에서는 변신 쿨타임이 없다.
+	if (!bCanDisguise && !IsInLobby())
 	{
 		return;
 	}
@@ -183,12 +167,34 @@ void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 		return;
 	}
 
-	bCanDisguise = false;
+	const bool bInLobby = IsInLobby();
 
-	GetWorld()->GetTimerManager().SetTimer(DisguiseTimer, this, &UDisguiseComponent::ResetDisguiseCooldown, DisguiseCooldown, false);
+	// 로비에서는 변신 쿨타임이 없다.
+	if (!bInLobby)
+	{
+		bCanDisguise = false;
+
+		GetWorld()->GetTimerManager().SetTimer(DisguiseTimer, this, &UDisguiseComponent::ResetDisguiseCooldown, DisguiseCooldown, false);
+
+		// 스킬 슬롯 위젯에 쿨타임 시작 알림
+		if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(OwnerController))
+		{
+			PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Disguise, DisguiseCooldown);
+		}
+	}
 
 	NAPlayerState->SetDisguising(true);
 	DisguiseManager->Disguise(OwnerController, TargetActor, MiniGameResult);
+
+	// 로비에서는 변신하면 준비 상태가 된다. (변신을 풀면 HandleDisguiseInput에서 준비가 해제된다)
+	if (bInLobby)
+	{
+		if (ANAPlayerCharacter* OwnerCharacter = GetOwner<ANAPlayerCharacter>())
+		{
+			OwnerCharacter->SetReady(true);
+		}
+		NAPlayerState->SetReady(true);
+	}
 }
 
 void UDisguiseComponent::Undisguise()
@@ -213,6 +219,13 @@ ANAPlayerController* UDisguiseComponent::GetOwnerController() const
 {
 	const APawn* OwnerPawn = GetOwner<APawn>();
 	return IsValid(OwnerPawn) ? OwnerPawn->GetController<ANAPlayerController>() : nullptr;
+}
+
+bool UDisguiseComponent::IsInLobby() const
+{
+	const UWorld* World = GetWorld();
+	const ANAGameState* GameState = IsValid(World) ? World->GetGameState<ANAGameState>() : nullptr;
+	return IsValid(GameState) && GameState->GetGamePhase() == EGamePhase::Lobby;
 }
 
 UInteractionComponent* UDisguiseComponent::GetOwnerInteractionComponent() const
@@ -241,4 +254,10 @@ void UDisguiseComponent::ResetDisguiseCooldown()
 	GetWorld()->GetTimerManager().ClearTimer(DisguiseTimer);
 
 	bCanDisguise = true;
+
+	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwner()))
+	{
+		PlayerEventManager->NotifySkillCooldownReset(ESkillType::Disguise);
+	}
 }

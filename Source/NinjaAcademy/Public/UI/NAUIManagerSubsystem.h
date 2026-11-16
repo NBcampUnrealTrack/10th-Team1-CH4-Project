@@ -15,12 +15,6 @@ class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 enum class EGamePhase : uint8;
 
-// 조작 가이드 토글 이벤트
-DECLARE_MULTICAST_DELEGATE_OneParam(
-	FOnKeyGuideToggled,
-	bool // bExpanded
-);
-
 UCLASS()
 class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 {
@@ -135,19 +129,4 @@ private:
 	// 현재 화면에 표시 중인 팝업
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentPopup = nullptr;
-
-	// ==============================
-	// 조작 가이드
-public:
-	// 조작 가이드 토글 이벤트
-	FOnKeyGuideToggled OnKeyGuideToggled;
-
-protected:
-	// 조작가이드 확장 여부
-	bool bIsKeyGuideExpanded = true;
-
-public:
-	FORCEINLINE bool IsKeyGuideExpanded() const { return bIsKeyGuideExpanded; };
-
-	void ToggleKeyGuide();
 };

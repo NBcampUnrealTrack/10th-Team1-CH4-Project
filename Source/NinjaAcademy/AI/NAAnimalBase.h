@@ -21,7 +21,7 @@ class NINJAACADEMY_API ANAAnimalBase : public ACharacter
 	GENERATED_BODY()
 
 public:
-	ANAAnimalBase();
+	ANAAnimalBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 public:
 	virtual bool CanDisguise_Implementation(AActor* Player) const override;

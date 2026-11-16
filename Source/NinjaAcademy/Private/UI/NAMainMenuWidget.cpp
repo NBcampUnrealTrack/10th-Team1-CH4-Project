@@ -2,6 +2,7 @@
 #include "UI/NAMainMenuWidget.h"
 
 #include "Components/EditableText.h"
+#include "Core/NANicknameRule.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -88,12 +89,27 @@ void UNAMainMenuWidget::BindNicknameInput()
 		return;
 	}
 
+	NicknameInput->OnTextChanged.AddDynamic(this, &ThisClass::HandleNicknameChanged);
 	NicknameInput->OnTextCommitted.AddDynamic(this, &ThisClass::HandleNicknameCommitted);
 
 	if (const ANAPlayerState* NAPlayerState = GetOwningPlayerState<ANAPlayerState>())
 	{
 		NicknameInput->SetText(FText::FromString(NAPlayerState->GetNickname()));
 	}
+}
+
+void UNAMainMenuWidget::HandleNicknameChanged(const FText& Text)
+{
+	const FString Input = Text.ToString();
+	const FString Sanitized = NANicknameRule::Sanitize(GetGameInstance(), Input);
+
+	// Sanitize는 문자를 제거만 하므로 길이가 같으면 내용도 같다. 재귀 SetText를 끊는 early return
+	if (Sanitized.Len() == Input.Len())
+	{
+		return;
+	}
+
+	NicknameInput->SetText(FText::FromString(Sanitized));
 }
 
 void UNAMainMenuWidget::HandleNicknameCommitted(const FText& Text, ETextCommit::Type CommitMethod)
@@ -103,9 +119,14 @@ void UNAMainMenuWidget::HandleNicknameCommitted(const FText& Text, ETextCommit::
 		return;
 	}
 
-	const FString Nickname = Text.ToString().TrimStartAndEnd();
+	const FString Nickname = NANicknameRule::Sanitize(GetGameInstance(), Text.ToString());
 	if (Nickname.IsEmpty())
 	{
+		// 빈 값은 적용하지 않고, 입력창을 현재 적용된 닉네임으로 되돌림
+		if (const ANAPlayerState* CurrentPlayerState = GetOwningPlayerState<ANAPlayerState>())
+		{
+			NicknameInput->SetText(FText::FromString(CurrentPlayerState->GetNickname()));
+		}
 		return;
 	}
 

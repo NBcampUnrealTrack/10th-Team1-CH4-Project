@@ -23,9 +23,17 @@ UNAPlayerNameComponent::UNAPlayerNameComponent()
 
 	SetWidgetSpace(EWidgetSpace::World);
 	SetPivot(FVector2D(0.5, 1.0));
-	SetDrawSize(FVector2D(240, 60));
+	SetDrawSize(FVector2D(600, 60));
 	SetRelativeScale3D(FVector(0.5f)); // 월드 공간에서는 DrawSize 1px = 1cm
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetGenerateOverlapEvents(false);
+	SetWindowFocusable(false);
+
+	// 그림자 제거
+	SetCastShadow(false);
+	bCastDynamicShadow = false;
+	SetAffectDynamicIndirectLighting(false);
+	SetReceivesDecals(false);
 }
 
 void UNAPlayerNameComponent::SetProfessorNickname()
@@ -59,7 +67,7 @@ void UNAPlayerNameComponent::SetNicknameReady(bool bIsReady)
 		return;
 	}
 
-	ESlateVisibility Visibility = bIsReady ? ESlateVisibility::Visible : ESlateVisibility::Hidden;
+	ESlateVisibility Visibility = bIsReady ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden;
 	NameReadyIcon->SetVisibility(Visibility);
 }
 

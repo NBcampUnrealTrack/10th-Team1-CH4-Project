@@ -31,6 +31,7 @@ public:
 	void ConvertInputToMainGame();
 
 	// CommandLength: 입력해야 하는 커맨드 개수. 변신 대상의 난이도에 따라 DisguiseComponent가 넘긴다.
+	// 제한시간은 로비에서는 적용하지 않는다. (모든 커맨드를 처리하거나 취소할 때까지 이어진다)
 	UFUNCTION(BlueprintCallable)
 	void TryDisguise(const int32 CommandLength = 5);
 
@@ -75,7 +76,7 @@ private:
 	// 정상 종료(EndMiniGame)와 중단(CancelMiniGame)이 함께 쓴다. 입력 매핑은 다루지 않는다.
 	void ResetMiniGameState();
 
-	// 게임 단계가 바뀔 때 호출된다. 미니게임을 진행할 수 없는 단계로 넘어가면 진행 중인 미니게임을 중단한다.
+	// 게임 단계가 바뀔 때 호출된다. 미니게임을 진행할 수 없는 단계(로비·준비·플레이 외)로 넘어가면 진행 중인 미니게임을 중단한다.
 	void HandleGamePhaseUpdated(EGamePhase GamePhase);
 
 	void AddMiniGameUI();
@@ -102,6 +103,9 @@ private:
 	TWeakObjectPtr<UNAUIManagerSubsystem> CachedUIManager;
 
 	float MiniGameDuration;
+
+	// 이번 미니게임에 제한시간이 있는지 여부. 시작할 때(TryDisguise) 게임 단계로 정한다. 로비에서만 false.
+	bool bTimeLimited = true;
 
 	// 서버가 허용하는 커맨드 개수의 상한. UDisguiseDataAsset::MiniGameCommandCount의 최대값과 맞춘다.
 	int32 MaxCommandLength;

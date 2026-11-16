@@ -1,0 +1,194 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#include "UI/NASkillSlotWidget.h"
+
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
+#include "Manager/PlayerEventManager.h"
+#include "UI/Common/NAPanel.h"
+#include "UI/Common/NAProgressBar.h"
+
+#define LOCTEXT_NAMESPACE "NASkillSlotWidget"
+
+void UNASkillSlotWidget::NativePreConstruct()
+{
+	Super::NativePreConstruct();
+
+	if (Txt_Name != nullptr)
+	{
+		Txt_Name->SetText(UEnum::GetDisplayValueAsText(Skill));
+	}
+
+	// 키 아이콘: 이미지가 없으면 숨김
+	if (Image_Key != nullptr)
+	{
+		if (KeyIconResource != nullptr)
+		{
+			Image_Key->SetBrushResourceObject(KeyIconResource);
+			Image_Key->SetDesiredSizeOverride(KeyIconSize);
+			Image_Key->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else
+		{
+			Image_Key->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+
+	EnterReady();
+}
+
+void UNASkillSlotWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwningPlayer());
+	if (IsValid(PlayerEventManager) == false)
+	{
+		return;
+	}
+
+	PlayerEventManager->OnSkillCooldownStarted.AddUObject(this, &ThisClass::HandleSkillCooldownStarted);
+	PlayerEventManager->OnSkillCooldownReset.AddUObject(this, &ThisClass::HandleSkillCooldownReset);
+
+	// 위젯이 늦게 생겼을 때: 이미 진행 중인 쿨타임 반영
+	double EndTime = 0.0;
+	float Duration = 0.f;
+	if (PlayerEventManager->GetSkillCooldown(Skill, EndTime, Duration) == true)
+	{
+		EnterCooling(EndTime, Duration);
+	}
+	else
+	{
+		EnterReady();
+	}
+}
+
+void UNASkillSlotWidget::NativeDestruct()
+{
+	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwningPlayer()))
+	{
+		PlayerEventManager->OnSkillCooldownStarted.RemoveAll(this);
+		PlayerEventManager->OnSkillCooldownReset.RemoveAll(this);
+	}
+
+	Super::NativeDestruct();
+}
+
+void UNASkillSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (bIsCooling == true)
+	{
+		UpdateCooling();
+	}
+}
+
+void UNASkillSlotWidget::HandleSkillCooldownStarted(ESkillType InSkill, float Duration)
+{
+	if (InSkill != Skill)
+	{
+		return;
+	}
+
+	EnterCooling(GetWorldTime() + Duration, Duration);
+}
+
+void UNASkillSlotWidget::HandleSkillCooldownReset(ESkillType InSkill)
+{
+	if (InSkill != Skill)
+	{
+		return;
+	}
+
+	EnterReady();
+}
+
+void UNASkillSlotWidget::EnterReady()
+{
+	bIsCooling = false;
+	DisplayedSeconds = INDEX_NONE;
+
+	// 디자이너에서 만드는 중이면 일부 위젯이 아직 없을 수 있음
+	if (AreWidgetsBound() == false)
+	{
+		return;
+	}
+
+	NAPanel_Slot->SetFillColor(ReadyColor);
+	Txt_Name->SetRenderOpacity(1.f);
+	Txt_Seconds->SetVisibility(ESlateVisibility::Collapsed);
+	Txt_Status->SetText(LOCTEXT("Ready", "준비 완료"));
+	NAPB_Cooldown->SetPercent(1.f);
+}
+
+void UNASkillSlotWidget::EnterCooling(double InEndTime, float InDuration)
+{
+	if (InDuration <= 0.f || InEndTime <= GetWorldTime())
+	{
+		EnterReady();
+		return;
+	}
+
+	bIsCooling = true;
+	CooldownEndTime = InEndTime;
+	CooldownDuration = InDuration;
+	DisplayedSeconds = INDEX_NONE;
+
+	// 디자이너에서 만드는 중이면 일부 위젯이 아직 없을 수 있음
+	if (AreWidgetsBound() == false)
+	{
+		return;
+	}
+
+	NAPanel_Slot->SetFillColor(CoolingColor);
+	Txt_Name->SetRenderOpacity(CoolingNameOpacity);
+	Txt_Seconds->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	UpdateCooling();
+}
+
+void UNASkillSlotWidget::UpdateCooling()
+{
+	const double Remaining = CooldownEndTime - GetWorldTime();
+	if (Remaining <= 0.0)
+	{
+		EnterReady();
+		return;
+	}
+
+	// 디자이너에서 만드는 중이면 일부 위젯이 아직 없을 수 있음
+	if (AreWidgetsBound() == false)
+	{
+		return;
+	}
+
+	// 지난 비율만큼 막대가 다시 차오름
+	NAPB_Cooldown->SetPercent(1.f - static_cast<float>(Remaining / CooldownDuration));
+
+	// 초 단위가 바뀔 때만 텍스트 갱신
+	const int32 Seconds = FMath::CeilToInt32(Remaining);
+	if (Seconds != DisplayedSeconds)
+	{
+		DisplayedSeconds = Seconds;
+		Txt_Seconds->SetText(FText::AsNumber(Seconds));
+		Txt_Status->SetText(FText::Format(LOCTEXT("Cooling", "{0}초 남음"), Seconds));
+	}
+}
+
+bool UNASkillSlotWidget::AreWidgetsBound() const
+{
+	return NAPanel_Slot != nullptr
+		&& Txt_Name != nullptr
+		&& Txt_Seconds != nullptr
+		&& Txt_Status != nullptr
+		&& NAPB_Cooldown != nullptr;
+}
+
+double UNASkillSlotWidget::GetWorldTime() const
+{
+	const UWorld* World = GetWorld();
+	return World != nullptr ? World->GetTimeSeconds() : 0.0;
+}
+
+#undef LOCTEXT_NAMESPACE

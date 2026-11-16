@@ -18,6 +18,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	float RunSpeed = 900.f;
 
+	// 학생이 위치 고정 중 A/D로 제자리에서 회전하는 속도 (초당 도)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.0"))
+	float PositionLockTurnRate = 120.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
+	int32 NicknameMaxWeight = 16; // 닉네임 최대 길이. 한글 2, 영문/숫자 1로 계산한 가중치 합
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	float NicknameOffset = 10.f;
 

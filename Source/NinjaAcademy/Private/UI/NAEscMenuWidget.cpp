@@ -1,28 +1,29 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
-#include "UI/NAESCMenu.h"
+#include "UI/NAEscMenuWidget.h"
 
-#include "Components/Button.h"
+#include "InputCoreTypes.h"
+
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Input/Events.h"
 #include "Input/Reply.h"
-#include "InputCoreTypes.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
 
-void UNAESCMenu::NativeOnInitialized()
+void UNAEscMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
 	SetIsFocusable(true);
-	BTN_Resume->OnClicked.AddDynamic(this, &ThisClass::HandleResumeClicked);
-	BTN_MainMenu->OnClicked.AddDynamic(this, &ThisClass::HandleMainMenuClicked);
-	BTN_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
-	BTN_Settings->SetIsEnabled(false);
+	NABtn_Resume->OnClicked.AddDynamic(this, &ThisClass::HandleResumeClicked);
+	NABtn_Settings->OnClicked.AddDynamic(this, &ThisClass::HandleSettingsClicked);
+	NABtn_MainMenu->OnClicked.AddDynamic(this, &ThisClass::HandleMainMenuClicked);
+	NABtn_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
 }
 
-FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
+FReply UNAEscMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
 	if (InKeyEvent.GetKey() == EKeys::Escape)
 	{
@@ -36,7 +37,7 @@ FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent&
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
-void UNAESCMenu::HandleResumeClicked()
+void UNAEscMenuWidget::HandleResumeClicked()
 {
 	if (ULocalPlayer* LocalPlayer = GetOwningLocalPlayer())
 	{
@@ -47,7 +48,11 @@ void UNAESCMenu::HandleResumeClicked()
 	}
 }
 
-void UNAESCMenu::HandleMainMenuClicked()
+void UNAEscMenuWidget::HandleSettingsClicked()
+{
+}
+
+void UNAEscMenuWidget::HandleMainMenuClicked()
 {
 	if (UNAAdvancedFriendsGameInstance* GameInstance = Cast<UNAAdvancedFriendsGameInstance>(GetGameInstance()))
 	{
@@ -55,7 +60,7 @@ void UNAESCMenu::HandleMainMenuClicked()
 	}
 }
 
-void UNAESCMenu::HandleQuitClicked()
+void UNAEscMenuWidget::HandleQuitClicked()
 {
 	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
 }

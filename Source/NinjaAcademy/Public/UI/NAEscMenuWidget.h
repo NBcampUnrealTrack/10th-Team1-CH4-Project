@@ -1,15 +1,17 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
-#include "NAESCMenu.generated.h"
 
-class UButton;
+#include "Blueprint/UserWidget.h"
+
+#include "NAEscMenuWidget.generated.h"
+
+class UNAButton;
 
 UCLASS()
-class NINJAACADEMY_API UNAESCMenu : public UUserWidget
+class NINJAACADEMY_API UNAEscMenuWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
@@ -17,9 +19,12 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 
-private:
+protected:
 	UFUNCTION()
 	void HandleResumeClicked();
+
+	UFUNCTION()
+	void HandleSettingsClicked();
 
 	UFUNCTION()
 	void HandleMainMenuClicked();
@@ -27,15 +32,16 @@ private:
 	UFUNCTION()
 	void HandleQuitClicked();
 
+protected:
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Resume;
+	TObjectPtr<UNAButton> NABtn_Resume;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Settings;
+	TObjectPtr<UNAButton> NABtn_Settings;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_MainMenu;
+	TObjectPtr<UNAButton> NABtn_MainMenu;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Quit;
+	TObjectPtr<UNAButton> NABtn_Quit;
 };

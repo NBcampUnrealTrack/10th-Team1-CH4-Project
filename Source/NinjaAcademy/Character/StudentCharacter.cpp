@@ -8,6 +8,7 @@
 
 #include "AI/Component/AnimalCryingComponent.h"
 #include "AI/Component/AnimalEatingComponent.h"
+#include "Character/NACharacterMovementComponent.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
@@ -21,12 +22,6 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/NAUIManagerSubsystem.h"
-
-namespace
-{
-// 위치 고정 중 회전 방향을 서버에 보내는 최소 간격(초). 약 30Hz.
-constexpr double LockedYawSyncInterval = 1.0 / 30.0;
-} // namespace
 
 AStudentCharacter::AStudentCharacter()
 {
@@ -139,6 +134,18 @@ bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 	}
 
 	return Super::CanBeBaseForCharacter(Pawn);
+}
+
+UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
+{
+	// 물체 변신 = 리플리케이트된 DisguiseStaticMesh가 있음
+	if (DisguiseStaticMesh != nullptr)
+	{
+		return DisguiseStaticMeshComponent;
+	}
+
+	// 동물 변신 / 학생 모습은 부모에서 판단
+	return Super::GetDisguiseBodyComponent();
 }
 
 void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
@@ -295,30 +302,19 @@ void AStudentCharacter::HandleMoveInput(const FInputActionValue& InValue)
 	}
 
 	// 위치 고정: 이동하지 않고, 좌우 입력(A/D)으로 제자리에서 회전한다. 앞뒤 입력(W/S)은 무시한다.
-	const FVector2D MoveInput = InValue.Get<FVector2D>();
-	if (FMath::IsNearlyZero(MoveInput.Y) || !IsValid(GetWorld()))
+	// 회전은 여기서 직접 돌리지 않는다. 이동 컴포넌트가 입력을 이동 데이터에 실어 서버로 보내고,
+	// 서버와 클라이언트가 같은 입력으로 같은 회전을 계산한다. (예측, 이동 합치기, 변신 메시 충돌 검사까지 같은 경로)
+	if (UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(GetCharacterMovement()))
 	{
-		return;
-	}
-
-	const float DeltaYaw = MoveInput.Y * PositionLockTurnRate * GetWorld()->GetDeltaSeconds();
-	AddActorWorldRotation(FRotator(0.f, DeltaYaw, 0.f));
-
-	// 서버가 아니면 돌린 방향을 서버에 알린다. 서버가 이를 다른 플레이어에게 복제한다.
-	if (!HasAuthority())
-	{
-		const double Now = GetWorld()->GetTimeSeconds();
-		if (Now - LastLockedYawSyncTime >= LockedYawSyncInterval)
-		{
-			LastLockedYawSyncTime = Now;
-			ServerSetLockedYaw(GetActorRotation().Yaw);
-		}
+		NAMovement->SetPositionLockTurnInput(InValue.Get<FVector2D>().Y);
 	}
 }
 
 bool AStudentCharacter::CanJumpInternal_Implementation() const
 {
-	if (MovementLockMode == EMovementLockMode::PositionLock)
+	// 서버도 이동마다 이동 데이터로 받은 위치 고정 상태로 판단하므로, 클라이언트와 같은 결과가 나온다.
+	const UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(GetCharacterMovement());
+	if (NAMovement != nullptr && NAMovement->IsPositionLocked())
 	{
 		return false;
 	}
@@ -385,11 +381,11 @@ EMovementLockMode AStudentCharacter::ResolveMovementLockMode() const
 
 void AStudentCharacter::SetMovementLockMode(EMovementLockMode NewMode)
 {
-	// 서버도 같은 모드여야 이동 처리와 회전 복제가 맞는다.
-	// 위치 고정을 끝내는 경우를 위해 마지막으로 돌린 방향도 함께 보낸다.
+	// 서버도 같은 모드여야 회전 고정(이동 방향을 바라보는 동작을 끄는 것)이 맞는다.
+	// 위치 고정은 이동 데이터로 전달되므로 이 RPC에 의존하지 않는다.
 	if (!HasAuthority())
 	{
-		ServerSetMovementLockMode(NewMode, GetActorRotation().Yaw);
+		ServerSetMovementLockMode(NewMode);
 	}
 
 	ApplyMovementLockMode(NewMode);
@@ -406,37 +402,19 @@ void AStudentCharacter::ApplyMovementLockMode(EMovementLockMode NewMode)
 	}
 
 	// 이동 방향을 바라보는 동작은 아무 모드도 아닐 때만 쓴다.
-	// 회전 고정은 이 값이 꺼진 것처럼 동작하고, 위치 고정은 이동 입력이 없으므로 의도치 않게 돌지 않도록 함께 끈다.
+	// 회전 고정은 이 값이 꺼진 것처럼 동작하고, 위치 고정은 이동 컴포넌트가 직접 회전하므로 함께 끈다.
 	Movement->bOrientRotationToMovement = (NewMode == EMovementLockMode::None) && bDefaultOrientRotationToMovement;
 
-	// 위치 고정이 시작되면 이동 중이던 속도를 즉시 없앤다.
-	if (NewMode == EMovementLockMode::PositionLock)
+	// 위치 고정 여부를 이동 컴포넌트에 알린다. (이동 컴포넌트가 이동마다 서버로 보내고, 시작 순간의 속도도 없앤다)
+	if (UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(Movement))
 	{
-		Movement->StopMovementImmediately();
+		NAMovement->SetWantsPositionLock(NewMode == EMovementLockMode::PositionLock);
 	}
 }
 
-void AStudentCharacter::ServerSetMovementLockMode_Implementation(EMovementLockMode NewMode, float ActorYaw)
+void AStudentCharacter::ServerSetMovementLockMode_Implementation(EMovementLockMode NewMode)
 {
-	// 위치 고정을 끝내는 순간, 오너 클라이언트가 마지막으로 돌린 방향에 맞춘다.
-	// (Unreliable로 보낸 Yaw가 유실됐더라도, 이 함수는 Reliable이므로 최종 방향은 어긋나지 않는다)
-	if (MovementLockMode == EMovementLockMode::PositionLock && NewMode != EMovementLockMode::PositionLock)
-	{
-		SetActorRotation(FRotator(0.f, ActorYaw, 0.f));
-	}
-
 	ApplyMovementLockMode(NewMode);
-}
-
-void AStudentCharacter::ServerSetLockedYaw_Implementation(float NewYaw)
-{
-	// 서버에서도 위치 고정 상태일 때만 받아들인다.
-	if (MovementLockMode != EMovementLockMode::PositionLock)
-	{
-		return;
-	}
-
-	SetActorRotation(FRotator(0.f, NewYaw, 0.f));
 }
 
 void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)

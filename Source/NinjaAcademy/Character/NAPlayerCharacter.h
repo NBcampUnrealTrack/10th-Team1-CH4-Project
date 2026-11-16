@@ -25,7 +25,7 @@ class NINJAACADEMY_API ANAPlayerCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	ANAPlayerCharacter();
+	ANAPlayerCharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 protected:
 	virtual void BeginPlay() override;
@@ -36,6 +36,11 @@ protected:
 	virtual void OnRep_PlayerState() override;
 	virtual void PossessedBy(AController* NewController) override;
 
+public:
+	// 이동 시 캡슐과 함께 충돌 검사할 변신 메시 (변신 안 했으면 nullptr)
+	// 서버/클라 모두 같은 값이 나오도록 리플리케이트되는 값만 보고 판단
+	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const;
+
 protected:
 	virtual void SetActorComponentSetting();
 
@@ -44,6 +49,8 @@ public:
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
 public:
+	void SetReady(bool bIsReady);
+
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 

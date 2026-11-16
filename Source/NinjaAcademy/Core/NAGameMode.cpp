@@ -201,6 +201,9 @@ void ANAGameMode::InitGameState()
 		{
 			// 최대 플레이어 수 반영
 			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
+
+			// 합격 최소 점수 반영
+			NAGameState->SetMinPassScore(GameSettingManager->GetMinPassScore());
 		}
 	}
 }
@@ -403,6 +406,16 @@ void ANAGameMode::HandleGameFinished()
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
+
+	// 결과 화면에 최종 점수나 생존 여부 등의 정보가 동시에 반영되도록 PlayerState를 Finished와 함께 즉시 복제
+	NAGameState->ForceNetUpdate();
+	for (APlayerState* PlayerState : NAGameState->PlayerArray)
+	{
+		if (IsValid(PlayerState))
+		{
+			PlayerState->ForceNetUpdate();
+		}
+	}
 
 	// 모든 교수의 PlayerState
 	TArray<ANAPlayerState*> ProfessorPlayerStates;
