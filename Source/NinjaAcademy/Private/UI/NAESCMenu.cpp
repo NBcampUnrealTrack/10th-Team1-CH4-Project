@@ -18,9 +18,9 @@ void UNAESCMenu::NativeOnInitialized()
 
 	SetIsFocusable(true);
 	NABtn_Resume->OnClicked.AddDynamic(this, &ThisClass::HandleResumeClicked);
+	NABtn_Settings->OnClicked.AddDynamic(this, &ThisClass::HandleSettingsClicked);
 	NABtn_MainMenu->OnClicked.AddDynamic(this, &ThisClass::HandleMainMenuClicked);
 	NABtn_Quit->OnClicked.AddDynamic(this, &ThisClass::HandleQuitClicked);
-	NABtn_Settings->SetIsEnabled(false);
 }
 
 FReply UNAESCMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
@@ -46,6 +46,10 @@ void UNAESCMenu::HandleResumeClicked()
 			UIManager->ClosePopup();
 		}
 	}
+}
+
+void UNAESCMenu::HandleSettingsClicked()
+{
 }
 
 void UNAESCMenu::HandleMainMenuClicked()

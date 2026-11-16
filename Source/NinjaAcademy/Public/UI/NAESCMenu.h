@@ -24,6 +24,9 @@ protected:
 	void HandleResumeClicked();
 
 	UFUNCTION()
+	void HandleSettingsClicked();
+
+	UFUNCTION()
 	void HandleMainMenuClicked();
 
 	UFUNCTION()
