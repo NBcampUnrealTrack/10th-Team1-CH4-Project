@@ -76,12 +76,19 @@ void UDisguiseComponent::HandleDisguiseInput()
 		return;
 	}
 
+	ANAPlayerCharacter* OwnerCharacter = Cast<ANAPlayerCharacter>(GetOwner());
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
 	EGamePhase GamePhase = GameState->GetGamePhase();
 
 	if (NAPlayerState->IsDisguising())
 	{
 		if (GamePhase == EGamePhase::Lobby)
 		{
+			OwnerCharacter->SetReady(false);
 			NAPlayerState->SetReady(false);
 		}
 
@@ -114,6 +121,13 @@ void UDisguiseComponent::TryToDisguiseInLobby()
 		return;
 	}
 
+	ANAPlayerCharacter* OwnerCharacter = Cast<ANAPlayerCharacter>(GetOwner());
+	if (!IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
+	OwnerCharacter->SetReady(true);
 	NAPlayerState->SetReady(true);
 	NAPlayerState->SetDisguising(true);
 	DisguiseManager->Disguise(OwnerController, ReadyDisguiseDataAsset);

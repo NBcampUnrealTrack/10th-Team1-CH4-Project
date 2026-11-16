@@ -49,6 +49,8 @@ public:
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
 
 public:
+	void SetReady(bool bIsReady);
+
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 

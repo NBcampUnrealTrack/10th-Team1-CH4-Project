@@ -203,6 +203,7 @@ void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
 
 	bIsReady = bNewReadyState;
 	OnRep_SetReady();
+	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
 }
 
 void ANAPlayerState::ServerSetGameResult_Implementation(EGameResult NewGameResult)
