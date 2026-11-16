@@ -35,6 +35,10 @@ struct FNAStudentResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	ENAStudentOutcome Outcome = ENAStudentOutcome::LowScore;
+
+	// 이 화면을 보는 플레이어 본인인지
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bIsLocalPlayer = false;
 };
 
 USTRUCT(BlueprintType)
@@ -47,6 +51,10 @@ struct FNAProfessorResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 SubduedCount = 0;
+
+	// 이 화면을 보는 플레이어 본인인지
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bIsLocalPlayer = false;
 };
 
 UCLASS()
