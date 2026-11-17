@@ -37,6 +37,15 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 		return;
 	}
 
+	// 변신 후 모습이 주변과 겹치지 않는 가장 가까운 자리/회전으로 옮김 (지금 자리가 괜찮으면 그대로)
+	// 미니게임 동안 주변이 바뀌어 자리가 없어졌으면 그냥 지금 자리에서 변신
+	FVector DisguiseLocation;
+	FRotator DisguiseRotation;
+	if (TargetActor->Implements<UDisguisableInterface>() && IDisguisableInterface::Execute_CanDisguise(TargetActor, Student, DisguiseLocation, DisguiseRotation))
+	{
+		Student->MoveToDisguiseLocation(DisguiseLocation, DisguiseRotation);
+	}
+
 	// change mesh and anim instance
 	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
 	if (IsValid(Animal))

@@ -58,6 +58,9 @@ public:
 	void Disguise(EMiniGameResult MiniGameResult);
 
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
+
+	// 변신할 자리/회전으로 옮김 (조종하는 클라이언트에서 바로 옮기고 서버도 같게)
+	void MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation);
 	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 	void OnHitByShuriken();
 
@@ -89,6 +92,8 @@ private:
 private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
+	UFUNCTION(Server, Reliable)
+	void ServerMoveToDisguiseLocation(FVector NewLocation, FRotator NewRotation);
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 
