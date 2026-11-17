@@ -64,7 +64,7 @@ inline bool IsValidCode(const FString& Code)
 
 	for (const TCHAR Char : Code)
 	{
-		if (IsAllowedChar(Char) = false)
+		if (IsAllowedChar(Char) == false)
 		{
 			return false;
 		}
