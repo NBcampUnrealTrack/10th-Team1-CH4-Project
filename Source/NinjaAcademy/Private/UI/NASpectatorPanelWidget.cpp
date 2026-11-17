@@ -2,8 +2,8 @@
 
 #include "UI/NASpectatorPanelWidget.h"
 
-#include "Components/Button.h"
 #include "Components/TextBlock.h"
+#include "UI/Common/NAButton.h"
 
 void UNASpectatorPanelWidget::NativeOnInitialized()
 {

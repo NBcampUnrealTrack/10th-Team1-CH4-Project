@@ -8,8 +8,8 @@
 
 #include "NASpectatorPanelWidget.generated.h"
 
-class UButton;
 class UTextBlock;
+class UNAButton;
 
 DECLARE_MULTICAST_DELEGATE(FNASpectatorTargetRequested);
 
@@ -50,8 +50,8 @@ private:
 	TObjectPtr<UTextBlock> Txt_Role;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Previous;
+	TObjectPtr<UNAButton> Btn_Previous;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> Btn_Next;
+	TObjectPtr<UNAButton> Btn_Next;
 };
