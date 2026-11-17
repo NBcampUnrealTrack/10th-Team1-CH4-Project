@@ -11,10 +11,18 @@
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameSettingManager.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	// 수리검 이펙트가 날아가는 동안에만 틱을 켠다.
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+
+	// ServerTryAttack, MulticastPlayShotEffect RPC를 쓰므로 복제하도록 한다. (복제하지 않으면 Multicast가 클라이언트에 도착하지 않는다)
+	SetIsReplicatedByDefault(true);
 }
 
 void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
@@ -49,9 +57,81 @@ void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuanti
 	DoShot(CamLocation, CamDirection);
 }
 
-void UProfessorAttackComponent::MulticastDrawLine_Implementation(const FVector& Start, const FVector& End) const
+void UProfessorAttackComponent::MulticastPlayShotEffect_Implementation(const FVector& Start, const FVector& End)
 {
-	UKismetSystemLibrary::DrawDebugLine(this, Start, End, FLinearColor::Red, 1.0f, 5.0f);
+	if (!IsValid(ShotTrailEffect))
+	{
+		// 이펙트가 지정되지 않았으면 디버그 선으로 대신한다.
+		UKismetSystemLibrary::DrawDebugLine(this, Start, End, FLinearColor::Red, 1.0f, 5.0f);
+		return;
+	}
+
+	// 이펙트를 Start에 놓고 End를 향하게 한 뒤, TickComponent에서 End까지 이동시킨다.
+	// Start와 End는 모든 머신에 같은 값이 오므로, 각 머신이 같은 이동을 따로 계산한다.
+	UNiagaraComponent* Effect = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		this, ShotTrailEffect, Start, (End - Start).Rotation());
+	if (!IsValid(Effect))
+	{
+		return;
+	}
+
+	FShotEffect& Shot = ActiveShotEffects.AddDefaulted_GetRef();
+	Shot.Effect = Effect;
+	Shot.Start = Start;
+	Shot.End = End;
+	// 거리 / 속도로 정하되, 가까운 대상에서 비행 시간이 너무 짧아(1~2프레임) 궤적이 안 보이는 일이 없도록 최소 시간을 둔다.
+	Shot.Duration = FMath::Max(FVector::Dist(Start, End) / ShotEffectSpeed, ShotEffectMinDuration);
+
+	SetComponentTickEnabled(true);
+}
+
+void UProfessorAttackComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	for (int32 Index = ActiveShotEffects.Num() - 1; Index >= 0; --Index)
+	{
+		FShotEffect& Shot = ActiveShotEffects[Index];
+
+		UNiagaraComponent* Effect = Shot.Effect.Get();
+		if (!IsValid(Effect))
+		{
+			ActiveShotEffects.RemoveAtSwap(Index);
+			continue;
+		}
+
+		Shot.Elapsed += DeltaTime;
+		const float Alpha = Shot.Duration > 0.f ? FMath::Clamp(Shot.Elapsed / Shot.Duration, 0.f, 1.f) : 1.f;
+		Effect->SetWorldLocation(FMath::Lerp(Shot.Start, Shot.End, Alpha));
+
+		// 도착하면 이펙트를 끈다. 이미 생긴 입자는 남아서 사라지고, 모두 사라지면 이펙트가 자동으로 파괴된다.
+		if (Alpha >= 1.f)
+		{
+			Effect->Deactivate();
+			ActiveShotEffects.RemoveAtSwap(Index);
+		}
+	}
+
+	if (ActiveShotEffects.IsEmpty())
+	{
+		SetComponentTickEnabled(false);
+	}
+}
+
+void UProfessorAttackComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 날아가는 도중 교수가 사라지면(탈락, 레벨 이동 등) 이펙트가 허공에 남지 않게 끈다.
+	// 이펙트는 이 컴포넌트와 별개로 월드에 있어서, 끄지 않으면 루프하는 이펙트가 계속 남는다.
+	for (const FShotEffect& Shot : ActiveShotEffects)
+	{
+		if (UNiagaraComponent* Effect = Shot.Effect.Get())
+		{
+			Effect->Deactivate();
+		}
+	}
+	ActiveShotEffects.Reset();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void UProfessorAttackComponent::BeginPlay()
@@ -106,7 +186,7 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 	AttackRange = InAttackRange;
 }
 
-void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
+void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection)
 {
 	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
 	if (!IsValid(OwnerCharacter))
@@ -175,5 +255,5 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 			}
 		}
 	}
-	MulticastDrawLine(ShurikenStart, TargetPoint);
+	MulticastPlayShotEffect(ShurikenStart, TargetPoint);
 }
