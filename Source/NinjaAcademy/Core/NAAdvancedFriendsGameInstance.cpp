@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "NAAdvancedFriendsGameInstance.h"
 
@@ -591,9 +591,10 @@ void UNAAdvancedFriendsGameInstance::TravelToSession(const FName& SessionName)
 	// 내 닉네임을 접속 URL 옵션으로 함께 전달
 	// 서버가 Login 단계(ANALobbyGameMode::InitNewPlayer)에서 바로 읽어 PlayerState에 적용하므로,
 	// 입장 후 ClientInitialize의 Server RPC 왕복을 기다리지 않고 첫 복제부터 실제 닉네임이 전달됨
-	if (const ANAPlayerState* LocalPlayerState = PlayerController->GetPlayerState<ANAPlayerState>())
+	ANAPlayerState* LocalPlayerState = PlayerController->GetPlayerState<ANAPlayerState>();
+	if (IsValid(LocalPlayerState))
 	{
-		const FString Nickname = LocalPlayerState->GetNickname();
+		FString Nickname = LocalPlayerState->GetNickname();
 		if (Nickname.IsEmpty() == false)
 		{
 			// 한글/공백/'?'/'=' 등이 URL 옵션 파싱을 깨지 않도록 인코딩

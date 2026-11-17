@@ -80,18 +80,18 @@ void ANALobbyGameMode::InitGameState()
 FString ANALobbyGameMode::InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId,
 										const FString& Options, const FString& Portal)
 {
-	const FString ErrorMessage = Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
+	FString ErrorMessage = Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
 
 	// Super에서 PlayerState 초기화가 끝난 뒤에 닉네임 적용
 	ANAPlayerState* NAPlayerState = IsValid(NewPlayerController) ? NewPlayerController->GetPlayerState<ANAPlayerState>() : nullptr;
-	if (IsValid(NAPlayerState) == false)
+	if (!IsValid(NAPlayerState))
 	{
 		return ErrorMessage;
 	}
 
 	// 접속 URL에 닉네임이 없으면(구버전 클라이언트 등) 기존처럼 ClientInitialize의 Server RPC로 전달됨
-	const FString EncodedNickname = UGameplayStatics::ParseOption(Options, NANicknameRule::ConnectOptionKey);
-	if (EncodedNickname.IsEmpty() == true)
+	FString EncodedNickname = UGameplayStatics::ParseOption(Options, NANicknameRule::ConnectOptionKey);
+	if (EncodedNickname.IsEmpty())
 	{
 		return ErrorMessage;
 	}
