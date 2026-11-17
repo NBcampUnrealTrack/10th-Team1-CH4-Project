@@ -45,6 +45,10 @@ public:
 		const FOnlineSessionSearchResult& SearchResult,
 		int32 ControllerId = 0);
 
+	// 방 코드로 세션 참가 요청
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void JoinGameSessionByRoomCode(const FString& RoomCode);
+
 	// 세션 제거 요청
 	UFUNCTION(BlueprintCallable, Category = "Session")
 	void LeaveGameSession();
@@ -95,6 +99,11 @@ private:
 	// 대기 중인 초대 정보 초기화
 	void ClearPendingInvite();
 
+	// 방 코드 검색 결과 중 방 코드가 일치하는 세션에 참가
+	void JoinRoomCodeSearchResult(
+		const FString& RoomCode,
+		const TArray<FOnlineSessionSearchResult>& SearchResults);
+
 public:
 	// 메인 메뉴 맵 복귀
 	void ReturnToMainMenu();
@@ -134,4 +143,10 @@ private:
 
 	// 초대받은 세션 참가 대기 여부
 	bool bPendingInviteJoin = false;
+
+	// 방 코드 검색 결과로 참가 대기 여부
+	bool bPendingRoomCodeJoin = false;
+
+	// 검색 중인 방 코드
+	FString PendingRoomCode;
 };

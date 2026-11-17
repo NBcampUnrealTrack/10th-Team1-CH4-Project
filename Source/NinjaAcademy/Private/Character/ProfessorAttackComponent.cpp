@@ -9,12 +9,22 @@
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameSettingManager.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	// 수리검 이펙트가 날아가는 동안에만 틱을 켠다.
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+
+	// ServerTryAttack, MulticastPlayShotEffect RPC를 쓰므로 복제하도록 한다. (복제하지 않으면 Multicast가 클라이언트에 도착하지 않는다)
+	SetIsReplicatedByDefault(true);
 }
 
 void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
@@ -49,9 +59,87 @@ void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuanti
 	DoShot(CamLocation, CamDirection);
 }
 
-void UProfessorAttackComponent::MulticastDrawLine_Implementation(const FVector& Start, const FVector& End) const
+void UProfessorAttackComponent::MulticastPlayShotEffect_Implementation(const FVector& Start, const FVector& End)
 {
-	UKismetSystemLibrary::DrawDebugLine(this, Start, End, FLinearColor::Red, 1.0f, 5.0f);
+	if (IsValid(ShotSound))
+	{
+		// AttenuationSettings을 넘기지 않으면 사운드 에셋이 가진 Attenuation을 사용.
+		UGameplayStatics::PlaySoundAtLocation(this, ShotSound, Start, (End - Start).Rotation());
+	}
+
+	if (!IsValid(ShotTrailEffect))
+	{
+		// 이펙트가 지정되지 않았으면 디버그 선으로 대신한다.
+		UKismetSystemLibrary::DrawDebugLine(this, Start, End, FLinearColor::Red, 1.0f, 5.0f);
+		return;
+	}
+
+	// 이펙트를 Start에 놓고 End를 향하게 한 뒤, TickComponent에서 End까지 이동시킨다.
+	// Start와 End는 모든 머신에 같은 값이 오므로, 각 머신이 같은 이동을 따로 계산한다.
+	UNiagaraComponent* Effect = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		this, ShotTrailEffect, Start, (End - Start).Rotation());
+	if (!IsValid(Effect))
+	{
+		return;
+	}
+
+	FShotEffect& Shot = ActiveShotEffects.AddDefaulted_GetRef();
+	Shot.Effect = Effect;
+	Shot.Start = Start;
+	Shot.End = End;
+	// 거리 / 속도로 정하되, 가까운 대상에서 비행 시간이 너무 짧아(1~2프레임) 궤적이 안 보이는 일이 없도록 최소 시간을 둔다.
+	Shot.Duration = FMath::Max(FVector::Dist(Start, End) / ShotEffectSpeed, ShotEffectMinDuration);
+
+	SetComponentTickEnabled(true);
+}
+
+void UProfessorAttackComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	for (int32 Index = ActiveShotEffects.Num() - 1; Index >= 0; --Index)
+	{
+		FShotEffect& Shot = ActiveShotEffects[Index];
+
+		UNiagaraComponent* Effect = Shot.Effect.Get();
+		if (!IsValid(Effect))
+		{
+			ActiveShotEffects.RemoveAtSwap(Index);
+			continue;
+		}
+
+		Shot.Elapsed += DeltaTime;
+		const float Alpha = Shot.Duration > 0.f ? FMath::Clamp(Shot.Elapsed / Shot.Duration, 0.f, 1.f) : 1.f;
+		Effect->SetWorldLocation(FMath::Lerp(Shot.Start, Shot.End, Alpha));
+
+		// 도착하면 이펙트를 끈다. 이미 생긴 입자는 남아서 사라지고, 모두 사라지면 이펙트가 자동으로 파괴된다.
+		if (Alpha >= 1.f)
+		{
+			Effect->Deactivate();
+			ActiveShotEffects.RemoveAtSwap(Index);
+		}
+	}
+
+	if (ActiveShotEffects.IsEmpty())
+	{
+		SetComponentTickEnabled(false);
+	}
+}
+
+void UProfessorAttackComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 날아가는 도중 교수가 사라지면(탈락, 레벨 이동 등) 이펙트가 허공에 남지 않게 끈다.
+	// 이펙트는 이 컴포넌트와 별개로 월드에 있어서, 끄지 않으면 루프하는 이펙트가 계속 남는다.
+	for (const FShotEffect& Shot : ActiveShotEffects)
+	{
+		if (UNiagaraComponent* Effect = Shot.Effect.Get())
+		{
+			Effect->Deactivate();
+		}
+	}
+	ActiveShotEffects.Reset();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void UProfessorAttackComponent::BeginPlay()
@@ -106,14 +194,19 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 	AttackRange = InAttackRange;
 }
 
-void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
+void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection)
 {
-	constexpr float CameraTraceRange = 10000.f;
-
 	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
 	if (!IsValid(OwnerCharacter))
 	{
 		return;
+	}
+
+	// 공격 요청이 받아들여진 시점에 다른 클라이언트에도 몽타주 재생
+	AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
+	if (IsValid(Professor))
+	{
+		Professor->MulticastPlayAttackMontage();
 	}
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponTrace), /*bTraceComplex*/ false, OwnerCharacter);
@@ -137,11 +230,16 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 	// 1. camera trace(카메라와 캐릭터 사이의 물체가 맞지 않도록 trace 시작점을 캐릭터 앞으로 당김)
 	const float DistToCharacter = FVector::DotProduct(OwnerCharacter->GetActorLocation() - CamLocation, CamDirection);
 	const FVector CamTraceStart = CamLocation + (CamDirection * FMath::Max(DistToCharacter, 0.f));
+
+	// (교수~시작점), (카메라 트레이스), (교수~카메라 트레이스 끝점)이 직각삼각형을 이루고, 수리검 사거리가 빗변임을 이용해 카메라 트레이스의 사거리를 구함.
+	// 수리검 사거리가 너무 짧아 삼각형이 만들어지지 않으면 카메라 트레이스 사거리를 0으로 설정
+	const float CamTraceStartToCharacterSq = FVector::DistSquared(CamTraceStart, OwnerCharacter->GetActorLocation());
+	const float CameraTraceRange = FMath::Sqrt(FMath::Max(FMath::Square(AttackRange) - CamTraceStartToCharacterSq, 0.f));
 	const FVector CamTraceEnd = CamTraceStart + (CamDirection * CameraTraceRange);
 
 	FVector CameraHitPoint = CamTraceEnd;
 	FHitResult CamHitResult;
-	if (GetWorld()->LineTraceSingleByObjectType(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Student, Params))
+	if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_ProfessorAttack, Params))
 	{
 		CameraHitPoint = CamHitResult.ImpactPoint;
 	}
@@ -153,20 +251,17 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector TargetPoint = ShurikenEnd;
 	FHitResult ShotResult;
-	if (GetWorld()->LineTraceSingleByObjectType(ShotResult, ShurikenStart, ShurikenEnd, ECC_Student, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_ProfessorAttack, Params))
 	{
 		TargetPoint = ShotResult.ImpactPoint;
 
 		if (ANAPlayerCharacter* HitPlayer = Cast<ANAPlayerCharacter>(ShotResult.GetActor()))
 		{
-			// 테스트 재미용. 교수가 맞아도 이펙트 출력. 실제 게임에서는 교수 캐릭터는 공격 대상이 아니므로 제거 필요.
-			HitPlayer->MulticastPlayHitEffects(TargetPoint);
-
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
+				HitStudent->MulticastPlayHitEffects(TargetPoint);
 				HitStudent->OnHitByShuriken();
 
-				AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
 				if (IsValid(Professor))
 				{
 					Professor->EliminateStudent();
@@ -174,5 +269,5 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 			}
 		}
 	}
-	MulticastDrawLine(ShurikenStart, TargetPoint);
+	MulticastPlayShotEffect(ShurikenStart, TargetPoint);
 }

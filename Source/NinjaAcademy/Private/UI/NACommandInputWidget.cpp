@@ -16,25 +16,7 @@ void UNACommandInputWidget::SetCommandSequence(const TArray<EMiniGameCommand>& C
 
 	for (int32 KeyIndex = 0; KeyIndex < Commands.Num(); ++KeyIndex)
 	{
-		FText KeyText;
-
-		switch (Commands[KeyIndex])
-		{
-		case EMiniGameCommand::ArrowUp:
-			KeyText = FText::AsCultureInvariant(TEXT("\u2191"));
-			break;
-		case EMiniGameCommand::ArrowDown:
-			KeyText = FText::AsCultureInvariant(TEXT("\u2193"));
-			break;
-		case EMiniGameCommand::ArrowLeft:
-			KeyText = FText::AsCultureInvariant(TEXT("\u2190"));
-			break;
-		case EMiniGameCommand::ArrowRight:
-			KeyText = FText::AsCultureInvariant(TEXT("\u2192"));
-			break;
-		}
-
-		CommandSlots[KeyIndex]->SetCommandText(KeyText);
+		CommandSlots[KeyIndex]->SetCommand(Commands[KeyIndex]);
 	}
 }
 
@@ -47,7 +29,7 @@ void UNACommandInputWidget::PopFrontCommand()
 	}
 	if (CommandSlots.Num() > 0)
 	{
-		CommandSlots[0]->SetBorderColor(HeadCommandColor);
+		CommandSlots[0]->SetState(EMiniGameCommandSlotState::Current);
 	}
 }
 
@@ -61,7 +43,9 @@ void UNACommandInputWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 		return;
 	}
 
-	ProgressBar_RemainingTime->SetPercent(GetWorld()->GetTimerManager().GetTimerRemaining(RemainingTimeBarHandle) / TimerDuration);
+	const float RemainingRatio = GetWorld()->GetTimerManager().GetTimerRemaining(RemainingTimeBarHandle) / TimerDuration;
+	ProgressBar_RemainingTime->SetPercent(RemainingRatio);
+	ProgressBar_RemainingTime->SetFillColorAndOpacity(GetTimeBarColor(RemainingRatio));
 }
 
 void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength, float InMiniGameDuration)
@@ -77,14 +61,7 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength, floa
 		NewSlot->SetVerticalAlignment(VAlign_Center);
 		CommandSlots.Add(CommandSlot);
 
-		if (i == 0)
-		{
-			CommandSlot->SetBorderColor(HeadCommandColor);
-		}
-		else
-		{
-			CommandSlot->SetBorderColor(NormalCommandColor);
-		}
+		CommandSlot->SetState(i == 0 ? EMiniGameCommandSlotState::Current : EMiniGameCommandSlotState::Waiting);
 	}
 
 	TimerDuration = InMiniGameDuration;
@@ -104,4 +81,17 @@ void UNACommandInputWidget::ClearContainer()
 {
 	HorizontalBox_CommandContainer->ClearChildren();
 	CommandSlots.Reset();
+}
+
+FLinearColor UNACommandInputWidget::GetTimeBarColor(float RemainingRatio) const
+{
+	if (RemainingRatio <= DangerTimeRatio)
+	{
+		return DangerTimeColor;
+	}
+	if (RemainingRatio < WarningTimeRatio)
+	{
+		return WarningTimeColor;
+	}
+	return SafeTimeColor;
 }

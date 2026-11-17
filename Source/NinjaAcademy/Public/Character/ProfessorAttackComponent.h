@@ -8,6 +8,10 @@
 
 #include "ProfessorAttackComponent.generated.h"
 
+class UNiagaraComponent;
+class UNiagaraSystem;
+class USoundBase;
+
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UProfessorAttackComponent : public UActorComponent
 {
@@ -18,12 +22,16 @@ public:
 
 	virtual void BeginPlay() override;
 
+	// 이펙트가 날아가는 동안에만 틱이 켜진다.
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 	// TODO: 테스트 끝나면 BlueprintCallable 지우기
 	UFUNCTION(Server, Reliable, BlueprintCallable)
 	void ServerTryAttack(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection);
 
+	// 수리검이 Start에서 End로 날아가는 이펙트를 모든 머신에서 재생한다.
 	UFUNCTION(NetMulticast, Reliable)
-	void MulticastDrawLine(const FVector& Start, const FVector& End) const;
+	void MulticastPlayShotEffect(const FVector& Start, const FVector& End);
 
 	UFUNCTION(BlueprintCallable)
 	void Fire();
@@ -34,8 +42,39 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetAttackRange(const float InAttackRange);
 
-	void DoShot(const FVector& CamLocation, const FVector& CamDirection) const;
+	void DoShot(const FVector& CamLocation, const FVector& CamDirection);
+
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	// 수리검 궤적 이펙트
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<UNiagaraSystem> ShotTrailEffect;
+
+	// 이펙트가 날아가는 속도(cm/s)
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic", meta = (ClampMin = "1.0"))
+	float ShotEffectSpeed = 7000.f;
+
+	// 이펙트가 날아가는 최소 시간(초). 가까운 대상은 거리가 짧아 비행 시간이 너무 짧아지므로, 이 시간 아래로는 내려가지 않는다.
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic", meta = (ClampMin = "0.0"))
+	float ShotEffectMinDuration = 0.2f;
+
+	// 수리검을 던질 때 재생하는 사운드. 교수 위치(Start)에서 재생되며, 거리 감쇠는 사운드(SoundCue)에 지정한 Attenuation을 따른다.
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> ShotSound;
 
 private:
+	// 날아가는 중인 수리검 이펙트
+	struct FShotEffect
+	{
+		TWeakObjectPtr<UNiagaraComponent> Effect;
+		FVector Start = FVector::ZeroVector;
+		FVector End = FVector::ZeroVector;
+		float Elapsed = 0.f;
+		float Duration = 0.f;
+	};
+
+	TArray<FShotEffect> ActiveShotEffects;
+
 	float AttackRange;
 };

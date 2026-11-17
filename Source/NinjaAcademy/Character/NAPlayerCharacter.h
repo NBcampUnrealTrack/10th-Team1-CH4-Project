@@ -12,6 +12,7 @@
 
 class USkeletalMesh;
 class UAnimInstance;
+class USoundBase;
 class USpringArmComponent;
 class UCameraComponent;
 class UNAPlayerNameComponent;
@@ -190,6 +191,10 @@ public:
 
 protected:
 	TObjectPtr<UParticleSystem> HitParticleSystem;
+
+	// 수리검에 맞았을 때 재생하는 사운드. 맞은 위치에서 재생되며, 거리 감쇠는 사운드(SoundCue)에 지정한 Attenuation을 따른다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Cosmetic")
+	TObjectPtr<USoundBase> HitSound;
 
 #pragma endregion
 };

@@ -22,6 +22,7 @@
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
 #include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 namespace
@@ -122,6 +123,7 @@ void ANAPlayerCharacter::BeginPlay()
 
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
 
 	StartLocation = GetActorLocation();
 
@@ -643,5 +645,11 @@ void ANAPlayerCharacter::MulticastPlayHitEffects_Implementation(const FVector& H
 	if (HitParticleSystem)
 	{
 		UGameplayStatics::SpawnEmitterAtLocation(this, HitParticleSystem, HitImpactLocation, GetActorRotation());
+	}
+
+	if (IsValid(HitSound))
+	{
+		// 감쇠 설정을 넘기지 않으면 사운드가 가진 Attenuation을 쓴다. 각 머신에서 자기 위치 기준으로 들린다.
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, HitImpactLocation);
 	}
 }
