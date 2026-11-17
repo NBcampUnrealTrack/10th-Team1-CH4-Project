@@ -9,6 +9,9 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 
 UProfessorByakuganComponent::UProfessorByakuganComponent()
 {
@@ -125,6 +128,20 @@ void UProfessorByakuganComponent::DeactivateActorXRay()
 
 void UProfessorByakuganComponent::ActivateByakuganSkill()
 {
+	// 스킬 입력은 로컬 플레이어에게서만 들어오므로, 이펙트와 사운드도 스킬을 쓴 플레이어에게만 재생된다.
+	if (const AActor* Owner = GetOwner())
+	{
+		if (IsValid(XRayBlurEffect))
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, XRayBlurEffect, Owner->GetActorLocation(), Owner->GetActorRotation());
+		}
+
+		if (IsValid(XRayCastSound))
+		{
+			UGameplayStatics::PlaySound2D(this, XRayCastSound);
+		}
+	}
+
 	ActivateActorXRay();
 
 	FTimerHandle ByakuganDurationTimer;

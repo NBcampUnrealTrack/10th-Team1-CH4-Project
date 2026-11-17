@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "ProfessorByakuganComponent.generated.h"
 
+class UNiagaraSystem;
+class USoundBase;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class NINJAACADEMY_API UProfessorByakuganComponent : public UActorComponent
@@ -22,6 +24,13 @@ public:
 	void DeactivateActorXRay();
 
 	void ActivateByakuganSkill();
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<UNiagaraSystem> XRayBlurEffect;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> XRayCastSound;
 
 private:
 	TArray<TWeakObjectPtr<AActor>> HighlightedActors;

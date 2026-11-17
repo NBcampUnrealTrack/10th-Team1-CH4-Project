@@ -22,6 +22,9 @@ public class NinjaAcademy : ModuleRules
 
         // AI
         "AIModule", "NavigationSystem", "GameplayTasks",
+        
+        // Niagara
+        "Niagara",
 
 		});
 
