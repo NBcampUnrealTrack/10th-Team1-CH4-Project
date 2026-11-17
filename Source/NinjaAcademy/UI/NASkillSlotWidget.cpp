@@ -10,6 +10,26 @@
 
 #define LOCTEXT_NAMESPACE "NASkillSlotWidget"
 
+void UNASkillSlotWidget::SetBlocked(bool bInBlocked)
+{
+	if (bBlocked == bInBlocked)
+	{
+		return;
+	}
+
+	bBlocked = bInBlocked;
+
+	// 현재 상태(준비 / 쿨타임)를 유지한 채 표시만 다시 적용
+	if (bIsCooling == true)
+	{
+		EnterCooling(CooldownEndTime, CooldownDuration);
+	}
+	else
+	{
+		EnterReady();
+	}
+}
+
 void UNASkillSlotWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
@@ -20,17 +40,17 @@ void UNASkillSlotWidget::NativePreConstruct()
 	}
 
 	// 키 아이콘: 이미지가 없으면 숨김
-	if (Image_Key != nullptr)
+	if (Img_Key != nullptr)
 	{
 		if (KeyIconResource != nullptr)
 		{
-			Image_Key->SetBrushResourceObject(KeyIconResource);
-			Image_Key->SetDesiredSizeOverride(KeyIconSize);
-			Image_Key->SetVisibility(ESlateVisibility::HitTestInvisible);
+			Img_Key->SetBrushResourceObject(KeyIconResource);
+			Img_Key->SetDesiredSizeOverride(KeyIconSize);
+			Img_Key->SetVisibility(ESlateVisibility::HitTestInvisible);
 		}
 		else
 		{
-			Image_Key->SetVisibility(ESlateVisibility::Collapsed);
+			Img_Key->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
 
@@ -115,10 +135,9 @@ void UNASkillSlotWidget::EnterReady()
 		return;
 	}
 
-	NAPanel_Slot->SetFillColor(ReadyColor);
-	Txt_Name->SetRenderOpacity(1.f);
+	ApplyBlockedAppearance(ReadyColor, 1.f);
 	Txt_Seconds->SetVisibility(ESlateVisibility::Collapsed);
-	Txt_Status->SetText(LOCTEXT("Ready", "준비 완료"));
+	Txt_Status->SetText(bBlocked == true ? BlockedText : ReadyText);
 	NAPB_Cooldown->SetPercent(1.f);
 }
 
@@ -141,8 +160,7 @@ void UNASkillSlotWidget::EnterCooling(double InEndTime, float InDuration)
 		return;
 	}
 
-	NAPanel_Slot->SetFillColor(CoolingColor);
-	Txt_Name->SetRenderOpacity(CoolingNameOpacity);
+	ApplyBlockedAppearance(CoolingColor, CoolingNameOpacity);
 	Txt_Seconds->SetVisibility(ESlateVisibility::HitTestInvisible);
 
 	UpdateCooling();
@@ -172,7 +190,18 @@ void UNASkillSlotWidget::UpdateCooling()
 	{
 		DisplayedSeconds = Seconds;
 		Txt_Seconds->SetText(FText::AsNumber(Seconds));
-		Txt_Status->SetText(FText::Format(LOCTEXT("Cooling", "{0}초 남음"), Seconds));
+		Txt_Status->SetText(FText::Format(CoolingFormat, Seconds));
+	}
+}
+
+void UNASkillSlotWidget::ApplyBlockedAppearance(const FLinearColor& UnblockedFillColor, float UnblockedNameOpacity)
+{
+	NAPanel_Slot->SetFillColor(bBlocked == true ? BlockedColor : UnblockedFillColor);
+	Txt_Name->SetRenderOpacity(bBlocked == true ? BlockedNameOpacity : UnblockedNameOpacity);
+
+	if (Cover_Lock != nullptr)
+	{
+		Cover_Lock->SetVisibility(bBlocked == true ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 

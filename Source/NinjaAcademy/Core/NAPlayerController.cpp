@@ -266,8 +266,7 @@ void ANAPlayerController::ClientSetSpectateTarget_Implementation(APlayerState* T
 			}
 			if (ANAPlayerState* NAPS = Cast<ANAPlayerState>(Target))
 			{
-				FText RoleText = NAPS->GetRoleType() == ERoleType::Professor ? NSLOCTEXT("NASpectatorPanel", "Professor", "교수") : NSLOCTEXT("NASpectatorPanel", "Student", "학생");
-				SpectatorPanel->SetSpectatorTarget(FText::FromString(NAPS->GetNickname()), RoleText, bCanSwitchTarget);
+				SpectatorPanel->SetSpectatorTarget(FText::FromString(NAPS->GetNickname()), NAPS->GetRoleType(), bCanSwitchTarget);
 			}
 			else
 			{
