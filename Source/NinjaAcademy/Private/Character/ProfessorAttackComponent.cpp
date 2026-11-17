@@ -159,11 +159,9 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 		if (ANAPlayerCharacter* HitPlayer = Cast<ANAPlayerCharacter>(ShotResult.GetActor()))
 		{
-			// 테스트 재미용. 교수가 맞아도 이펙트 출력. 실제 게임에서는 교수 캐릭터는 공격 대상이 아니므로 제거 필요.
-			HitPlayer->MulticastPlayHitEffects(TargetPoint);
-
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
+				HitStudent->MulticastPlayHitEffects(TargetPoint);
 				HitStudent->OnHitByShuriken();
 
 				AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
