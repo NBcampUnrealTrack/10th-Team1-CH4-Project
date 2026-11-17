@@ -17,6 +17,7 @@
 
 UProfessorByakuganComponent::UProfessorByakuganComponent()
 {
+	SetIsReplicatedByDefault(true);
 }
 
 void UProfessorByakuganComponent::ActivateActorXRay()
@@ -128,31 +129,67 @@ void UProfessorByakuganComponent::DeactivateActorXRay()
 	HighlightedActors.Reset();
 }
 
+void UProfessorByakuganComponent::SpawnXRayEffect() const
+{
+	const ACharacter* Owner = GetOwner<ACharacter>();
+	if (!IsValid(Owner) || !IsValid(XRayBlurEffect))
+	{
+		return;
+	}
+
+	USkeletalMeshComponent* Mesh = Owner->GetMesh();
+	if (IsValid(Mesh) && Mesh->DoesSocketExist(XRayEffectAttachName))
+	{
+		// 눈 쪽 본/소켓에 붙여서, 이펙트가 재생되는 동안 머리를 따라다니게 한다.
+		UNiagaraFunctionLibrary::SpawnSystemAttached(
+			XRayBlurEffect, Mesh, XRayEffectAttachName, XRayEffectOffset, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+	}
+	else
+	{
+		// 붙일 본/소켓이 없으면 교수 위치에서 재생한다.
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, XRayBlurEffect, Owner->GetActorLocation(), Owner->GetActorRotation());
+	}
+}
+
+void UProfessorByakuganComponent::ServerPlayXRayEffect_Implementation()
+{
+	MulticastPlayXRayEffect();
+}
+
+void UProfessorByakuganComponent::MulticastPlayXRayEffect_Implementation()
+{
+	// 스킬을 쓴 플레이어는 ActivateByakuganSkill에서 이미 재생했다.
+	const ACharacter* Owner = GetOwner<ACharacter>();
+	if (!IsValid(Owner) || Owner->IsLocallyControlled())
+	{
+		return;
+	}
+
+	SpawnXRayEffect();
+}
+
 void UProfessorByakuganComponent::ActivateByakuganSkill()
 {
-	// 스킬 입력은 로컬 플레이어에게서만 들어오므로, 이펙트와 사운드도 스킬을 쓴 플레이어에게만 재생된다.
-	if (const ACharacter* Owner = GetOwner<ACharacter>())
-	{
-		if (IsValid(XRayBlurEffect))
-		{
-			USkeletalMeshComponent* Mesh = Owner->GetMesh();
-			if (IsValid(Mesh) && Mesh->DoesSocketExist(XRayEffectAttachName))
-			{
-				// 눈 쪽 본/소켓에 붙여서, 이펙트가 재생되는 동안 머리를 따라다니게 한다.
-				UNiagaraFunctionLibrary::SpawnSystemAttached(
-					XRayBlurEffect, Mesh, XRayEffectAttachName, XRayEffectOffset, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
-			}
-			else
-			{
-				// 붙일 본/소켓이 없으면 교수 위치에서 재생한다.
-				UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, XRayBlurEffect, Owner->GetActorLocation(), Owner->GetActorRotation());
-			}
-		}
+	// 스킬 입력은 로컬 플레이어에게서만 들어온다.
+	// 스킬을 쓴 플레이어는 서버 응답을 기다리지 않고 바로 이펙트를 재생하고, 다른 플레이어에게는 서버를 거쳐 알린다.
+	SpawnXRayEffect();
 
-		if (IsValid(XRayCastSound))
+	if (const AActor* Owner = GetOwner())
+	{
+		if (Owner->HasAuthority())
 		{
-			UGameplayStatics::PlaySound2D(this, XRayCastSound);
+			MulticastPlayXRayEffect();
 		}
+		else
+		{
+			ServerPlayXRayEffect();
+		}
+	}
+
+	// 사운드는 스킬을 쓴 플레이어에게만 들린다.
+	if (IsValid(XRayCastSound))
+	{
+		UGameplayStatics::PlaySound2D(this, XRayCastSound);
 	}
 
 	ActivateActorXRay();

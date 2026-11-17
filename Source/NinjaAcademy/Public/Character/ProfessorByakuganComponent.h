@@ -26,6 +26,14 @@ public:
 	void ActivateByakuganSkill();
 
 protected:
+	// 스킬을 쓴 클라이언트가 서버에 이펙트 재생을 요청한다. 서버가 모든 머신에 Multicast로 알린다.
+	UFUNCTION(Server, Unreliable)
+	void ServerPlayXRayEffect();
+
+	// 스킬을 쓴 플레이어는 ActivateByakuganSkill에서 이미 재생했으므로, 그 머신에서는 재생하지 않는다.
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayXRayEffect();
+
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
 	TObjectPtr<UNiagaraSystem> XRayBlurEffect;
 
@@ -42,6 +50,9 @@ protected:
 	TObjectPtr<USoundBase> XRayCastSound;
 
 private:
+	// XRayBlurEffect를 교수 몸(눈 쪽)에 붙여 재생한다. 이 머신에서만 보이는 이펙트이므로, 다른 머신에는 Multicast로 알려야 한다.
+	void SpawnXRayEffect() const;
+
 	TArray<TWeakObjectPtr<AActor>> HighlightedActors;
 
 };
