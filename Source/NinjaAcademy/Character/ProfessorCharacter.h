@@ -8,6 +8,7 @@
 
 #include "ProfessorCharacter.generated.h"
 
+class UAnimMontage;
 class UProfessorAttackComponent;
 class UProfessorByakuganComponent;
 
@@ -26,6 +27,9 @@ protected:
 public:
 	void EliminateStudent();
 
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPlayAttackMontage();
+
 private:
 	void HandleAttackInput(const FInputActionValue& InValue);
 	void HandleXRaySightInput(const FInputActionValue& InValue);
@@ -40,7 +44,13 @@ private:
 	void ResetAttackCooldown();
 	void ResetXRaySightCooldown();
 
+	// 이 머신에서 공격 몽타주 재생 (데디케이티드 서버는 제외)
+	void PlayAttackMontage();
+
 protected:
+	UPROPERTY(EditDefaultsOnly, Category = "ProfessorCharacter|Animation")
+	TObjectPtr<UAnimMontage> AttackMontage;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "ProfessorCharacter|Input")
 	TObjectPtr<UInputAction> AttackAction;
 

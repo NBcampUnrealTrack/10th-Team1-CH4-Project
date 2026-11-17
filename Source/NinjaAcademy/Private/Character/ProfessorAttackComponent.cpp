@@ -116,6 +116,13 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		return;
 	}
 
+	// 공격 요청이 받아들여진 시점에 다른 클라이언트에도 몽타주 재생
+	AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
+	if (IsValid(Professor))
+	{
+		Professor->MulticastPlayAttackMontage();
+	}
+
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponTrace), /*bTraceComplex*/ false, OwnerCharacter);
 	Params.AddIgnoredActor(OwnerCharacter);
 
@@ -168,7 +175,6 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 			{
 				HitStudent->OnHitByShuriken();
 
-				AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
 				if (IsValid(Professor))
 				{
 					Professor->EliminateStudent();
