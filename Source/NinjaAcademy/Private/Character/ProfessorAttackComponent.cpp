@@ -141,7 +141,7 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector CameraHitPoint = CamTraceEnd;
 	FHitResult CamHitResult;
-	if (GetWorld()->LineTraceSingleByObjectType(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Student, Params))
+	if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_ProfessorAttack, Params))
 	{
 		CameraHitPoint = CamHitResult.ImpactPoint;
 	}
@@ -153,7 +153,7 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector TargetPoint = ShurikenEnd;
 	FHitResult ShotResult;
-	if (GetWorld()->LineTraceSingleByObjectType(ShotResult, ShurikenStart, ShurikenEnd, ECC_Student, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_ProfessorAttack, Params))
 	{
 		TargetPoint = ShotResult.ImpactPoint;
 
