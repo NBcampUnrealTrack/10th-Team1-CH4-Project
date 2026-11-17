@@ -3,6 +3,8 @@
 #include "UI/NAJoinMenuWidget.h"
 
 #include "Components/EditableTextBox.h"
+#include "Core/NAAdvancedFriendsGameInstance.h"
+#include "Core/NARoomCodeRule.h"
 #include "Engine/LocalPlayer.h"
 #include "UI/Common/NAButton.h"
 #include "UI/NAUIManagerSubsystem.h"
@@ -11,6 +13,12 @@
 void UNAJoinMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+
+	if (ETB_InviteCode)
+	{
+		ETB_InviteCode->OnTextChanged.AddDynamic(
+			this, &UNAJoinMenuWidget::HandleInviteCodeChanged);
+	}
 
 	if (Btn_JoinGame)
 	{
@@ -25,6 +33,22 @@ void UNAJoinMenuWidget::NativeOnInitialized()
 	}
 }
 
+// 초대 코드 입력 변경
+void UNAJoinMenuWidget::HandleInviteCodeChanged(const FText& Text)
+{
+	const FString Input = Text.ToString();
+	const FString Sanitized = NARoomCodeRule::Sanitize(Input);
+
+	// 이미 규칙에 맞는 입력이면 변경 멈춤
+	if (Sanitized.Equals(Input, ESearchCase::CaseSensitive))
+	{
+		return;
+	}
+
+	// 규칙에 맞춰 수정한 방 코드로 변경
+	ETB_InviteCode->SetText(FText::FromString(Sanitized));
+}
+
 // 게임 참가 버튼 클릭
 void UNAJoinMenuWidget::HandleJoinGameClicked()
 {
@@ -34,18 +58,19 @@ void UNAJoinMenuWidget::HandleJoinGameClicked()
 	}
 
 	// 입력한 초대 코드 가져오기
-	const FString InviteCode =
-		ETB_InviteCode->GetText().ToString().TrimStartAndEnd();
+	const FString InviteCode = NARoomCodeRule::Sanitize(ETB_InviteCode->GetText().ToString());
 
-	// 초대 코드가 비어 있는지 확인
-	if (InviteCode.IsEmpty())
+	// 방 코드 규칙에 맞는지 확인
+	if (NARoomCodeRule::IsValidCode(InviteCode) == false)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Invite Code is empty"));
 		return;
 	}
 
-	// 실제 세션 참가 요청은 UI Event Manager와 연결 예정
-	UE_LOG(LogTemp, Log, TEXT("Join Game Requested"));
+	// 방 코드를 통해 입장 시도
+	if (UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>())
+	{
+		NAAdvancedFriendsGameInstance->JoinGameSessionByRoomCode(InviteCode);
+	}
 }
 
 // JOIN 팝업 닫기
