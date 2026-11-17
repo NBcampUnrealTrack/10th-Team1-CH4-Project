@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "ProfessorByakuganComponent.generated.h"
 
+class UMaterialParameterCollection;
 class UNiagaraSystem;
 class USoundBase;
 
@@ -17,6 +18,9 @@ class NINJAACADEMY_API UProfessorByakuganComponent : public UActorComponent
 public:
 	UProfessorByakuganComponent();
 
+	// 흑백 연출이 진행되는 동안에만 틱이 켜진다.
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 	UFUNCTION(BlueprintCallable)
 	void ActivateActorXRay();
 
@@ -26,6 +30,8 @@ public:
 	void ActivateByakuganSkill();
 
 protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 	// 스킬을 쓴 클라이언트가 서버에 이펙트 재생을 요청한다. 서버가 모든 머신에 Multicast로 알린다.
 	UFUNCTION(Server, Unreliable)
 	void ServerPlayXRayEffect();
@@ -49,7 +55,37 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
 	TObjectPtr<USoundBase> XRayCastSound;
 
+	// 백안 윤곽선이 유지되는 시간(초).
+	UPROPERTY(EditDefaultsOnly, Category = "XRay", meta = (ClampMin = "0.1"))
+	float XRayDuration = 1.0f;
+
+	// 스킬을 쓰는 동안 스킬을 쓴 교수의 화면을 흑백으로 만든다.
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic|Grayscale")
+	TObjectPtr<UMaterialParameterCollection> GrayscaleParameterCollection;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic|Grayscale")
+	FName GrayscaleParameterName = TEXT("GrayAmount");
+
+	// 흑백이 되는 데 걸리는 시간(초)
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic|Grayscale", meta = (ClampMin = "0"))
+	float GrayscaleFadeInTime = 0.1f;
+
+	// 원래 색으로 돌아오는 데 걸리는 시간(초). XRayDuration이 끝나는 순간 완전히 돌아온다.
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic|Grayscale", meta = (ClampMin = "0"))
+	float GrayscaleFadeOutTime = 0.3f;
+
 private:
+	// 흑백 연출을 시작한다. 틱을 켜서 매 프레임 값을 올렸다 내린다.
+	void StartGrayscale();
+
+	// 흑백 연출을 끝내고 화면을 원래 색으로 되돌린다. 틱도 끈다.
+	void StopGrayscale();
+
+	void SetGrayAmount(float Amount);
+
+	// 흑백 연출을 시작하고 지난 시간(초)
+	float GrayscaleElapsed = 0.f;
+
 	// XRayBlurEffect를 교수 몸(눈 쪽)에 붙여 재생한다. 이 머신에서만 보이는 이펙트이므로, 다른 머신에는 Multicast로 알려야 한다.
 	void SpawnXRayEffect() const;
 
