@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "OnlineSessionSettings.h"
 
+#include "Data/Struct/RoomInfo.h"
 #include "Interfaces/OnlineSessionInterface.h"
 
 #include "NAAdvancedFriendsGameInstance.generated.h"
@@ -14,6 +15,12 @@ class UMapDataAsset;
 class USessionManager;
 class UWorld;
 enum class EGameMapType : uint8;
+
+// 방 목록 갱신 완료
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnRoomListUpdated,
+	bool // 검색 성공 여부
+);
 
 UCLASS()
 class NINJAACADEMY_API UNAAdvancedFriendsGameInstance : public UAdvancedFriendsGameInstance
@@ -52,6 +59,13 @@ public:
 	// 세션 제거 요청
 	UFUNCTION(BlueprintCallable, Category = "Session")
 	void LeaveGameSession();
+
+	// 방 목록 반환 (마지막 방 목록 검색 결과 중 참가 가능한 공개방만, 인원이 많은 순)
+	const TArray<FRoomInfo>& GetRoomList() const;
+
+public:
+	// 방 목록 갱신 완료 이벤트 (FindGameSessions 결과)
+	FOnRoomListUpdated OnRoomListUpdated;
 
 private:
 	// 세션 생성 완료
@@ -104,6 +118,10 @@ private:
 		const FString& RoomCode,
 		const TArray<FOnlineSessionSearchResult>& SearchResults);
 
+	// 검색 결과로 방 목록 갱신 (비밀방, 꽉 찬 방, 게임 중인 방 제외)
+	void UpdateRoomList(
+		const TArray<FOnlineSessionSearchResult>& SearchResults);
+
 public:
 	// 메인 메뉴 맵 복귀
 	void ReturnToMainMenu();
@@ -149,4 +167,7 @@ private:
 
 	// 검색 중인 방 코드
 	FString PendingRoomCode;
+
+	// 방 목록 (마지막 방 목록 검색 결과)
+	TArray<FRoomInfo> RoomList;
 };

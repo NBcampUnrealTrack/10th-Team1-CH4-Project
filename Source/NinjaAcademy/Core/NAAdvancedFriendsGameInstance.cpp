@@ -165,6 +165,10 @@ void UNAAdvancedFriendsGameInstance::FindGameSessions()
 			5.0f,
 			FColor::Red,
 			TEXT("[Session] FindSessions request failed."));
+
+		// 방 목록 검색이 실패하면 이전 목록을 비우고 실패를 알림
+		RoomList.Reset();
+		OnRoomListUpdated.Broadcast(false);
 	}
 }
 
@@ -257,6 +261,11 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 	}
 }
 
+const TArray<FRoomInfo>& UNAAdvancedFriendsGameInstance::GetRoomList() const
+{
+	return RoomList;
+}
+
 void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
@@ -297,6 +306,13 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 
 	if (bWasSuccessful == false)
 	{
+		// 방 목록 검색이 실패하면 이전 목록을 비우고 실패를 알림
+		if (bIsRoomCodeSearch == false)
+		{
+			RoomList.Reset();
+			OnRoomListUpdated.Broadcast(false);
+		}
+
 		return;
 	}
 
@@ -323,12 +339,10 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 		return;
 	}
 
-	if (SearchResults.IsEmpty() == true)
-	{
-		return;
-	}
+	// 방 목록 검색이면 참가 가능한 방만 골라 목록을 갱신하고 알림
+	UpdateRoomList(SearchResults);
 
-	// TODO: UI에 연결하여 SearchResults를 표시하기
+	OnRoomListUpdated.Broadcast(true);
 }
 
 void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
@@ -588,6 +602,73 @@ void UNAAdvancedFriendsGameInstance::JoinRoomCodeSearchResult(
 		FString::Printf(
 			TEXT("[Session] No session found for room code: %s"),
 			*RoomCode));
+}
+
+void UNAAdvancedFriendsGameInstance::UpdateRoomList(
+	const TArray<FOnlineSessionSearchResult>& SearchResults)
+{
+	RoomList.Reset();
+
+	for (const FOnlineSessionSearchResult& SearchResult : SearchResults)
+	{
+		if (SearchResult.IsValid() == false)
+		{
+			continue;
+		}
+
+		const FOnlineSession& Session = SearchResult.Session;
+		const FOnlineSessionSettings& Settings = Session.SessionSettings;
+
+		// 비밀방 제외 (공개 슬롯 없음)
+		if (Settings.NumPublicConnections <= 0)
+		{
+			continue;
+		}
+
+		// 꽉 찬 방 제외 (남은 자리 없음)
+		if (Session.NumOpenPublicConnections <= 0)
+		{
+			continue;
+		}
+
+		// 입장 불가능한 경우 제외 (카운트다운 or 게임 중 제외)
+		if (Settings.bAllowJoinInProgress == false)
+		{
+			continue;
+		}
+
+		// 방장 닉네임 (없으면 Steam 프로필 이름으로 대체)
+		FString HostNickname;
+
+		if (Settings.Get(SETTING_HOSTNICKNAME, HostNickname) == false ||
+			HostNickname.IsEmpty() == true)
+		{
+			HostNickname = Session.OwningUserName;
+		}
+
+		// 방 정보
+		FRoomInfo& RoomInfo = RoomList.AddDefaulted_GetRef();
+
+		RoomInfo.HostNickname = NANicknameRule::SanitizeOrDefault(this, HostNickname);
+		RoomInfo.MaxPlayers = Settings.NumPublicConnections;
+		RoomInfo.CurrentPlayers = Settings.NumPublicConnections - Session.NumOpenPublicConnections;
+		RoomInfo.SearchResult = SearchResult;
+	}
+
+	// 인원이 많은 방부터 표시 (현재 인원 비율 내림차순)
+	RoomList.StableSort(
+		[](const FRoomInfo& A, const FRoomInfo& B)
+		{
+			const float RatioA = A.MaxPlayers > 0
+									 ? static_cast<float>(A.CurrentPlayers) / A.MaxPlayers
+									 : 0.f;
+
+			const float RatioB = B.MaxPlayers > 0
+									 ? static_cast<float>(B.CurrentPlayers) / B.MaxPlayers
+									 : 0.f;
+
+			return RatioA > RatioB;
+		});
 }
 
 void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()
