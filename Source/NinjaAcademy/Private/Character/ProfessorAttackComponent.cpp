@@ -9,11 +9,13 @@
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameSettingManager.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
@@ -59,6 +61,12 @@ void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuanti
 
 void UProfessorAttackComponent::MulticastPlayShotEffect_Implementation(const FVector& Start, const FVector& End)
 {
+	if (IsValid(ShotSound))
+	{
+		// AttenuationSettings을 넘기지 않으면 사운드 에셋이 가진 Attenuation을 사용.
+		UGameplayStatics::PlaySoundAtLocation(this, ShotSound, Start, (End - Start).Rotation());
+	}
+
 	if (!IsValid(ShotTrailEffect))
 	{
 		// 이펙트가 지정되지 않았으면 디버그 선으로 대신한다.

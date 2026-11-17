@@ -10,6 +10,7 @@
 
 class UNiagaraComponent;
 class UNiagaraSystem;
+class USoundBase;
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UProfessorAttackComponent : public UActorComponent
@@ -57,6 +58,10 @@ protected:
 	// 이펙트가 날아가는 최소 시간(초). 가까운 대상은 거리가 짧아 비행 시간이 너무 짧아지므로, 이 시간 아래로는 내려가지 않는다.
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic", meta = (ClampMin = "0.0"))
 	float ShotEffectMinDuration = 0.2f;
+
+	// 수리검을 던질 때 재생하는 사운드. 교수 위치(Start)에서 재생되며, 거리 감쇠는 사운드(SoundCue)에 지정한 Attenuation을 따른다.
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> ShotSound;
 
 private:
 	// 날아가는 중인 수리검 이펙트
