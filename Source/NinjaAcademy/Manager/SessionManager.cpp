@@ -6,6 +6,7 @@
 
 #include "Core/NARoomCodeRule.h"
 #include "Engine/Engine.h"
+#include "Misc/App.h"
 #include "Online/OnlineSessionNames.h"
 
 void USessionManager::Initialize(FSubsystemCollectionBase& Collection)
@@ -180,6 +181,12 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 	// (bAllowInvites && !bAllowJoinViaPresence 조합은 Steam에서 검색되지 않는 Private 로비가 됨)
 	SessionSettings.bAllowJoinViaPresence = true;
 
+	// 게임 식별 값. 검색 시 이 값이 같은 로비만 받도록 필터로 사용
+	SessionSettings.Set(
+		SETTING_GAMEID,
+		GetGameId(),
+		EOnlineDataAdvertisementType::ViaOnlineService);
+
 	// 방 코드 생성. ViaOnlineService로 지정해야 Steam 로비 데이터에 올라가 검색 필터에 걸림
 	const FString RoomCode = NARoomCodeRule::Generate();
 
@@ -231,6 +238,11 @@ bool USessionManager::FindSessionsByRoomCode(const FString& RoomCode)
 	return StartFindSessions(RoomCode);
 }
 
+FString USessionManager::GetGameId()
+{
+	return FApp::GetProjectName();
+}
+
 bool USessionManager::StartFindSessions(const FString& RoomCode)
 {
 	if (SessionInterface.IsValid() == false)
@@ -258,6 +270,12 @@ bool USessionManager::StartFindSessions(const FString& RoomCode)
 	SessionSearch->QuerySettings.Set(
 		SEARCH_LOBBIES,
 		true,
+		EOnlineComparisonOp::Equals);
+
+	// 이 게임의 로비만 Steam 서버에서 걸러서 받음 (다른 게임 로비가 검색 결과 수를 차지하지 않도록)
+	SessionSearch->QuerySettings.Set(
+		SETTING_GAMEID,
+		GetGameId(),
 		EOnlineComparisonOp::Equals);
 
 	// 방 코드가 같은 로비만 Steam 서버에서 걸러서 받음

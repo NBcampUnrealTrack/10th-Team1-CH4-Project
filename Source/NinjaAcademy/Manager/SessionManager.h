@@ -12,6 +12,9 @@
 
 class IOnlineSession;
 
+// 게임 식별 세션 설정 키. 같은 Steam AppID(테스트용 480 등)를 쓰는 다른 게임의 로비를 검색에서 거르기 위해 사용
+#define SETTING_GAMEID FName(TEXT("GAMEID"))
+
 // 방 코드 세션 설정 키. Steam 로비 데이터에는 문자열 타입 접미사가 붙어 ROOMCODE_s로 저장됨
 #define SETTING_ROOMCODE FName(TEXT("ROOMCODE"))
 
@@ -134,6 +137,9 @@ private:
 
 	// 세션 검색 시작 (RoomCode가 비어 있지 않으면 방 코드가 같은 세션만 검색)
 	bool StartFindSessions(const FString& RoomCode);
+
+	// 이 게임을 구분하는 값 (SETTING_GAMEID에 사용, 프로젝트 이름)
+	static FString GetGameId();
 
 private:
 	// 세션 생성 완료
