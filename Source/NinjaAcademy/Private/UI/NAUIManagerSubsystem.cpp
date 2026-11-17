@@ -661,3 +661,35 @@ void UNAUIManagerSubsystem::ClosePopup()
 		PC->bShowMouseCursor = false;
 	}
 }
+
+void UNAUIManagerSubsystem::ShowDisguiseFail()
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (!PC || !Cast<AStudentCharacter>(PC->GetPawn()))
+	{
+		return;
+	}
+
+	if (CurrentDisguiseFail)
+	{
+		CurrentDisguiseFail->RemoveFromParent();
+	}
+
+	DisguiseFailClass.LoadSynchronous();
+
+	if (DisguiseFailClass.Get() == nullptr)
+	{
+		return;
+	}
+
+	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, DisguiseFailClass.Get());
+	CurrentDisguiseFail->AddToPlayerScreen();
+
+	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		CurrentDisguiseFail->RemoveFromParent();
+		CurrentDisguiseFail = nullptr;
+	}), 4.0f, false);
+
+}

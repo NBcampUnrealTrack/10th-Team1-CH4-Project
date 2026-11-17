@@ -50,7 +50,7 @@ void AStudentCharacter::BeginPlay()
 	// 이동 고정을 해제할 때 되돌릴 기본값
 	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
-	DisguiseStaticMeshComponent->SetStaticMesh(nullptr);
+	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 
 	SetActorComponentSetting();
 }
@@ -169,6 +169,24 @@ void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
 void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
 {
 	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);
+}
+
+void AStudentCharacter::MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation)
+{
+	// 서버 보정을 기다리지 않고 바로 옮김 (안 그러면 옛 위치에서 변신했다가 잠시 뒤 끌려감)
+	SetActorLocationAndRotation(NewLocation, NewRotation);
+	ServerMoveToDisguiseLocation(NewLocation, NewRotation);
+}
+
+void AStudentCharacter::ServerMoveToDisguiseLocation_Implementation(FVector NewLocation, FRotator NewRotation)
+{
+	// 변신 자리 찾기는 최대 100cm까지 → 그보다 훨씬 먼 요청은 무시 (순간이동 악용 방지)
+	if (FVector::Dist2D(GetActorLocation(), NewLocation) > 300.f)
+	{
+		return;
+	}
+
+	SetActorLocationAndRotation(NewLocation, NewRotation);
 }
 
 void AStudentCharacter::SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)

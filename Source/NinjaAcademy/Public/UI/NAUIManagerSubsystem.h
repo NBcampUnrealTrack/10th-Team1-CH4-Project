@@ -76,6 +76,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	void ClosePopup();
 
+	void ShowDisguiseFail();
+
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
@@ -129,4 +131,13 @@ private:
 	// 현재 화면에 표시 중인 팝업
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentPopup = nullptr;
+
+	UPROPERTY()
+	TSoftClassPtr<UUserWidget> DisguiseFailClass{FSoftObjectPath(
+		TEXT("/Game/NinjaAcademy/UI/WBP_DisguiseFail.WBP_DisguiseFail_C"))};
+
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> CurrentDisguiseFail;
+
+	FTimerHandle DisguiseFailTimer;
 };

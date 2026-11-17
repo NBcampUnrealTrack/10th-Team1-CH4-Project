@@ -25,13 +25,18 @@ ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 
 	AIControllerClass = ANAAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	GetCapsuleComponent()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
 	GetCapsuleComponent()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
 
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 360.f, 0.f);
+	GetCharacterMovement()->bUseRVOAvoidance = true;
+	GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;
 }
 
 void ANAAnimalBase::PostInitializeComponents()
@@ -39,36 +44,32 @@ void ANAAnimalBase::PostInitializeComponents()
 	Super::PostInitializeComponents();
 
 	ApplyAnimalData();
-	if (FNavMovementProperties* NavProperties =
-			GetCharacterMovement()->GetNavMovementProperties())
+
+	// AI 길찾기 이동도 가속도를 써서 속도가 서서히 붙게 함 (끄면 출발하자마자 최고 속도)
+	if (FNavMovementProperties* NavProperties = GetCharacterMovement()->GetNavMovementProperties())
 	{
 		NavProperties->bUseAccelerationForPaths = true;
 	}
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 
-	Movement->MaxAcceleration = 300.f;
-	Movement->BrakingDecelerationWalking = 300.f;
-	Movement->GroundFriction = 6.f;
+	// 최고 속도까지 약 0.25초 (MaxWalkSpeed는 ApplyAnimalData에서 정해짐, 기본 300 → 1200)
+	// 너무 작으면 느린 속도로 오래 미끄러지듯 출발함 (100이면 300까지 3초)
+	Movement->MaxAcceleration = Movement->MaxWalkSpeed * 4.f;
+	Movement->BrakingDecelerationWalking = 1200.f;
+	Movement->GroundFriction = 10.f;
 }
 
 void ANAAnimalBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (HasAuthority() == true)
-	{
-		GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;
-		GetCharacterMovement()->SetAvoidanceEnabled(true);
-	}
-
-	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 }
 
 bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
 {
-	return Super::CanBeBaseForCharacter(Pawn);
+	// 항상 위에 올라설 수 있음 (부모는 캡슐의 Can Character Step Up On 값(기본 No)을 따라서, No면 올라서자마자 튕겨냄)
+	return true;
 }
 
 void ANAAnimalBase::StartHi()
@@ -124,40 +125,17 @@ void ANAAnimalBase::ApplyAnimalData()
 	}
 }
 
-bool ANAAnimalBase::CanDisguise_Implementation(AActor* Player) const
+bool ANAAnimalBase::CanDisguise_Implementation(AActor* Player, FVector& OutLocation, FRotator& OutRotation) const
 {
-	if (Player == nullptr)
+	if (Player == nullptr || GetMesh()->GetSkeletalMeshAsset() == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Player is Invalid"));
 		return false;
 	}
 
-	const FBoxSphereBounds Bounds = GetMesh()->Bounds;
-	FVector BoxExtent = Bounds.BoxExtent;
-	FVector CenterLocation = Player->GetActorLocation();
-	FQuat QuatRotation = Player->GetActorRotation().Quaternion();
-
-	TArray<FOverlapResult> OverlapResults;
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Player);
-
-	bool bIsOverlapeed = GetWorld()->OverlapMultiByChannel
-	(
-		OverlapResults,
-		CenterLocation,
-		QuatRotation,
-		ECollisionChannel::ECC_Pawn,
-		FCollisionShape::MakeBox(BoxExtent),
-		Params
-	);
-	
-	if (bIsOverlapeed)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSomething")));
-		return false;
-	}
-
-	return true;
+	// 메시 에셋 전체를 감싸는 상자 (컴포넌트 Bounds는 Physics Asset 바디로 계산돼서 머리/꼬리만 감쌈 → 몸통이 벽에 겹침)
+	// 변신하면 메시가 이 동물과 같은 메시 상대 회전으로 붙으므로 그 회전을 넘김
+	const FBox MeshBox = GetMesh()->GetSkeletalMeshAsset()->GetBounds().GetBox();
+	return FindFreeLocation(Player, MeshBox, GetMesh()->GetRelativeRotation().Quaternion(), OutLocation, OutRotation);
 }
 
 UDisguiseDataAsset* ANAAnimalBase::GetDisguiseDataAsset_Implementation() const

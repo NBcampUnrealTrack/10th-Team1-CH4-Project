@@ -12,6 +12,9 @@
 
 class IOnlineSession;
 
+// 방 코드 세션 설정 키. Steam 로비 데이터에는 문자열 타입 접미사가 붙어 ROOMCODE_s로 저장됨
+#define SETTING_ROOMCODE FName(TEXT("ROOMCODE"))
+
 UENUM()
 enum class ESessionOperation : uint8
 {
@@ -76,6 +79,9 @@ public:
 	// 세션 검색
 	bool FindSessions();
 
+	// 방 코드로 세션 검색 (방 코드 규칙에 맞지 않으면 false)
+	bool FindSessionsByRoomCode(const FString& RoomCode);
+
 	// 세션 참가
 	bool JoinSession(
 		const FOnlineSessionSearchResult& SearchResult,
@@ -101,6 +107,9 @@ public:
 	// 현재 세션 설정 반환
 	FOnlineSessionSettings* GetSessionSettings() const;
 
+	// 현재 세션의 방 코드 반환 (세션이 없거나 방 코드가 없으면 false)
+	bool GetRoomCode(FString& OutRoomCode) const;
+
 	// 세션 설정 업데이트 (반영 성공 여부 반환)
 	bool UpdateSessionSettings(FOnlineSessionSettings& NewSettings);
 
@@ -122,6 +131,9 @@ private:
 	// 세션 작업 시작 및 종료
 	bool StartSessionOperation(ESessionOperation Operation);
 	void FinishSessionOperation();
+
+	// 세션 검색 시작 (RoomCode가 비어 있지 않으면 방 코드가 같은 세션만 검색)
+	bool StartFindSessions(const FString& RoomCode);
 
 private:
 	// 세션 생성 완료

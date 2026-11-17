@@ -1,7 +1,8 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "NAAdvancedFriendsGameInstance.h"
 
+#include "Core/NARoomCodeRule.h"
 #include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
@@ -169,6 +170,46 @@ void UNAAdvancedFriendsGameInstance::JoinGameSession(
 	}
 }
 
+void UNAAdvancedFriendsGameInstance::JoinGameSessionByRoomCode(const FString& RoomCode)
+{
+	if (IsValid(SessionManager) == false)
+	{
+		return;
+	}
+
+	// 앞뒤 공백과 대소문자 전환 후, 방 코드 규칙이 맞는지 검사
+	const FString NormalizedRoomCode = NARoomCodeRule::Normalize(RoomCode);
+
+	if (NARoomCodeRule::IsValidCode(NormalizedRoomCode) == false)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			FString::Printf(
+				TEXT("[Session] Invalid room code: %s"),
+				*RoomCode));
+
+		return;
+	}
+
+	// 검색 완료 이벤트에서 방 코드 검색인지 구분하기 위해 요청 전에 기록
+	bPendingRoomCodeJoin = true;
+	PendingRoomCode = NormalizedRoomCode;
+
+	if (SessionManager->FindSessionsByRoomCode(NormalizedRoomCode) == false)
+	{
+		bPendingRoomCodeJoin = false;
+		PendingRoomCode.Reset();
+
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			5.0f,
+			FColor::Red,
+			TEXT("[Session] FindSessionsByRoomCode request failed."));
+	}
+}
+
 void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 {
 	if (IsValid(SessionManager) == false)
@@ -222,6 +263,13 @@ void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 	bool bWasSuccessful)
 {
+	// 방 코드 검색 여부를 꺼내고 대기 상태 초기화
+	const bool bIsRoomCodeSearch = bPendingRoomCodeJoin;
+	const FString RoomCode = PendingRoomCode;
+
+	bPendingRoomCodeJoin = false;
+	PendingRoomCode.Reset();
+
 	GEngine->AddOnScreenDebugMessage(
 		-1,
 		5.0f,
@@ -250,6 +298,13 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 		FString::Printf(
 			TEXT("[Session] Search Results: %d"),
 			SearchResults.Num()));
+
+	// 방 코드 검색이면 결과 목록 표시 없이 바로 참가
+	if (bIsRoomCodeSearch == true)
+	{
+		JoinRoomCodeSearchResult(RoomCode, SearchResults);
+		return;
+	}
 
 	if (SearchResults.IsEmpty() == true)
 	{
@@ -460,7 +515,8 @@ void UNAAdvancedFriendsGameInstance::HandleJoinInProgressAllowedChanged(bool bIs
 	NewSettings.bAllowInvites = bIsAllowed;
 	NewSettings.bAllowJoinInProgress = bIsAllowed;
 	NewSettings.bAllowJoinViaPresence = bIsAllowed;
-	NewSettings.bAllowJoinViaPresenceFriendsOnly = bIsAllowed;
+	// FriendsOnly가 켜지면 Steam 로비가 친구 전용으로 바뀌어 방 코드 검색에 걸리지 않으므로 항상 끔
+	NewSettings.bAllowJoinViaPresenceFriendsOnly = false;
 
 	// 세션 설정 업데이트
 	SessionManager->UpdateSessionSettings(NewSettings);
@@ -483,6 +539,38 @@ void UNAAdvancedFriendsGameInstance::ClearPendingInvite()
 	PendingInviteResult = FOnlineSessionSearchResult();
 	PendingInviteControllerId = 0;
 	bPendingInviteJoin = false;
+}
+
+void UNAAdvancedFriendsGameInstance::JoinRoomCodeSearchResult(
+	const FString& RoomCode,
+	const TArray<FOnlineSessionSearchResult>& SearchResults)
+{
+	for (const FOnlineSessionSearchResult& SearchResult : SearchResults)
+	{
+		// Steam 검색 필터를 통과한 결과지만, 방 코드가 정확히 같은지 한 번 더 확인
+		FString ResultRoomCode;
+
+		if (SearchResult.Session.SessionSettings.Get(SETTING_ROOMCODE, ResultRoomCode) == false)
+		{
+			continue;
+		}
+
+		if (ResultRoomCode.Equals(RoomCode, ESearchCase::CaseSensitive) == false)
+		{
+			continue;
+		}
+
+		JoinGameSession(SearchResult);
+		return;
+	}
+
+	GEngine->AddOnScreenDebugMessage(
+		-1,
+		5.0f,
+		FColor::Red,
+		FString::Printf(
+			TEXT("[Session] No session found for room code: %s"),
+			*RoomCode));
 }
 
 void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()

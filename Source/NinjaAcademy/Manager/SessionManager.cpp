@@ -4,6 +4,7 @@
 
 #include "OnlineSubsystem.h"
 
+#include "Core/NARoomCodeRule.h"
 #include "Engine/Engine.h"
 #include "Online/OnlineSessionNames.h"
 
@@ -174,7 +175,20 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 	SessionSettings.bAllowInvites = true;
 	SessionSettings.bUsesPresence = true;
 	SessionSettings.bUseLobbiesIfAvailable = true;
-	SessionSettings.bAllowJoinViaPresence = !bIsPrivate;
+
+	// 비밀방도 방 코드로 검색되어야 하므로 공개 여부와 관계없이 검색 가능한 로비로 생성
+	// (bAllowInvites && !bAllowJoinViaPresence 조합은 Steam에서 검색되지 않는 Private 로비가 됨)
+	SessionSettings.bAllowJoinViaPresence = true;
+
+	// 방 코드 생성. ViaOnlineService로 지정해야 Steam 로비 데이터에 올라가 검색 필터에 걸림
+	const FString RoomCode = NARoomCodeRule::Generate();
+
+	SessionSettings.Set(
+		SETTING_ROOMCODE,
+		RoomCode,
+		EOnlineDataAdvertisementType::ViaOnlineService);
+
+	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] Room Code: %s"), *RoomCode);
 
 	CreateSessionDelegateHandle =
 		SessionInterface->AddOnCreateSessionCompleteDelegate_Handle(
@@ -200,6 +214,25 @@ bool USessionManager::FindSessions()
 {
 	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] FindSessions Called"));
 
+	return StartFindSessions(FString());
+}
+
+bool USessionManager::FindSessionsByRoomCode(const FString& RoomCode)
+{
+	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] FindSessionsByRoomCode Called: %s"), *RoomCode);
+
+	if (NARoomCodeRule::IsValidCode(RoomCode) == false)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[SessionManager] Invalid room code."));
+
+		return false;
+	}
+
+	return StartFindSessions(RoomCode);
+}
+
+bool USessionManager::StartFindSessions(const FString& RoomCode)
+{
 	if (SessionInterface.IsValid() == false)
 	{
 		UE_LOG(LogTemp, Error, TEXT("[SessionManager] SessionInterface is invalid."));
@@ -226,6 +259,15 @@ bool USessionManager::FindSessions()
 		SEARCH_LOBBIES,
 		true,
 		EOnlineComparisonOp::Equals);
+
+	// 방 코드가 같은 로비만 Steam 서버에서 걸러서 받음
+	if (RoomCode.IsEmpty() == false)
+	{
+		SessionSearch->QuerySettings.Set(
+			SETTING_ROOMCODE,
+			RoomCode,
+			EOnlineComparisonOp::Equals);
+	}
 
 	FindSessionsDelegateHandle =
 		SessionInterface->AddOnFindSessionsCompleteDelegate_Handle(
@@ -394,6 +436,18 @@ FOnlineSessionSettings* USessionManager::GetSessionSettings() const
 	}
 
 	return &NamedSession->SessionSettings;
+}
+
+bool USessionManager::GetRoomCode(FString& OutRoomCode) const
+{
+	const FOnlineSessionSettings* SessionSettings = GetSessionSettings();
+
+	if (SessionSettings == nullptr)
+	{
+		return false;
+	}
+
+	return SessionSettings->Get(SETTING_ROOMCODE, OutRoomCode);
 }
 
 bool USessionManager::UpdateSessionSettings(FOnlineSessionSettings& NewSettings)
