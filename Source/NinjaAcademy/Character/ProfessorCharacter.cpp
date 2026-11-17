@@ -2,6 +2,7 @@
 
 #include "Character/ProfessorCharacter.h"
 
+#include "Animation/AnimMontage.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 
@@ -81,8 +82,30 @@ void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Attack, AttackCooldown);
 	}
 
+	// 쿨타임과 같은 시점에 시작하도록 서버 응답을 기다리지 않고 로컬에서 바로 재생
+	PlayAttackMontage();
+
 	// connect attack component
 	ProfessorAttackComponent->Fire();
+}
+
+void AProfessorCharacter::MulticastPlayAttackMontage_Implementation()
+{
+	// 공격한 본인은 입력 시점에 이미 재생했으므로 다시 재생하지 않는다
+	if (IsLocallyControlled())
+	{
+		return;
+	}
+
+	PlayAttackMontage();
+}
+
+void AProfessorCharacter::PlayAttackMontage()
+{
+	if (GetNetMode() != NM_DedicatedServer && IsValid(AttackMontage))
+	{
+		PlayAnimMontage(AttackMontage);
+	}
 }
 
 void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
