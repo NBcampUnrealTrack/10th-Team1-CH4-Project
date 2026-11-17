@@ -15,6 +15,8 @@ public:
 	UPROPERTY()
 	TObjectPtr<USkeletalMesh> SkeletalMesh;
 	UPROPERTY()
+	TObjectPtr<UClass> AnimClass;
+	UPROPERTY()
 	TObjectPtr<UAnimMontage> CryMontage;
 	UPROPERTY()
 	TObjectPtr<UAnimMontage> HiMontage;
@@ -26,8 +28,6 @@ public:
 	float CollisionHeight;
 	UPROPERTY()
 	float CollisionRadius;
-	UPROPERTY()
-	TObjectPtr<UClass> AnimClass;
 };
 
 USTRUCT(BlueprintType)
@@ -39,5 +39,5 @@ public:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> StaticMesh;
 	UPROPERTY()
-	FVector StaticMeshLocation;
+	float StaticMeshHeight;
 };

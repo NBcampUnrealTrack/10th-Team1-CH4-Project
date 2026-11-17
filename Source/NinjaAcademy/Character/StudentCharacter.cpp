@@ -12,6 +12,7 @@
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
+#include "Component/NAPlayerNameComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/NACollision.h"
@@ -51,6 +52,7 @@ void AStudentCharacter::BeginPlay()
 	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
+	DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -PlayerCapsuleHeight));
 
 	SetActorComponentSetting();
 }
@@ -263,7 +265,7 @@ void AStudentCharacter::DeactivateXRay()
 
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 {
-	if (!IsValid(DisguiseStaticMeshComponent))
+	if (!IsValid(DisguiseStaticMeshComponent) || !IsValid(NAPlayerNameComponent))
 	{
 		return;
 	}
@@ -274,14 +276,11 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
-
-	DisguiseStaticMeshComponent->SetRelativeLocation(DisguiseStaticMeshLocation);
 }
 
 void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObjectDisguiseData ObjectDisguiseData)
 {
 	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
-	DisguiseStaticMeshLocation = ObjectDisguiseData.StaticMeshLocation;
 
 	OnRep_SetDisguiseStaticMesh();
 }
