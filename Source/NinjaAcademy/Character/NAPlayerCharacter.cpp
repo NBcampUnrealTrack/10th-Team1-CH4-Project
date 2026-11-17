@@ -79,7 +79,6 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
-	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 	NAPlayerNameComponent->SetHiddenInGame(false);
 	NAPlayerNameComponent->SetVisibility(true);
 
@@ -113,6 +112,12 @@ void ANAPlayerCharacter::BeginPlay()
 			NicknameOffset = GameSettingManager->GetNicknameOffset();
 			HitParticleSystem = GameSettingManager->GetHitParticleSystem();
 		}
+	}
+
+	if (IsValid(NAPlayerNameComponent))
+	{
+		NicknameLocation.Z = PlayerCapsuleHeight + NicknameOffset;
+		NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
 	}
 
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
@@ -159,12 +164,15 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
-	DOREPLIFETIME(ThisClass, bCanCollide);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
+
+	DOREPLIFETIME(ThisClass, bCanCollide);
+
+	DOREPLIFETIME(ThisClass, NicknameLocation);
 }
 
 void ANAPlayerCharacter::OnRep_PlayerState()
@@ -216,6 +224,11 @@ void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
 {
 	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
+}
+
+void ANAPlayerCharacter::SetNicknameLocation(FVector NewNicknameLocation)
+{
+	ServerSetNicknameLocation(NewNicknameLocation);
 }
 
 void ANAPlayerCharacter::SetNicknameVisibility()
@@ -466,6 +479,16 @@ void ANAPlayerCharacter::OnRep_SetPlayerCollision()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
+void ANAPlayerCharacter::OnRep_SetNicknameLocation()
+{
+	if (!IsValid(NAPlayerNameComponent))
+	{
+		return;
+	}
+
+	NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
+}
+
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
@@ -497,6 +520,14 @@ void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpe
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
+}
+
+void ANAPlayerCharacter::ServerSetNicknameLocation_Implementation(FVector NewNicknameLocation)
+{
+	NicknameLocation = NewNicknameLocation;
+	NicknameLocation.Z += NicknameOffset;
+
+	OnRep_SetNicknameLocation();
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)

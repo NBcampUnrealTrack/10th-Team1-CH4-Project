@@ -139,6 +139,9 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 	Student->SetPlayerSkeletalMeshVisibility(true);
 	Student->SetPlayerAnimalComponent(CryMontage, HiMontage, CrySound);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
+
+	FVector NicknameLocation = FVector(0.f, 0.f, CollisionHeight);
+	Student->SetNicknameLocation(NicknameLocation);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
@@ -151,7 +154,7 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataA
 	}
 }
 
-void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticMesh)
+void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset)
 {
 	UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent();
 	if (!IsValid(DisguiseComponent))
@@ -160,18 +163,16 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UStaticMesh* StaticM
 	}
 
 	FObjectDisguiseData ObjectDisguiseData{};
-	ObjectDisguiseData.StaticMesh = StaticMesh;
-	ObjectDisguiseData.StaticMeshLocation = FVector(0.f, 0.f, -DisguiseComponent->GetDefaultCapsuleHeight());
+	ObjectDisguiseData.StaticMesh = ObjectDataAsset->Mesh;
+	ObjectDisguiseData.StaticMeshHeight = ObjectDataAsset->MeshHeight;
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 
-	DisguiseComponent->SetPlayerForm(EPlayerFormType::Object);
-}
+	FVector NicknameLocation = FVector(0.f, 0.f, ObjectDataAsset->MeshHeight);
+	Student->SetNicknameLocation(NicknameLocation);
 
-void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset)
-{
-	ToObject(Student, ObjectDataAsset->Mesh);
+	DisguiseComponent->SetPlayerForm(EPlayerFormType::Object);
 }
 
 void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult)

@@ -53,6 +53,7 @@ public:
 
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
+	void SetNicknameLocation(FVector NewNicknameLocation);
 
 	void SetCharacterVisibility();
 	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
@@ -70,7 +71,7 @@ public:
 	void EnablePawn();
 	void DisablePawn();
 
-private:
+protected:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
@@ -81,7 +82,11 @@ private:
 	UFUNCTION()
 	void OnRep_SetPlayerCollision();
 
-private:
+	/* Nickname */
+	UFUNCTION()
+	void OnRep_SetNicknameLocation();
+
+protected:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
@@ -95,7 +100,11 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
 
-private:
+	/* Nickname */
+	UFUNCTION(Server, Reliable)
+	void ServerSetNicknameLocation(FVector NewNicknameLocation);
+
+protected:
 	void HandleRunInput(const FInputActionValue& InValue);
 	void HandleStopRunningInput(const FInputActionValue& InValue);
 
@@ -132,6 +141,10 @@ protected:
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
 
+	/* Nickname */
+	UPROPERTY(ReplicatedUsing = OnRep_SetNicknameLocation)
+	FVector NicknameLocation;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
 	TObjectPtr<UNAPlayerNameComponent> NAPlayerNameComponent;
@@ -161,7 +174,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> ToggleKeyGuideAction;
 
-private:
+protected:
 	float WalkSpeed;
 	float RunSpeed;
 	float NicknameOffset;
