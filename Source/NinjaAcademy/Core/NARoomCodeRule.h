@@ -22,25 +22,28 @@ inline bool IsAllowedChar(const TCHAR Char)
 		   (Char >= TEXT('A') && Char <= TEXT('Z'));
 }
 
-// 소문자를 대문자로 바꾸고, 허용되지 않는 문자는 제거한 뒤 앞에서부터 Length 길이만 남긴다.
+// 앞뒤 공백 제거와 대문자 변환만 수행. 그 외 문자는 지우지 않음 (검증용)
+inline FString Normalize(const FString& Str)
+{
+	return Str.TrimStartAndEnd().ToUpper();
+}
+
+// Normalize 후 허용되지 않는 문자는 제거하고 앞에서부터 Length 글자만 남김 (입력창용)
 inline FString Sanitize(const FString& Str)
 {
+	const FString Normalized = Normalize(Str);
+
 	FString Result;
 	Result.Reserve(Length);
 
-	for (const TCHAR RawChar : Str)
+	for (const TCHAR Ch : Normalized)
 	{
-		// 영문인 경우, 소문자 -> 대문자 전환
-		const TCHAR Char = (RawChar >= TEXT('a') && RawChar <= TEXT('z'))
-							   ? static_cast<TCHAR>(RawChar - TEXT('a') + TEXT('A'))
-							   : RawChar;
-
-		if (IsAllowedChar(Char) == false)
+		if (!IsAllowedChar(Ch))
 		{
 			continue;
 		}
 
-		Result.AppendChar(Char);
+		Result.AppendChar(Ch);
 
 		if (Result.Len() >= Length)
 		{
