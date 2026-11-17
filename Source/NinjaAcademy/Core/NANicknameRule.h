@@ -69,6 +69,10 @@ inline FString Sanitize(const FString& Str, const int32 Max)
 
 constexpr const TCHAR* DefaultNickname = TEXT("Unknown");
 
+// 세션 접속(ClientTravel) URL에 닉네임을 실어 보낼 때 쓰는 옵션 키. 예: "?Nickname=%ED%99%8D..."
+// 클라이언트(UNAAdvancedFriendsGameInstance::TravelToSession)와 서버(ANALobbyGameMode::InitNewPlayer)가 공유
+constexpr const TCHAR* ConnectOptionKey = TEXT("Nickname");
+
 // 규칙에 맞게 정리하고, 결과가 비어 있으면 기본 닉네임으로 대체
 inline FString SanitizeOrDefault(const FString& Str, const int32 Max)
 {
