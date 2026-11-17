@@ -44,17 +44,20 @@ void ANAAnimalBase::PostInitializeComponents()
 	Super::PostInitializeComponents();
 
 	ApplyAnimalData();
-	if (FNavMovementProperties* NavProperties =
-			GetCharacterMovement()->GetNavMovementProperties())
+
+	// AI 길찾기 이동도 가속도를 써서 속도가 서서히 붙게 함 (끄면 출발하자마자 최고 속도)
+	if (FNavMovementProperties* NavProperties = GetCharacterMovement()->GetNavMovementProperties())
 	{
 		NavProperties->bUseAccelerationForPaths = true;
 	}
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 
-	Movement->MaxAcceleration = 300.f;
-	Movement->BrakingDecelerationWalking = 300.f;
-	Movement->GroundFriction = 6.f;
+	// 최고 속도까지 약 0.25초 (MaxWalkSpeed는 ApplyAnimalData에서 정해짐, 기본 300 → 1200)
+	// 너무 작으면 느린 속도로 오래 미끄러지듯 출발함 (100이면 300까지 3초)
+	Movement->MaxAcceleration = Movement->MaxWalkSpeed * 4.f;
+	Movement->BrakingDecelerationWalking = 1200.f;
+	Movement->GroundFriction = 10.f;
 }
 
 void ANAAnimalBase::BeginPlay()
