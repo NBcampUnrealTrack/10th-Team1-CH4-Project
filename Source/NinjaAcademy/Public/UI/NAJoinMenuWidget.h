@@ -31,6 +31,10 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UNAButton> Btn_Back;
 
+	// 초대 코드 입력 변경 이벤트 (방 코드 규칙에 맞춰 자동으로 고침)
+	UFUNCTION()
+	void HandleInviteCodeChanged(const FText& Text);
+
 	// 게임 참가 버튼 클릭 이벤트
 	UFUNCTION()
 	void HandleJoinGameClicked();

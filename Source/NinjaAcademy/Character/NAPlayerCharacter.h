@@ -12,6 +12,7 @@
 
 class USkeletalMesh;
 class UAnimInstance;
+class USoundBase;
 class USpringArmComponent;
 class UCameraComponent;
 class UNAPlayerNameComponent;
@@ -101,6 +102,8 @@ private:
 
 	void HandleLookInput(const FInputActionValue& InValue);
 
+	void HandleToggleKeyGuideInput(const FInputActionValue& InValue);
+
 protected:
 	// Esc 입력. 학생이 미니게임 중에 Esc로 미니게임을 취소할 수 있도록 virtual로 변경.
 	virtual void HandleExitInput(const FInputActionValue& InValue);
@@ -156,6 +159,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
 	TObjectPtr<UInputAction> ExitAction;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
+	TObjectPtr<UInputAction> ToggleKeyGuideAction;
+
 private:
 	float WalkSpeed;
 	float RunSpeed;
@@ -172,6 +178,10 @@ public:
 
 protected:
 	TObjectPtr<UParticleSystem> HitParticleSystem;
+
+	// 수리검에 맞았을 때 재생하는 사운드. 맞은 위치에서 재생되며, 거리 감쇠는 사운드(SoundCue)에 지정한 Attenuation을 따른다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Cosmetic")
+	TObjectPtr<USoundBase> HitSound;
 
 #pragma endregion
 };

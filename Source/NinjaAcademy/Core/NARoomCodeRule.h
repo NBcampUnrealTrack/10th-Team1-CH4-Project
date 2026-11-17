@@ -1,0 +1,78 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+// 방 코드 규칙. 방 코드 생성과 입력창, 세션 검색에 같은 규칙 적용
+// 길이: 6 (모든 클라이언트에서 동일한 값 사용)
+// 허용 문자: 숫자(0~9), 영문 대문자(A~Z)
+namespace NARoomCodeRule
+{
+// 방 코드 글자 수
+constexpr int32 Length = 6;
+
+// 방 코드 생성에 쓰는 문자 집합 (숫자 + 영문 대문자)
+constexpr const TCHAR* AllowedChars = TEXT("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+
+// FChar::IsAlnum은 비 ASCII 문자까지 통과시킬 수 있어서 범위를 직접 지정
+inline bool IsAllowedChar(const TCHAR Char)
+{
+	return (Char >= TEXT('0') && Char <= TEXT('9')) ||
+		   (Char >= TEXT('A') && Char <= TEXT('Z'));
+}
+
+// 앞뒤 공백 제거와 대문자 변환만 수행. 그 외 문자는 지우지 않음 (검증용)
+inline FString Normalize(const FString& Str)
+{
+	return Str.TrimStartAndEnd().ToUpper();
+}
+
+// Normalize 후 허용되지 않는 문자는 제거하고 앞에서부터 Length 글자만 남김 (입력창용)
+inline FString Sanitize(const FString& Str)
+{
+	const FString Normalized = Normalize(Str);
+
+	FString Result;
+	Result.Reserve(Length);
+
+	for (const TCHAR Ch : Normalized)
+	{
+		if (!IsAllowedChar(Ch))
+		{
+			continue;
+		}
+
+		Result.AppendChar(Ch);
+
+		if (Result.Len() >= Length)
+		{
+			break;
+		}
+	}
+
+	return Result;
+}
+
+// 규칙에 완전히 맞는 방 코드인지 확인 (Sanitize 없이 그대로 검사)
+inline bool IsValidCode(const FString& Code)
+{
+	if (Code.Len() != Length)
+	{
+		return false;
+	}
+
+	for (const TCHAR Char : Code)
+	{
+		if (IsAllowedChar(Char) == false)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+// 규칙에 맞는 무작위 방 코드 생성
+NINJAACADEMY_API FString Generate();
+} // namespace NARoomCodeRule

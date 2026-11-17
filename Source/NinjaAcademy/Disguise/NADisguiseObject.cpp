@@ -25,38 +25,16 @@ void ANADisguiseObject::BeginPlay()
 	
 }
 
-bool ANADisguiseObject::CanDisguise_Implementation(AActor* Player) const
+bool ANADisguiseObject::CanDisguise_Implementation(AActor* Player, FVector& OutLocation, FRotator& OutRotation) const
 {
-	if (Player == nullptr)
+	if (Player == nullptr || StaticMesh->GetStaticMesh() == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Player is Invalid"));
 		return false;
 	}
 
-	const FBoxSphereBounds Bounds = StaticMesh->Bounds;
-	FVector BoxExtent = Bounds.BoxExtent;
-	FVector CenterLocation = Player->GetActorLocation();
-	FQuat QuatRotation = Player->GetActorRotation().Quaternion();
-
-	TArray<FOverlapResult> OverlapResults;
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Player);
-
-	bool bIsOverlapeed = GetWorld()->OverlapMultiByChannel(
-		OverlapResults,
-		CenterLocation,
-		QuatRotation,
-		ECollisionChannel::ECC_Pawn,
-		FCollisionShape::MakeBox(BoxExtent),
-		Params);
-
-	if (bIsOverlapeed)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSomething")));
-		return false;
-	}
-
-	return true;
+	// 메시를 감싸는 상자 (레벨에 놓인 이 물체는 크기를 바꿨을 수 있어서 메시 원본 크기로), 플레이어 방향 그대로
+	const FBox MeshBox = StaticMesh->GetStaticMesh()->GetBoundingBox();
+	return FindFreeLocation(Player, MeshBox, FQuat::Identity, OutLocation, OutRotation);
 }
 
 UDisguiseDataAsset* ANADisguiseObject::GetDisguiseDataAsset_Implementation() const

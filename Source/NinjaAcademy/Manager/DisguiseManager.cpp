@@ -3,7 +3,7 @@
 #include "Manager/DisguiseManager.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
-#include "AI/Component/AnimalEatingComponent.h"
+#include "AI/Component/AnimalHiComponent.h"
 #include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
@@ -35,6 +35,15 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 	if (!IsValid(Student))
 	{
 		return;
+	}
+
+	// 변신 후 모습이 주변과 겹치지 않는 가장 가까운 자리/회전으로 옮김 (지금 자리가 괜찮으면 그대로)
+	// 미니게임 동안 주변이 바뀌어 자리가 없어졌으면 그냥 지금 자리에서 변신
+	FVector DisguiseLocation;
+	FRotator DisguiseRotation;
+	if (TargetActor->Implements<UDisguisableInterface>() && IDisguisableInterface::Execute_CanDisguise(TargetActor, Student, DisguiseLocation, DisguiseRotation))
+	{
+		Student->MoveToDisguiseLocation(DisguiseLocation, DisguiseRotation);
 	}
 
 	// change mesh and anim instance
@@ -123,7 +132,7 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
-void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound)
+void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimInstance, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
 {
 	FAnimalDisguiseData AnimalDisguiseData{};
 	AnimalDisguiseData.SkeletalMesh = SkeletalMesh;
@@ -137,13 +146,13 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, USkeletalMesh* Skele
 
 	Student->SetPlayerAnimalDisguiseData(AnimalDisguiseData);
 	Student->SetPlayerSkeletalMeshVisibility(true);
-	Student->SetPlayerAnimalComponent(CryMontage, EatMontage, CrySound);
+	Student->SetPlayerAnimalComponent(CryMontage, HiMontage, CrySound);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
 }
 
 void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset)
 {
-	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->EatMontage, AnimalDataAsset->CrySound);
+	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->HiMontage, AnimalDataAsset->CrySound);
 
 	if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
 	{

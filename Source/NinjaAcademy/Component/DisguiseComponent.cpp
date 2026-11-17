@@ -16,6 +16,7 @@
 #include "Manager/DisguiseManager.h"
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: TargetActor(nullptr)
@@ -128,15 +129,31 @@ void UDisguiseComponent::TryToDisguise()
 		return;
 	}
 
-	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
-	if (Animal != nullptr && Animal->CanDisguise_Implementation(Owner) == false)
+	// 근처에 변신할 자리가 없으면(너무 좁은 곳) 미니게임을 시작하지 않음 (자리는 변신 성공 때 다시 찾음)
+	FVector DisguiseLocation;
+	FRotator DisguiseRotation;
+	if (TargetActor->Implements<UDisguisableInterface>() && IDisguisableInterface::Execute_CanDisguise(TargetActor, Owner, DisguiseLocation, DisguiseRotation) == false)
 	{
-		return;
-	}
+		APlayerController* PlayerController = Cast<APlayerController>(GetOwnerController());
+		if (PlayerController == nullptr)
+		{
+			return;
+		}
 
-	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
-	if (Object != nullptr && Object->CanDisguise_Implementation(Owner) == false)
-	{
+		ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+
+		if (LocalPlayer == nullptr)
+		{
+			return;
+		}
+
+		UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+		if (UIManager)
+		{
+			UIManager->ShowDisguiseFail();
+		}
+
 		return;
 	}
 

@@ -22,7 +22,7 @@ public:
 	TObjectPtr<UAnimMontage> CryMontage;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
-	TObjectPtr<UAnimMontage> EatMontage;
+	TObjectPtr<UAnimMontage> HiMontage;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
 	TObjectPtr<USoundBase> CrySound;

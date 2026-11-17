@@ -17,7 +17,7 @@ class UInteractionComponent;
 class UDisguiseComponent;
 class UStudentMinigameComponent;
 class UAnimalCryingComponent;
-class UAnimalEatingComponent;
+class UAnimalHiComponent;
 class UNACharacterMovementComponent;
 enum class EMiniGameResult : uint8;
 
@@ -58,7 +58,10 @@ public:
 	void Disguise(EMiniGameResult MiniGameResult);
 
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
-	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
+
+	// 변신할 자리/회전으로 옮김 (조종하는 클라이언트에서 바로 옮기고 서버도 같게)
+	void MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation);
+	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 	void OnHitByShuriken();
 
 	UFUNCTION(NetMulticast, Reliable)
@@ -76,7 +79,7 @@ public:
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
 	FORCEINLINE UAnimalCryingComponent* GetAnimalCryingComponent() const { return AnimalCryingComponent; };
-	FORCEINLINE UAnimalEatingComponent* GetAnimalEatingComponent() const { return AnimalEatingComponent; };
+	FORCEINLINE UAnimalHiComponent* GetAnimalHiComponent() const { return AnimalHiComponent; };
 
 	// 회전 고정·위치 고정을 모두 해제한다.
 	// 버튼을 뗐다는 입력 이벤트를 받지 못할 수 있는 상황(Esc 메뉴 열기, 재빙의)에서 호출한다.
@@ -90,7 +93,9 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* EatMontage, USoundBase* CrySound);
+	void ServerMoveToDisguiseLocation(FVector NewLocation, FRotator NewRotation);
+	UFUNCTION(Server, Reliable)
+	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 
 	// 이동 고정 모드를 서버에 알린다. (위치 고정 회전은 이동 데이터로 전달되므로, 서버는 이 값으로 회전 고정 설정을 맞춘다)
 	UFUNCTION(Server, Reliable)
@@ -103,7 +108,7 @@ private:
 	void HandleStopViewingInfoInput(const FInputActionValue& InValue);
 
 	void HandleCryInput(const FInputActionValue& InValue);
-	void HandleEatInput(const FInputActionValue& InValue);
+	void HandleHiInput(const FInputActionValue& InValue);
 
 	void HandleMiniGameUpInput(const FInputActionValue& InValue);
 	void HandleMiniGameDownInput(const FInputActionValue& InValue);
@@ -149,7 +154,7 @@ protected:
 	TObjectPtr<UAnimalCryingComponent> AnimalCryingComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
-	TObjectPtr<UAnimalEatingComponent> AnimalEatingComponent;
+	TObjectPtr<UAnimalHiComponent> AnimalHiComponent;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input")
@@ -162,7 +167,7 @@ protected:
 	TObjectPtr<UInputAction> CryAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input|Animal")
-	TObjectPtr<UInputAction> EatAction;
+	TObjectPtr<UInputAction> HiAction;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Input|Minigame")
 	TObjectPtr<UInputAction> MiniGameUpAction;
