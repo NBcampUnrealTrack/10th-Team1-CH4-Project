@@ -7,7 +7,9 @@
 #include "Character/ProfessorCharacter.h"
 #include "Character/XRay.h"
 #include "Core/NAGameState.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Core/NAPlayerController.h"
+#include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -129,11 +131,22 @@ void UProfessorByakuganComponent::DeactivateActorXRay()
 void UProfessorByakuganComponent::ActivateByakuganSkill()
 {
 	// 스킬 입력은 로컬 플레이어에게서만 들어오므로, 이펙트와 사운드도 스킬을 쓴 플레이어에게만 재생된다.
-	if (const AActor* Owner = GetOwner())
+	if (const ACharacter* Owner = GetOwner<ACharacter>())
 	{
 		if (IsValid(XRayBlurEffect))
 		{
-			UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, XRayBlurEffect, Owner->GetActorLocation(), Owner->GetActorRotation());
+			USkeletalMeshComponent* Mesh = Owner->GetMesh();
+			if (IsValid(Mesh) && Mesh->DoesSocketExist(XRayEffectAttachName))
+			{
+				// 눈 쪽 본/소켓에 붙여서, 이펙트가 재생되는 동안 머리를 따라다니게 한다.
+				UNiagaraFunctionLibrary::SpawnSystemAttached(
+					XRayBlurEffect, Mesh, XRayEffectAttachName, XRayEffectOffset, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+			}
+			else
+			{
+				// 붙일 본/소켓이 없으면 교수 위치에서 재생한다.
+				UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, XRayBlurEffect, Owner->GetActorLocation(), Owner->GetActorRotation());
+			}
 		}
 
 		if (IsValid(XRayCastSound))
