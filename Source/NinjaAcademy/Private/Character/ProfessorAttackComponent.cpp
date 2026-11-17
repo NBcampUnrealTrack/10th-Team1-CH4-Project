@@ -108,11 +108,6 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 
 void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
 {
-	// 카메라 트레이스는 수리검이 닿는 거리까지만 본다. 그보다 멀리 쏘면, 아무것도 못 맞췄을 때 수리검이
-	// 캐릭터에서 먼 점을 향해 뻗다가 사거리에서 끊겨 그 끝이 크로스헤어에서 벗어난다.
-	// 사거리와 같게 두면 카메라 선(크로스헤어) 위의 점을 향하므로, 끝이 크로스헤어에 거의 닿는다.
-	const float CameraTraceRange = AttackRange;
-
 	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
 	if (!IsValid(OwnerCharacter))
 	{
@@ -140,6 +135,11 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 	// 1. camera trace(카메라와 캐릭터 사이의 물체가 맞지 않도록 trace 시작점을 캐릭터 앞으로 당김)
 	const float DistToCharacter = FVector::DotProduct(OwnerCharacter->GetActorLocation() - CamLocation, CamDirection);
 	const FVector CamTraceStart = CamLocation + (CamDirection * FMath::Max(DistToCharacter, 0.f));
+
+	// (교수~시작점), (카메라 트레이스), (교수~카메라 트레이스 끝점)이 직각삼각형을 이루고, 수리검 사거리가 빗변임을 이용해 카메라 트레이스의 사거리를 구함.
+	// 수리검 사거리가 너무 짧아 삼각형이 만들어지지 않으면 카메라 트레이스 사거리를 0으로 설정
+	const float CamTraceStartToCharacterSq = FVector::DistSquared(CamTraceStart, OwnerCharacter->GetActorLocation());
+	const float CameraTraceRange = FMath::Sqrt(FMath::Max(FMath::Square(AttackRange) - CamTraceStartToCharacterSq, 0.f));
 	const FVector CamTraceEnd = CamTraceStart + (CamDirection * CameraTraceRange);
 
 	FVector CameraHitPoint = CamTraceEnd;
