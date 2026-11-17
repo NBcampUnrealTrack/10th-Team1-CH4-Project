@@ -2,6 +2,7 @@
 
 #include "NAAdvancedFriendsGameInstance.h"
 
+#include "Core/NANicknameRule.h"
 #include "Core/NARoomCodeRule.h"
 #include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/Engine.h"
@@ -10,7 +11,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/SaveManager.h"
 #include "Manager/SessionManager.h"
+#include "Save/NASaveGame.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer)
@@ -124,7 +127,21 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 		return;
 	}
 
-	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate) == false)
+	// 방 목록에 표시할 방장 닉네임. 닉네임 변경 시 함께 갱신되는 저장 데이터에서 가져옴
+	FString HostNickname;
+
+	if (const USaveManager* SaveManager = GetSubsystem<USaveManager>())
+	{
+		if (const UNASaveGame* SaveGame = SaveManager->GetSaveGame())
+		{
+			HostNickname = SaveGame->PlayerData.Nickname;
+		}
+	}
+
+	// 저장 데이터가 없거나 규칙에 맞지 않으면 기본 닉네임으로 대체
+	HostNickname = NANicknameRule::SanitizeOrDefault(this, HostNickname);
+
+	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate, HostNickname) == false)
 	{
 		GEngine->AddOnScreenDebugMessage(
 			-1,

@@ -18,6 +18,9 @@ class IOnlineSession;
 // 방 코드 세션 설정 키. Steam 로비 데이터에는 문자열 타입 접미사가 붙어 ROOMCODE_s로 저장됨
 #define SETTING_ROOMCODE FName(TEXT("ROOMCODE"))
 
+// 방장 닉네임 세션 설정 키. 방 목록에 게임 닉네임을 표시하기 위해 사용
+#define SETTING_HOSTNICKNAME FName(TEXT("HOSTNICKNAME"))
+
 UENUM()
 enum class ESessionOperation : uint8
 {
@@ -76,8 +79,8 @@ public:
 	virtual void Deinitialize() override;
 
 public:
-	// 세션 생성
-	bool CreateSession(int32 MaxPlayers, bool bIsPrivate);
+	// 세션 생성 (HostNickname은 방 목록에 표시할 방장 닉네임)
+	bool CreateSession(int32 MaxPlayers, bool bIsPrivate, const FString& HostNickname);
 
 	// 세션 검색
 	bool FindSessions();

@@ -139,7 +139,7 @@ void USessionManager::FinishSessionOperation()
 	CurrentOperation = ESessionOperation::None;
 }
 
-bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
+bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate, const FString& HostNickname)
 {
 	if (SessionInterface.IsValid() == false)
 	{
@@ -195,7 +195,11 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 		RoomCode,
 		EOnlineDataAdvertisementType::ViaOnlineService);
 
-	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] Room Code: %s"), *RoomCode);
+	// 방장 닉네임. Steam 프로필 이름 대신 게임 닉네임을 방 목록에 표시하기 위해 사용
+	SessionSettings.Set(
+		SETTING_HOSTNICKNAME,
+		HostNickname,
+		EOnlineDataAdvertisementType::ViaOnlineService);
 
 	CreateSessionDelegateHandle =
 		SessionInterface->AddOnCreateSessionCompleteDelegate_Handle(
