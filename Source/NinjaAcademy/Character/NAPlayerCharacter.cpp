@@ -117,6 +117,7 @@ void ANAPlayerCharacter::BeginPlay()
 
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
 
 	StartLocation = GetActorLocation();
 

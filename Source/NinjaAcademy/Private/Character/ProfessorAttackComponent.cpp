@@ -108,8 +108,6 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 
 void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
 {
-	constexpr float CameraTraceRange = 10000.f;
-
 	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
 	if (!IsValid(OwnerCharacter))
 	{
@@ -137,11 +135,16 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 	// 1. camera trace(카메라와 캐릭터 사이의 물체가 맞지 않도록 trace 시작점을 캐릭터 앞으로 당김)
 	const float DistToCharacter = FVector::DotProduct(OwnerCharacter->GetActorLocation() - CamLocation, CamDirection);
 	const FVector CamTraceStart = CamLocation + (CamDirection * FMath::Max(DistToCharacter, 0.f));
+
+	// (교수~시작점), (카메라 트레이스), (교수~카메라 트레이스 끝점)이 직각삼각형을 이루고, 수리검 사거리가 빗변임을 이용해 카메라 트레이스의 사거리를 구함.
+	// 수리검 사거리가 너무 짧아 삼각형이 만들어지지 않으면 카메라 트레이스 사거리를 0으로 설정
+	const float CamTraceStartToCharacterSq = FVector::DistSquared(CamTraceStart, OwnerCharacter->GetActorLocation());
+	const float CameraTraceRange = FMath::Sqrt(FMath::Max(FMath::Square(AttackRange) - CamTraceStartToCharacterSq, 0.f));
 	const FVector CamTraceEnd = CamTraceStart + (CamDirection * CameraTraceRange);
 
 	FVector CameraHitPoint = CamTraceEnd;
 	FHitResult CamHitResult;
-	if (GetWorld()->LineTraceSingleByObjectType(CamHitResult, CamTraceStart, CamTraceEnd, ECC_Student, Params))
+	if (GetWorld()->LineTraceSingleByChannel(CamHitResult, CamTraceStart, CamTraceEnd, ECC_ProfessorAttack, Params))
 	{
 		CameraHitPoint = CamHitResult.ImpactPoint;
 	}
@@ -153,17 +156,15 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 
 	FVector TargetPoint = ShurikenEnd;
 	FHitResult ShotResult;
-	if (GetWorld()->LineTraceSingleByObjectType(ShotResult, ShurikenStart, ShurikenEnd, ECC_Student, Params)) // TODO: trace channel을 공격 전용 채널로 변경
+	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_ProfessorAttack, Params))
 	{
 		TargetPoint = ShotResult.ImpactPoint;
 
 		if (ANAPlayerCharacter* HitPlayer = Cast<ANAPlayerCharacter>(ShotResult.GetActor()))
 		{
-			// 테스트 재미용. 교수가 맞아도 이펙트 출력. 실제 게임에서는 교수 캐릭터는 공격 대상이 아니므로 제거 필요.
-			HitPlayer->MulticastPlayHitEffects(TargetPoint);
-
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
+				HitStudent->MulticastPlayHitEffects(TargetPoint);
 				HitStudent->OnHitByShuriken();
 
 				AProfessorCharacter* Professor = Cast<AProfessorCharacter>(OwnerCharacter);
