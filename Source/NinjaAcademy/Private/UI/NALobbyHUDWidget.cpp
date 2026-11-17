@@ -7,6 +7,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/SessionManager.h"
 #include "UI/Common/NAProgressBar.h"
 
 void UNALobbyHUDWidget::NativeConstruct()
@@ -70,8 +71,18 @@ void UNALobbyHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
 		const int32 MaxPlayerCount = NAGameState->GetMaxPlayerCount();
 		Txt_MaxPlayerCount->SetText(FText::AsNumber(MaxPlayerCount));
 
-		// 방 코드
-		// TODO
+		// 방 코드 (방장과 참가자 모두 로컬 세션 설정에 방 코드가 있음)
+		if (const UGameInstance* GameInstance = GetGameInstance())
+		{
+			if (const USessionManager* SessionManager = GameInstance->GetSubsystem<USessionManager>())
+			{
+				FString RoomCode;
+				if (SessionManager->GetRoomCode(RoomCode))
+				{
+					Txt_RoomCode->SetText(FText::FromString(RoomCode));
+				}
+			}
+		}
 
 		// 준비한 인원
 		const int32 ReadyPlayerCount = NAGameState->GetReadyPlayerCount();
