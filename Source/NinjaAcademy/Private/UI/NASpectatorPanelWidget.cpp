@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NASpectatorPanelWidget.h"
 
@@ -9,23 +9,23 @@ void UNASpectatorPanelWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	BTN_Previous->OnClicked.AddDynamic(this, &ThisClass::HandlePreviousClicked);
-	BTN_Next->OnClicked.AddDynamic(this, &ThisClass::HandleNextClicked);
+	Btn_Previous->OnClicked.AddDynamic(this, &ThisClass::HandlePreviousClicked);
+	Btn_Next->OnClicked.AddDynamic(this, &ThisClass::HandleNextClicked);
 	ClearSpectatorTarget();
 }
 
 void UNASpectatorPanelWidget::SetSpectatorTarget(const FText& UserName, const FText& Role, bool bCanSwitchTarget)
 {
-	TXT_UserName->SetText(UserName);
-	TXT_Role->SetText(Role);
-	BTN_Previous->SetIsEnabled(bCanSwitchTarget);
-	BTN_Next->SetIsEnabled(bCanSwitchTarget);
+	Txt_UserName->SetText(UserName);
+	Txt_Role->SetText(Role);
+	Btn_Previous->SetIsEnabled(bCanSwitchTarget);
+	Btn_Next->SetIsEnabled(bCanSwitchTarget);
 }
 
 void UNASpectatorPanelWidget::SetEnableSwitchButton(const bool bCanSwitchTarget)
 {
-	BTN_Previous->SetIsEnabled(bCanSwitchTarget);
-	BTN_Next->SetIsEnabled(bCanSwitchTarget);
+	Btn_Previous->SetIsEnabled(bCanSwitchTarget);
+	Btn_Next->SetIsEnabled(bCanSwitchTarget);
 }
 
 void UNASpectatorPanelWidget::ClearSpectatorTarget()

@@ -1,9 +1,11 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Blueprint/UserWidget.h"
+
 #include "NASpectatorPanelWidget.generated.h"
 
 class UButton;
@@ -42,14 +44,14 @@ private:
 	void HandleNextClicked();
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_UserName;
+	TObjectPtr<UTextBlock> Txt_UserName;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> TXT_Role;
+	TObjectPtr<UTextBlock> Txt_Role;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Previous;
+	TObjectPtr<UButton> Btn_Previous;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> BTN_Next;
+	TObjectPtr<UButton> Btn_Next;
 };
