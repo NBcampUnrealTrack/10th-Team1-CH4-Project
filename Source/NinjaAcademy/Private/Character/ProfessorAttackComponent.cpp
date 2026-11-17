@@ -108,7 +108,10 @@ void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
 
 void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector& CamDirection) const
 {
-	constexpr float CameraTraceRange = 10000.f;
+	// 카메라 트레이스는 수리검이 닿는 거리까지만 본다. 그보다 멀리 쏘면, 아무것도 못 맞췄을 때 수리검이
+	// 캐릭터에서 먼 점을 향해 뻗다가 사거리에서 끊겨 그 끝이 크로스헤어에서 벗어난다.
+	// 사거리와 같게 두면 카메라 선(크로스헤어) 위의 점을 향하므로, 끝이 크로스헤어에 거의 닿는다.
+	const float CameraTraceRange = AttackRange;
 
 	ACharacter* OwnerCharacter = GetOwner<ACharacter>();
 	if (!IsValid(OwnerCharacter))
