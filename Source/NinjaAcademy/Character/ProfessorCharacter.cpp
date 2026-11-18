@@ -8,6 +8,7 @@
 
 #include "Character/ProfessorAttackComponent.h"
 #include "Character/ProfessorByakuganComponent.h"
+#include "Component/SkillCooldownComponent.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/SkillType.h"
@@ -16,12 +17,10 @@
 #include "Manager/PlayerEventManager.h"
 
 AProfessorCharacter::AProfessorCharacter()
-	: bCanAttack(true)
-	, bCanXRaySight(true)
+	: bCanXRaySight(true)
 {
 	if (IsValid(GetWorld()))
 	{
-		GetWorld()->GetTimerManager().ClearTimer(AttackTimer);
 		GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
 	}
 
@@ -40,7 +39,6 @@ void AProfessorCharacter::BeginPlay()
 		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 		if (IsValid(GameSettingManager))
 		{
-			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
 			XRaySightCooldown = GameSettingManager->GetProfessorSkillCooldown();
 		}
 	}
@@ -67,25 +65,23 @@ void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 void AProfessorCharacter::HandleAttackInput(const FInputActionValue& InValue)
 {
-	if (!IsLocallyControlled() || !IsValid(GetWorld()) || !bCanAttack)
+	if (!IsLocallyControlled() || !IsValid(ProfessorAttackComponent) || !IsValid(SkillCooldownComponent))
 	{
 		return;
 	}
 
-	bCanAttack = false;
-
-	GetWorld()->GetTimerManager().SetTimer(AttackTimer, this, &AProfessorCharacter::ResetAttackCooldown, AttackCooldown, false);
-
-	// 스킬 슬롯 위젯에 쿨타임 시작 알림
-	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	// 공격할 수 없는 단계이거나 쿨타임 중이면 서버에 요청하지 않는다. (최종 판정은 서버가 한다)
+	if (ProfessorAttackComponent->CanAttack() == false)
 	{
-		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Attack, AttackCooldown);
+		return;
 	}
 
-	// 쿨타임과 같은 시점에 시작하도록 서버 응답을 기다리지 않고 로컬에서 바로 재생
+	// 쿨타임 UI와 몽타주는 서버 응답을 기다리지 않고 먼저 시작한다.
+	// 서버가 공격을 거부하면 쿨타임 UI는 서버 상태로 되돌아간다. (리슨 서버 호스트는 예측 없이 서버 판정이 바로 반영됨)
+	SkillCooldownComponent->PredictCooldown(ESkillType::Attack, ProfessorAttackComponent->GetAttackCooldown());
 	PlayAttackMontage();
 
-	// connect attack component
+	// 서버에 공격 요청 (리슨 서버 호스트 포함)
 	ProfessorAttackComponent->Fire();
 }
 
@@ -157,19 +153,6 @@ void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)
 void AProfessorCharacter::DeactivateXRay(const FInputActionValue& InValue)
 {
 	ProfessorByakuganComponent->DeactivateActorXRay();
-}
-
-void AProfessorCharacter::ResetAttackCooldown()
-{
-	GetWorld()->GetTimerManager().ClearTimer(AttackTimer);
-
-	bCanAttack = true;
-
-	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
-	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
-	{
-		PlayerEventManager->NotifySkillCooldownReset(ESkillType::Attack);
-	}
 }
 
 void AProfessorCharacter::ResetXRaySightCooldown()

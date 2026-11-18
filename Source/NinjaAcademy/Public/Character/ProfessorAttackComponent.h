@@ -25,16 +25,21 @@ public:
 	// 이펙트가 날아가는 동안에만 틱이 켜진다.
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	// TODO: 테스트 끝나면 BlueprintCallable 지우기
-	UFUNCTION(Server, Reliable, BlueprintCallable)
+	// 공격 요청. 서버가 게임 단계, 카메라 위치/방향, 쿨타임을 검증한 뒤 공격한다.
+	// 리슨 서버 호스트도 같은 함수를 호출한다. (서버에서 호출하면 RPC 없이 바로 실행됨)
+	UFUNCTION(Server, Reliable)
 	void ServerTryAttack(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection);
 
 	// 수리검이 Start에서 End로 날아가는 이펙트를 모든 머신에서 재생한다.
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastPlayShotEffect(const FVector& Start, const FVector& End);
 
-	UFUNCTION(BlueprintCallable)
+	// 로컬 플레이어의 카메라 시점으로 서버에 공격을 요청한다. 쿨타임 예측과 몽타주는 호출하는 쪽(ProfessorCharacter)에서 처리한다.
 	void Fire();
+
+	// 지금 공격할 수 있는지 여부 (게임 단계 + 쿨타임)
+	// 서버에서는 판정에, 소유 클라이언트에서는 불필요한 요청을 거르는 데 쓴다.
+	bool CanAttack() const;
 
 	UFUNCTION(BlueprintCallable)
 	FORCEINLINE float GetAttackRange() const { return AttackRange; }
@@ -42,7 +47,14 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetAttackRange(const float InAttackRange);
 
+	FORCEINLINE float GetAttackCooldown() const { return AttackCooldown; }
+
+private:
+	// 검증을 통과한 공격을 실제로 처리한다. 서버에서만 호출한다.
 	void DoShot(const FVector& CamLocation, const FVector& CamDirection);
+
+	// 공격할 수 있는 게임 단계인지 (준비, 플레이). 나중에 기획에 따라 로비도 추가할 수 있다.
+	bool IsAttackablePhase() const;
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -77,4 +89,7 @@ private:
 	TArray<FShotEffect> ActiveShotEffects;
 
 	float AttackRange;
+
+	// 공격 쿨타임(초). 서버는 판정에, 소유 클라이언트는 쿨타임 UI 예측에 쓴다.
+	float AttackCooldown = 0.f;
 };

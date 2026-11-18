@@ -41,7 +41,6 @@ private:
 	void ActivateXRay(const FInputActionValue& InValue);
 	void DeactivateXRay(const FInputActionValue& InValue);
 
-	void ResetAttackCooldown();
 	void ResetXRaySightCooldown();
 
 	// 이 머신에서 공격 몽타주 재생 (데디케이티드 서버는 제외)
@@ -75,12 +74,9 @@ protected:
 	TObjectPtr<UProfessorByakuganComponent> ProfessorByakuganComponent;
 
 private:
-	float AttackCooldown;
 	float XRaySightCooldown;
 
-	bool bCanAttack;
 	bool bCanXRaySight;
 
-	FTimerHandle AttackTimer;
 	FTimerHandle XRaySightTimer;
 };
