@@ -40,7 +40,7 @@ AStudentCharacter::AStudentCharacter()
 
 	if (IsValid(GetMesh()))
 	{
-		GetMesh()->SetCollisionObjectType(ECC_Student);
+		GetMesh()->SetCollisionObjectType(ECC_Pawn);
 	}
 }
 
