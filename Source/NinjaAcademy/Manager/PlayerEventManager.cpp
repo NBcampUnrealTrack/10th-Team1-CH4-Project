@@ -70,11 +70,6 @@ void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, double En
 	OnSkillCooldownStarted.Broadcast(Skill, EndServerTime, Duration);
 }
 
-void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, float Duration)
-{
-	NotifySkillCooldownStarted(Skill, GetServerTime() + Duration, Duration);
-}
-
 void UPlayerEventManager::NotifySkillCooldownReset(ESkillType Skill)
 {
 	SkillCooldowns.Remove(Skill);

@@ -48,11 +48,6 @@ public:
 	 */
 	void NotifySkillCooldownStarted(ESkillType Skill, double EndServerTime, float Duration);
 
-	/** 쿨타임 시작 알림. 지금부터 Duration초 뒤에 끝나는 것으로 기록한다.
-	 * @todo 서버 쿨타임(USkillCooldownComponent)으로 모두 옮기면 제거
-	 */
-	void NotifySkillCooldownStarted(ESkillType Skill, float Duration);
-
 	// 쿨타임 조기 종료 알림 (Broadcast)
 	void NotifySkillCooldownReset(ESkillType Skill);
 
