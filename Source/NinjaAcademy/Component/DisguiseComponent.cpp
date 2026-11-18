@@ -14,6 +14,7 @@
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
+#include "Net/UnrealNetwork.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 UDisguiseComponent::UDisguiseComponent()
@@ -204,9 +205,49 @@ UStudentMinigameComponent* UDisguiseComponent::GetOwnerMinigameComponent() const
 
 void UDisguiseComponent::SetPlayerForm(EPlayerFormType NewForm)
 {
-	if (PlayerForm != NewForm)
+	// 변신 형태는 서버가 정한다.
+	const AActor* Owner = GetOwner();
+	if (!IsValid(Owner) || Owner->HasAuthority() == false || PlayerForm == NewForm)
 	{
-		PlayerForm = NewForm;
-		OnPlayerFormChanged.Broadcast(PlayerForm);
+		return;
 	}
+
+	const EPlayerFormType OldForm = PlayerForm;
+	PlayerForm = NewForm;
+
+	// 서버는 OnRep이 불리지 않으므로 직접 처리한다. (리슨 서버 호스트의 HUD, 입력 매핑)
+	HandlePlayerFormChanged(OldForm);
+}
+
+void UDisguiseComponent::OnRep_PlayerForm(EPlayerFormType OldForm)
+{
+	HandlePlayerFormChanged(OldForm);
+}
+
+void UDisguiseComponent::HandlePlayerFormChanged(EPlayerFormType OldForm)
+{
+	OnPlayerFormChanged.Broadcast(PlayerForm);
+
+	// 동물 입력 매핑(울음소리 등)은 조종하는 로컬 플레이어에게만 추가/제거한다.
+	ANAPlayerController* OwnerController = GetOwnerController();
+	if (!IsValid(OwnerController) || OwnerController->IsLocalController() == false)
+	{
+		return;
+	}
+
+	if (PlayerForm == EPlayerFormType::Animal)
+	{
+		OwnerController->AddAnimalMappingContext();
+	}
+	else if (OldForm == EPlayerFormType::Animal)
+	{
+		OwnerController->RemoveAnimalMappingContext();
+	}
+}
+
+void UDisguiseComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, PlayerForm);
 }

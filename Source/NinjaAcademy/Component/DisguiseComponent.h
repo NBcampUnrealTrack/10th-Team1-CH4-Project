@@ -30,6 +30,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
 	void HandleDisguiseInput();
@@ -44,7 +45,11 @@ public:
 	void Undisguise();
 
 	EPlayerFormType GetPlayerForm() const { return PlayerForm; }
+
+	// 변신 형태를 바꾼다. 서버에서만 호출한다. (조종하는 클라이언트에는 복제되어 HUD와 동물 입력 매핑이 갱신됨)
 	void SetPlayerForm(EPlayerFormType NewForm);
+
+	// 변신 형태가 바뀌면 이 기기에서 호출된다. (서버, 소유 클라이언트 포함 모든 기기)
 	FOnPlayerFormChanged OnPlayerFormChanged;
 
 	FORCEINLINE UDataTable* GetDisguiseDataTable() const { return DisguiseDataTable; };
@@ -53,6 +58,10 @@ public:
 	FORCEINLINE float GetDefaultCapsuleHeight() const { return DefaultCapsuleHeight; };
 	FORCEINLINE float GetDefaultCapsuleRadius() const { return DefaultCapsuleRadius; };
 	FORCEINLINE AActor* GetTargetActor() const { return TargetActor; };
+
+protected:
+	UFUNCTION()
+	void OnRep_PlayerForm(EPlayerFormType OldForm);
 
 private:
 	/**
@@ -72,6 +81,9 @@ private:
 	// 지금 게임 단계가 로비인지 여부.
 	bool IsInLobby() const;
 
+	// 변신 형태가 바뀐 뒤 이 기기에서 처리할 일: 이벤트 알림, 조종하는 로컬 플레이어의 동물 입력 매핑 추가/제거
+	void HandlePlayerFormChanged(EPlayerFormType OldForm);
+
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UDisguiseManager> DisguiseManager;
@@ -88,5 +100,7 @@ private:
 
 	AActor* TargetActor;
 
+	// 지금 변신 형태. 서버가 정하고 모든 기기에 복제된다.
+	UPROPERTY(ReplicatedUsing = OnRep_PlayerForm)
 	EPlayerFormType PlayerForm = EPlayerFormType::Student;
 };
