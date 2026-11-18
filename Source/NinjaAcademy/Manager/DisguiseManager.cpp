@@ -7,6 +7,7 @@
 #include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
+#include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/MiniGameResult.h"
@@ -186,6 +187,13 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 
 void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult)
 {
+	// 게임 진행(Play) 중에만 점수/기록. 준비 시간에 변신한 건 기록도 안 남겨서 게임 시작 후 같은 대상으로 다시 점수 받을 수 있게
+	const ANAGameState* NAGameState = Student->GetWorld()->GetGameState<ANAGameState>();
+	if (!IsValid(NAGameState) || NAGameState->GetGamePhase() != EGamePhase::Play)
+	{
+		return;
+	}
+
 	ANAPlayerState* NAPlayerState = NAPlayerController->GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
 	{
