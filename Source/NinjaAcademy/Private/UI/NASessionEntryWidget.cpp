@@ -47,6 +47,17 @@ void UNASessionEntryWidget::SetRoomInfo(const FRoomInfo& InRoomInfo)
 	}
 }
 
+// 방장 닉네임 검색어 일치 여부
+bool UNASessionEntryWidget::MatchesHostName(const FString& SearchText) const
+{
+	if (SearchText.IsEmpty() == true)
+	{
+		return true;
+	}
+
+	return RoomInfo.HostNickname.Contains(SearchText, ESearchCase::IgnoreCase);
+}
+
 // 참가 버튼 클릭
 void UNASessionEntryWidget::HandleJoinClicked()
 {

@@ -22,6 +22,9 @@ public:
 	// 표시할 방 정보 설정
 	void SetRoomInfo(const FRoomInfo& InRoomInfo);
 
+	// 방장 닉네임에 검색어가 들어 있는지 (대소문자 무시, 검색어가 비어 있으면 true)
+	bool MatchesHostName(const FString& SearchText) const;
+
 protected:
 	virtual void NativeOnInitialized() override;
 
