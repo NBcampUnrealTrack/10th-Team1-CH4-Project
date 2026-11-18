@@ -16,6 +16,7 @@ class USoundBase;
 class USpringArmComponent;
 class UCameraComponent;
 class UNAPlayerNameComponent;
+class USkillCooldownComponent;
 class UInputMappingContext;
 class UInputAction;
 struct FInputActionValue;
@@ -48,6 +49,7 @@ protected:
 public:
 	FORCEINLINE USpringArmComponent* GetSpringArmComponent() const { return SpringArm; };
 	FORCEINLINE UCameraComponent* GetCameraComponent() const { return Camera; };
+	FORCEINLINE USkillCooldownComponent* GetSkillCooldownComponent() const { return SkillCooldownComponent; };
 
 public:
 	void SetReady(bool bIsReady);
@@ -155,6 +157,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Component")
 	TObjectPtr<UCameraComponent> Camera;
+
+	// 스킬 쿨타임을 서버에서 판정하고 소유 클라이언트에 복제
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NAPlayerCharacter|Component")
+	TObjectPtr<USkillCooldownComponent> SkillCooldownComponent;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Input")
