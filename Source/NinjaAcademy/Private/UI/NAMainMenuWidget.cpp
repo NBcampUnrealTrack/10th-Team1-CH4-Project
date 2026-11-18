@@ -162,7 +162,20 @@ void UNAMainMenuWidget::HandleHostClicked()
 // FIND 버튼
 void UNAMainMenuWidget::HandleFindClicked()
 {
-	UE_LOG(LogTemp, Warning, TEXT("FIND Clicked"));
+	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager =
+		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+	if (IsValid(UIManager) && FindMenuClass)
+	{
+		UIManager->ShowScreen(FindMenuClass);
+	}
 }
 
 // JOIN 버튼
