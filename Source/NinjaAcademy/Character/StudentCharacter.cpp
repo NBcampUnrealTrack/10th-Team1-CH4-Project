@@ -229,7 +229,7 @@ bool AStudentCharacter::IsEliminated() const
 void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
 	// 미니게임 도중 탈락한 경우, 로컬 플레이어의 미니게임 UI와 타이머를 정리한다.
-	// 그 외 머신(다른 플레이어)에서는 bInMiniGame이 false라 바로 반환한다.
+	// 서버에서는 진행 중인 미니게임 세션도 판정 없이 정리된다. 그 외 머신(다른 플레이어)에서는 바로 반환한다.
 	if (IsValid(StudentMinigameComponent))
 	{
 		StudentMinigameComponent->CancelMiniGame();
