@@ -53,7 +53,7 @@ private:
 	// 검증을 통과한 공격을 실제로 처리한다. 서버에서만 호출한다.
 	void DoShot(const FVector& CamLocation, const FVector& CamDirection);
 
-	// 공격할 수 있는 게임 단계인지 (준비, 플레이). 나중에 기획에 따라 로비도 추가할 수 있다.
+	// 공격할 수 있는 게임 단계인지 (로비, 준비, 플레이)
 	bool IsAttackablePhase() const;
 
 protected:

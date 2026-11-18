@@ -571,11 +571,12 @@ bool UStudentMinigameComponent::CanStartServerSession(AActor* TargetActor, bool&
 		return false;
 	}
 
-	bOutInLobby = NAGameState->GetGamePhase() == EGamePhase::Lobby;
-	if (bOutInLobby == false && NAGameState->IsRoundInProgress() == false)
+	if (NAGameState->IsSkillUsablePhase() == false)
 	{
 		return false;
 	}
+
+	bOutInLobby = NAGameState->GetGamePhase() == EGamePhase::Lobby;
 
 	// 살아 있고, 변신하지 않은 학생만 (변신 중이면 먼저 해제해야 함)
 	const ANAPlayerState* NAPlayerState = Student->GetPlayerState<ANAPlayerState>();

@@ -57,8 +57,8 @@ protected:
 public:
 	FORCEINLINE EGamePhase GetGamePhase() const { return GamePhase; }
 
-	// 라운드(메인 게임)가 진행 중(준비 또는 플레이)인지 여부. 교수 스킬처럼 라운드 중에만 쓸 수 있는 기능의 판정에 사용.
-	FORCEINLINE bool IsRoundInProgress() const { return GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play; }
+	// 스킬(공격, 백안, 변신)을 쓸 수 있는 단계(로비, 준비, 플레이)인지 여부. 로비에서는 연습용으로 쓸 수 있다.
+	FORCEINLINE bool IsSkillUsablePhase() const { return GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play; }
 
 	void SetGamePhase(EGamePhase NewGamePhase);
 
