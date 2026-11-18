@@ -3,7 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
+
 #include "NACharacterMovementComponent.generated.h"
 
 /**
@@ -21,6 +23,12 @@
  *  - 올라서기: 캡슐은 다른 캐릭터를 무시하지만, 바닥 검사와 낙하 착지에서만 "올라설 수 있는 캐릭터"
  *    (CanBeBaseForCharacter: 변신한 플레이어, AI)의 메시를 바닥으로 인정한다.
  *  - 물체 변신(스태틱 메시)은 기존 검사를 그대로 쓴다.
+ *
+ * 움직이는 플레이어 위에서 떨어뜨리기
+ *  - 밟고 있는 바닥(무브먼트 베이스)이 다른 플레이어이고 그 플레이어가 움직이고 있으면, 이동 직전에 위에 선 캐릭터를 Launch로 튕겨 낸다.
+ *    (밑 플레이어가 움직이는 반대 방향으로 밀고 위로 살짝 띄움 → 낙하 상태가 되어 밑 플레이어에서 떨어진다)
+ *  - 밑 플레이어의 속도만 보므로 제자리 회전(위치 고정)이나 가만히 서 있는 경우에는 떨어지지 않는다.
+ *  - 서버/클라가 같은 검사를 하므로 부모 CMC 예측/보정이 그대로 동작
  *
  * 매 틱: 밟은 바닥 기울기에 맞춰 메시만 기울임 (보이는 것만)
  *
@@ -47,9 +55,10 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual bool MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,
-		FHitResult* OutHit = nullptr, ETeleportType Teleport = ETeleportType::None) override;
+										  FHitResult* OutHit = nullptr, ETeleportType Teleport = ETeleportType::None) override;
 	virtual bool FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
-		const struct FCollisionShape& CollisionShape, const struct FCollisionQueryParams& Params, const struct FCollisionResponseParams& ResponseParam) const override;
+								const struct FCollisionShape& CollisionShape, const struct FCollisionQueryParams& Params, const struct FCollisionResponseParams& ResponseParam) const override;
+	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
 	virtual void ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds) override;
 	virtual void PhysicsRotation(float DeltaTime) override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
@@ -89,6 +98,9 @@ private:
 	// 낙하 중 캡슐이 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시 위에 닿는 지점을 구함 (0~1, 안 닿으면 1)
 	float SweepLanding(const FVector& Delta, FHitResult& OutHit) const;
 
+	// 움직이는 플레이어 위에 서 있어서 떨어져야 하면, 튕겨 낼 속도를 구함 (아니면 false)
+	bool GetKnockOffVelocity(FVector& OutLaunchVelocity) const;
+
 	// 캡슐이 CapsuleTransform에 있을 때의 검사 모양들
 	//  - 동물: Physics Asset 캡슐들 (다리 제외)
 	//  - 물체: 메시를 감싸는 상자 하나 (깊이 계산용)
@@ -118,6 +130,22 @@ public:
 	// 검사 모양 그리기 (초록: 안 박힘, 빨강: 박힘)
 	UPROPERTY(EditAnywhere, Category = "Body Collision")
 	bool bDebugBodyCollision = false;
+
+	// 밟고 있는 플레이어가 움직이면 떨어질지 여부
+	UPROPERTY(EditAnywhere, Category = "Knock Off")
+	bool bKnockOffFromMovingPlayer;
+
+	// 밑 플레이어가 이 속도(cm/s)보다 빠르게 움직이면 "움직인다"고 본다. (정지 직전의 미세한 속도로 떨어지지 않게)
+	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "0", EditCondition = "bKnockOffFromMovingPlayer"))
+	float KnockOffBaseSpeed;
+
+	// 튕겨 낼 때 밑 플레이어가 움직이는 반대 방향으로 미는 속도(cm/s). 밑 플레이어 위를 벗어날 만큼 커야 다시 올라서지 않는다.
+	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "0", EditCondition = "bKnockOffFromMovingPlayer"))
+	float KnockOffPushSpeed;
+
+	// 튕겨 낼 때 위로 띄우는 속도(cm/s). 0이면 바로 다시 밑 플레이어 위에 착지하므로 0보다 커야 한다.
+	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "1", EditCondition = "bKnockOffFromMovingPlayer"))
+	float KnockOffHopSpeed;
 
 private:
 	// 로컬 플레이어가 원하는 위치 고정 여부. 이동 재실행이 bWantsPositionLock을 덮어써도 영향받지 않도록 따로 둔다.

@@ -1,10 +1,12 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Character/NACharacterMovementComponent.h"
+
+#include "DrawDebugHelpers.h"
+
 #include "Character/NAPlayerCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "DrawDebugHelpers.h"
 #include "Engine/GameInstance.h"
 #include "Engine/OverlapResult.h"
 #include "GameFramework/Pawn.h"
@@ -17,21 +19,20 @@ namespace
 {
 // 다른 캐릭터에 막혔을 때 맞닿지 않고 이만큼(cm) 떨어져 멈춤 (맞닿은 채로 서면 매 틱 닿음 판정이 흔들림)
 constexpr float PawnBlockGap = 0.1f;
-}
+} // namespace
 
 // ============================================================
 // 1. 이동 / 회전 검사 (CMC의 모든 이동과 회전이 여기를 거침)
 // ============================================================
 
 bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,
-	FHitResult* OutHit, ETeleportType Teleport)
+															 FHitResult* OutHit, ETeleportType Teleport)
 {
 	const UPrimitiveComponent* Body = GetBodyComponent();
 	const FTransform OldTransform = UpdatedComponent->GetComponentTransform();
 
 	// 검사 안 하는 경우: 순간이동 / Sweep 없이 강제로 옮김 / 다른 사람 화면의 캐릭터(서버가 이미 검사함)
-	const bool bCheckBody = CharacterOwner != nullptr && Teleport == ETeleportType::None && (bSweep || Delta.IsNearlyZero())
-		&& CharacterOwner->GetLocalRole() != ROLE_SimulatedProxy;
+	const bool bCheckBody = CharacterOwner != nullptr && Teleport == ETeleportType::None && (bSweep || Delta.IsNearlyZero()) && CharacterOwner->GetLocalRole() != ROLE_SimulatedProxy;
 
 	// 0) 캐릭터끼리: 캡슐은 다른 캐릭터를 무시하므로, 메시 모양으로 먼저 닿는 곳까지만 이동하도록 줄인다.
 	//    줄인 이동은 "그 지점에서 막혔다"는 닿음 정보와 함께 CMC에 돌려주므로, 벽에 막힌 것처럼 미끄러지거나 제자리에 선다.
@@ -153,7 +154,7 @@ void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Bod
 	{
 		const FBox LocalBox = Body->CalcBounds(FTransform(FQuat::Identity, FVector::ZeroVector, MeshTransform.GetScale3D())).GetBox();
 		const FVector Location = MeshTransform.GetLocation() + FVector(0.f, 0.f, IgnoreBodyHeight) + MeshTransform.GetRotation().RotateVector(LocalBox.GetCenter());
-		OutShapes.Add({ FCollisionShape::MakeBox(LocalBox.GetExtent()), Location, MeshTransform.GetRotation() });
+		OutShapes.Add({FCollisionShape::MakeBox(LocalBox.GetExtent()), Location, MeshTransform.GetRotation()});
 		return;
 	}
 
@@ -191,7 +192,7 @@ void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Bod
 			const float BottomZ = Location.Z - (HalfLength * FMath::Abs(Rotation.GetAxisZ().Z) + Radius);
 			if (BottomZ >= IgnoreBelowZ)
 			{
-				OutShapes.Add({ FCollisionShape::MakeCapsule(Radius, HalfLength + Radius), Location, Rotation });
+				OutShapes.Add({FCollisionShape::MakeCapsule(Radius, HalfLength + Radius), Location, Rotation});
 			}
 		}
 	}
@@ -221,13 +222,13 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 		if (Body->IsA<USkeletalMeshComponent>())
 		{
 			GetWorld()->OverlapMultiByChannel(Overlaps, Shape.Location, Shape.Rotation, Channel, Shape.Shape, Params,
-				FCollisionResponseParams(Body->GetCollisionResponseToChannels()));
+											  FCollisionResponseParams(Body->GetCollisionResponseToChannels()));
 		}
 		else
 		{
 			const FTransform MeshTransform = Body->GetRelativeTransform() * CapsuleTransform;
 			GetWorld()->ComponentOverlapMultiByChannel(Overlaps, Body, MeshTransform.GetLocation() + FVector(0.f, 0.f, IgnoreBodyHeight),
-				MeshTransform.GetRotation(), Channel, Params);
+													   MeshTransform.GetRotation(), Channel, Params);
 		}
 
 		for (const FOverlapResult& Overlap : Overlaps)
@@ -347,7 +348,7 @@ float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResu
 	const FVector Start = UpdatedComponent->GetComponentLocation();
 	TArray<FHitResult> Hits;
 	GetWorld()->SweepMultiByChannel(Hits, Start, Start + Delta, UpdatedComponent->GetComponentQuat(), UpdatedComponent->GetCollisionObjectType(),
-		GetPawnCapsuleCollisionShape(SHRINK_None), Params, ResponseParams);
+									GetPawnCapsuleCollisionShape(SHRINK_None), Params, ResponseParams);
 
 	for (const FHitResult& Hit : Hits)
 	{
@@ -371,7 +372,7 @@ float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResu
 }
 
 bool UNACharacterMovementComponent::FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
-	const FCollisionShape& CollisionShape, const FCollisionQueryParams& Params, const FCollisionResponseParams& ResponseParam) const
+												   const FCollisionShape& CollisionShape, const FCollisionQueryParams& Params, const FCollisionResponseParams& ResponseParam) const
 {
 	// 1) 평소 바닥 (월드)
 	bool bBlocking = Super::FloorSweepTest(OutHit, Start, End, TraceChannel, CollisionShape, Params, ResponseParam);
@@ -405,6 +406,61 @@ bool UNACharacterMovementComponent::FloorSweepTest(FHitResult& OutHit, const FVe
 }
 
 // ============================================================
+// 4-1. 움직이는 플레이어 위에서 떨어뜨리기
+// ============================================================
+
+bool UNACharacterMovementComponent::GetKnockOffVelocity(FVector& OutLaunchVelocity) const
+{
+	if (bKnockOffFromMovingPlayer == false || CharacterOwner == nullptr || IsMovingOnGround() == false)
+	{
+		return false;
+	}
+
+	// 밟고 있는 것이 다른 플레이어인가 (변신한 플레이어는 메시/스태틱 메시가 바닥이 되고, 둘 다 주인은 그 플레이어)
+	const UPrimitiveComponent* Base = CharacterOwner->GetMovementBase();
+	const ANAPlayerCharacter* BasePlayer = Base != nullptr ? Cast<ANAPlayerCharacter>(Base->GetOwner()) : nullptr;
+	if (BasePlayer == nullptr || BasePlayer == CharacterOwner)
+	{
+		return false;
+	}
+
+	// 밑 플레이어가 움직이고 있는가. 속도만 보므로 제자리 회전(위치 고정)은 움직임으로 치지 않는다.
+	const FVector BaseVelocity = BasePlayer->GetVelocity();
+	if (BaseVelocity.SizeSquared() <= FMath::Square(KnockOffBaseSpeed))
+	{
+		return false;
+	}
+
+	// 밑이 움직이는 반대 방향으로 민다. (발판이 빠져나가면 뒤로 밀려나는 것처럼)
+	// 밑이 위아래로만 움직이면 방향이 없으므로 밑 플레이어 중심에서 바깥쪽으로, 그것도 안 되면 내 뒤쪽으로 민다.
+	FVector PushDirection = -BaseVelocity.GetSafeNormal2D();
+	if (PushDirection.IsNearlyZero())
+	{
+		PushDirection = (CharacterOwner->GetActorLocation() - BasePlayer->GetActorLocation()).GetSafeNormal2D();
+	}
+	if (PushDirection.IsNearlyZero())
+	{
+		PushDirection = -CharacterOwner->GetActorForwardVector().GetSafeNormal2D();
+	}
+
+	OutLaunchVelocity = PushDirection * KnockOffPushSpeed + FVector(0.f, 0.f, KnockOffHopSpeed);
+	return true;
+}
+
+void UNACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
+{
+	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
+
+	// 이동 직전에 확인하므로, Launch는 바로 이어지는 HandlePendingLaunch에서 이번 이동에 적용된다. (낙하 상태가 되고 바닥 정보는 사라짐)
+	// 서버와 이 캐릭터를 조종하는 클라이언트가 각자 같은 검사를 하므로, 다시 올라서도 밑이 움직이는 동안은 또 튕겨 난다.
+	FVector LaunchVelocity;
+	if (GetKnockOffVelocity(LaunchVelocity))
+	{
+		Launch(LaunchVelocity);
+	}
+}
+
+// ============================================================
 // 5. 매 틱: 경사 기울이기 + 디버그
 // ============================================================
 
@@ -428,7 +484,7 @@ void UNACharacterMovementComponent::UpdateSlopeTilt(UPrimitiveComponent* Body, f
 
 	// 캡슐은 세워 둔 채 메시만 기울임 (CMC는 걷는 동안 캡슐이 똑바로 서 있어야 함)
 	// 블루프린트에 설정된 원래 회전 위에 기울기를 얹음
-	for (USceneComponent* Component : TArray<USceneComponent*>{ CharacterOwner->GetMesh(), Body })
+	for (USceneComponent* Component : TArray<USceneComponent*>{CharacterOwner->GetMesh(), Body})
 	{
 		if (Component != nullptr)
 		{
@@ -451,17 +507,17 @@ void UNACharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	UpdateSlopeTilt(Body, DeltaTime);
 
 	//// 디버그: 검사 모양 그리기 (초록: 안 박힘, 빨강: 박힘)
-	//if (Body == nullptr || bDebugBodyCollision == false)
+	// if (Body == nullptr || bDebugBodyCollision == false)
 	//{
 	//	return;
-	//}
+	// }
 
-	//const FTransform CapsuleTransform = UpdatedComponent->GetComponentTransform();
-	//const FColor Color = GetPenetrationDepth(Body, CapsuleTransform) > DepthTolerance ? FColor::Red : FColor::Green;
+	// const FTransform CapsuleTransform = UpdatedComponent->GetComponentTransform();
+	// const FColor Color = GetPenetrationDepth(Body, CapsuleTransform) > DepthTolerance ? FColor::Red : FColor::Green;
 
-	//TArray<FBodyShape> Shapes;
-	//GetBodyShapes(Body, CapsuleTransform, Shapes);
-	//for (const FBodyShape& Shape : Shapes)
+	// TArray<FBodyShape> Shapes;
+	// GetBodyShapes(Body, CapsuleTransform, Shapes);
+	// for (const FBodyShape& Shape : Shapes)
 	//{
 	//	if (Shape.Shape.IsCapsule())
 	//	{
@@ -471,7 +527,7 @@ void UNACharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	//	{
 	//		DrawDebugBox(GetWorld(), Shape.Location, Shape.Shape.GetExtent(), Shape.Rotation, Color);
 	//	}
-	//}
+	// }
 }
 
 // ============================================================
@@ -567,6 +623,18 @@ void UNACharacterMovementComponent::BeginPlay()
 		if (IsValid(GameSettingManager))
 		{
 			PositionLockTurnRate = GameSettingManager->GetPositionLockTurnRate();
+		}
+	}
+
+	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			bKnockOffFromMovingPlayer = GameSettingManager->IsKnockOffFromMovingPlayer();
+			KnockOffBaseSpeed = GameSettingManager->GetKnockOffBaseSpeed();
+			KnockOffPushSpeed = GameSettingManager->GetKnockOffPushSpeed();
+			KnockOffHopSpeed = GameSettingManager->GetKnockOffHopSpeed();
 		}
 	}
 }
