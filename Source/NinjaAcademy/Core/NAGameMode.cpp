@@ -166,6 +166,9 @@ void ANAGameMode::InitGameState()
 
 			// 합격 최소 점수 반영
 			NAGameState->SetMinPassScore(GameSettingManager->GetMinPassScore());
+
+			// 게임 셋팅
+			NAGameState->SetEditableData(GameSettingManager->GetEditableData());
 		}
 	}
 }

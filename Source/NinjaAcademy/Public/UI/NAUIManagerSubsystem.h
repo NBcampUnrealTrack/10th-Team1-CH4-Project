@@ -13,6 +13,7 @@ class UUserWidget;
 class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
+class UNAGameSettingWidget;
 enum class EGamePhase : uint8;
 
 UCLASS()
@@ -78,6 +79,10 @@ public:
 
 	void ShowDisguiseFail();
 
+	// 게임 설정 창 열기/닫기 (bEditable: 방장이면 true → +/- 버튼과 커서 표시)
+	void ShowGameSetting(bool bEditable);
+	void HideGameSetting();
+
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
@@ -140,4 +145,11 @@ private:
 	TObjectPtr<UUserWidget> CurrentDisguiseFail;
 
 	FTimerHandle DisguiseFailTimer;
+
+	UPROPERTY()
+	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass{FSoftObjectPath(
+		TEXT("/Game/NinjaAcademy/UI/WBP_GameSetting.WBP_GameSetting_C"))};
+
+	UPROPERTY(Transient)
+	TObjectPtr<UNAGameSettingWidget> CurrentGameSetting;
 };

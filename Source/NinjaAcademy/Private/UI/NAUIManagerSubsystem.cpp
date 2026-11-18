@@ -14,6 +14,7 @@
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
+#include "UI/NAGameSettingWidget.h"
 
 void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -666,7 +667,7 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 {
 	ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
-	if (!PC || !Cast<AStudentCharacter>(PC->GetPawn()))
+	if (PC == nullptr || Cast<AStudentCharacter>(PC->GetPawn()) == nullptr)
 	{
 		return;
 	}
@@ -677,13 +678,13 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 	}
 
 	DisguiseFailClass.LoadSynchronous();
-
-	if (DisguiseFailClass.Get() == nullptr)
+	UClass* WidgetClass = DisguiseFailClass.Get();
+	if (WidgetClass == nullptr)
 	{
 		return;
 	}
 
-	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, DisguiseFailClass.Get());
+	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, WidgetClass);
 	CurrentDisguiseFail->AddToPlayerScreen();
 
 	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -692,4 +693,50 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 		CurrentDisguiseFail = nullptr;
 	}), 4.0f, false);
 
+}
+
+void UNAUIManagerSubsystem::ShowGameSetting(bool bEditable)
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (PC == nullptr || CurrentGameSetting != nullptr)
+	{
+		return;
+	}
+
+	GameSettingClass.LoadSynchronous();
+	UClass* WidgetClass = GameSettingClass.Get();
+	if (WidgetClass == nullptr)
+	{
+		return;
+	}
+
+	CurrentGameSetting = CreateWidget<UNAGameSettingWidget>(PC, WidgetClass);
+	CurrentGameSetting->AddToPlayerScreen();
+	CurrentGameSetting->SetEditable(bEditable);
+
+	if (bEditable)
+	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(InputMode);
+		PC->bShowMouseCursor = true;
+	}
+}
+
+void UNAUIManagerSubsystem::HideGameSetting()
+{
+	if (CurrentGameSetting == nullptr)
+	{
+		return;
+	}
+
+	CurrentGameSetting->RemoveFromParent();
+	CurrentGameSetting = nullptr;
+
+	if (APlayerController* PC = GetLocalPlayer()->GetPlayerController(GetWorld()))
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
 }

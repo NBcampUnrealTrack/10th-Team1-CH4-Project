@@ -3,6 +3,8 @@
 #include "Core/NALobbyGameMode.h"
 
 #include "Algo/RandomShuffle.h"
+#include "Algo/StableSort.h"
+#include "Character/ProfessorCharacter.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -69,6 +71,9 @@ void ANALobbyGameMode::InitGameState()
 		{
 			// 최대 플레이어 수 반영
 			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
+
+			// 게임 셋팅
+			NAGameState->SetEditableData(GameSettingManager->GetEditableData());
 		}
 	}
 }
@@ -258,8 +263,13 @@ void ANALobbyGameMode::AssignRole()
 		return;
 	}
 
-	// 무작위 섞기
+	// 무작위로 섞은 뒤, 교수 캐릭터로 준비한 사람을 앞으로 (각 그룹 안의 순서는 무작위 그대로)
+	// → 앞에서부터 교수 수만큼 교수: 교수 지원자가 많으면 그중 무작위, 모자라면 나머지(학생) 중 무작위로 채움
 	Algo::RandomShuffle(Players);
+	Algo::StableSortBy(Players, [](const ANAPlayerState* NAPS)
+	{
+		return Cast<AProfessorCharacter>(NAPS->GetPawn()) != nullptr ? 0 : 1;
+	});
 
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 	const int32 TargetProfessorCount = FMath::Clamp(GameSettingManager->GetTargetProfessorCount(),

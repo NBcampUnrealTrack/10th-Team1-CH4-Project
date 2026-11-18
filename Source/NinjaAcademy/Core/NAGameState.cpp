@@ -161,6 +161,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, StudentCount);
 	DOREPLIFETIME(ThisClass, AliveStudentCount);
 	DOREPLIFETIME(ThisClass, MinPassScore);
+	DOREPLIFETIME(ThisClass, NAEditableData);
 }
 
 UGameEventManager* ANAGameState::GetGameEventManager()
@@ -630,4 +631,23 @@ void ANAGameState::SetMinPassScore(int32 NewMinPassScore)
 	MinPassScore = FMath::Max(0, NewMinPassScore);
 
 	GetGameEventManager()->OnMinPassScoreUpdated.Broadcast(MinPassScore);
+}
+
+void ANAGameState::SetEditableData(const FNAEditableData& NewData)
+{
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	NAEditableData = NewData;
+	ForceNetUpdate();
+
+	OnRep_EditableData();
+}
+
+void ANAGameState::OnRep_EditableData()
+{
+	// 설정 값은 서버(GameMode)만 사용 → 클라이언트는 UI 표시용으로만 받음
+	GetGameEventManager()->OnEditableDataUpdated.Broadcast(NAEditableData);
 }
