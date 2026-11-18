@@ -54,9 +54,6 @@ public:
 	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const override;
 
 public:
-	// 미니게임 결과가 Partial 또는 Success일 때 호출된다. 결과는 변신 점수 계산에 쓰인다.
-	void Disguise(EMiniGameResult MiniGameResult);
-
 	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 
 	// 변신할 자리/회전으로 옮김 (조종하는 클라이언트에서 바로 옮기고 서버도 같게)

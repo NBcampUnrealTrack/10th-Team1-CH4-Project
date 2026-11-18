@@ -4,6 +4,7 @@
 
 #include "NinjaAcademy.h"
 #include "Character/StudentCharacter.h"
+#include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Component/SkillCooldownComponent.h"
 #include "Core/NAGameState.h"
@@ -536,15 +537,7 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCount, TotalCount);
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
-	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
-	// TODO: 변신 적용과 점수 계산을 서버로 옮기기 (Phase 4)
-	if (Result != EMiniGameResult::Fail)
-	{
-		if (AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>())
-		{
-			OwnerCharacter->Disguise(Result);
-		}
-	}
+	// 변신(외형, 위치, 점수)은 서버가 판정 직후 적용했고, 복제로 반영된다. (FinishServerSession)
 }
 
 /* Server */
@@ -630,14 +623,25 @@ void UStudentMinigameComponent::FinishServerSession(EMiniGameResult Result, int3
 {
 	const int32 TotalCount = ServerSession.Commands.Num();
 	const bool bInLobby = ServerSession.bInLobby;
+	AActor* TargetActor = ServerSession.TargetActor.Get();
 
 	ClearServerSession();
 
-	// 변신에 성공하면(Partial, Success) 변신 쿨타임을 시작한다. 로비에서는 쿨타임이 없다.
-	if (Result != EMiniGameResult::Fail && bInLobby == false)
+	// Partial, Success면 미니게임을 요청한 대상으로 변신하고 점수를 더한다.
+	const AStudentCharacter* Student = GetOwner<AStudentCharacter>();
+	bool bDisguised = false;
+	if (Result != EMiniGameResult::Fail && IsValid(Student))
 	{
-		const AStudentCharacter* Student = GetOwner<AStudentCharacter>();
-		if (USkillCooldownComponent* SkillCooldownComponent = IsValid(Student) ? Student->GetSkillCooldownComponent() : nullptr)
+		if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
+		{
+			bDisguised = DisguiseComponent->ApplyDisguise(TargetActor, Result);
+		}
+	}
+
+	// 변신했으면 변신 쿨타임을 시작한다. 로비에서는 쿨타임이 없다.
+	if (bDisguised && bInLobby == false)
+	{
+		if (USkillCooldownComponent* SkillCooldownComponent = Student->GetSkillCooldownComponent())
 		{
 			SkillCooldownComponent->StartCooldown(ESkillType::Disguise, DisguiseCooldown);
 		}

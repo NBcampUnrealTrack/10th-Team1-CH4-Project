@@ -158,16 +158,6 @@ UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
 	return Super::GetDisguiseBodyComponent();
 }
 
-void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
-{
-	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
-	{
-		return;
-	}
-
-	DisguiseComponent->Disguise(MiniGameResult);
-}
-
 void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
 {
 	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);

@@ -8,7 +8,6 @@
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
 #include "Core/NAGameState.h"
-#include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/MiniGameResult.h"
 #include "Data/Struct/DisguiseStruct.h"
@@ -19,23 +18,28 @@
 #include "Disguise/NADisguiseObject.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor* TargetActor, EMiniGameResult MiniGameResult)
+bool UDisguiseManager::Disguise(AStudentCharacter* Student, AActor* TargetActor, EMiniGameResult MiniGameResult)
 {
-	if (!IsValid(NAPlayerController) || !IsValid(TargetActor))
+	// 변신은 서버만 적용한다. 외형, 위치, 점수는 복제로 클라이언트에 반영된다.
+	if (!IsValid(Student) || Student->HasAuthority() == false || !IsValid(TargetActor))
 	{
-		return;
+		return false;
 	}
 
-	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
-	if (!IsValid(PossessingCharacter))
+	UDisguiseAnimalDataAsset* AnimalDataAsset = nullptr;
+	UDisguiseObjectDataAsset* ObjectDataAsset = nullptr;
+	if (const ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor))
 	{
-		return;
+		AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(Animal->GetDisguiseDataAsset_Implementation());
+	}
+	else if (const ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor))
+	{
+		ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(Object->GetDisguiseDataAsset_Implementation());
 	}
 
-	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
-	if (!IsValid(Student))
+	if (!IsValid(AnimalDataAsset) && !IsValid(ObjectDataAsset))
 	{
-		return;
+		return false;
 	}
 
 	// 변신 후 모습이 주변과 겹치지 않는 가장 가까운 자리/회전으로 옮김 (지금 자리가 괜찮으면 그대로)
@@ -47,67 +51,25 @@ void UDisguiseManager::Disguise(ANAPlayerController* NAPlayerController, AActor*
 		Student->MoveToDisguiseLocation(DisguiseLocation, DisguiseRotation);
 	}
 
-	// change mesh and anim instance
-	ANAAnimalBase* Animal = Cast<ANAAnimalBase>(TargetActor);
-	if (IsValid(Animal))
+	// mesh, anim instance 변경 (동물 입력 매핑은 PlayerForm이 복제되면 조종하는 클라이언트가 추가한다)
+	if (IsValid(AnimalDataAsset))
 	{
-		UDisguiseDataAsset* DisguiseDataAsset = Animal->GetDisguiseDataAsset_Implementation();
-		if (!IsValid(DisguiseDataAsset))
-		{
-			return;
-		}
-
-		UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
-		if (!IsValid(AnimalDataAsset))
-		{
-			return;
-		}
-
-		NAPlayerController->AddAnimalMappingContext();
-
 		ToAnimal(Student, AnimalDataAsset);
-		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset, MiniGameResult);
-
-		return;
+		AddDisguisePoint(Student, AnimalDataAsset, MiniGameResult);
 	}
-
-	ANADisguiseObject* Object = Cast<ANADisguiseObject>(TargetActor);
-	if (IsValid(Object))
+	else
 	{
-		UDisguiseDataAsset* DisguiseDataAsset = Object->GetDisguiseDataAsset_Implementation();
-		if (!IsValid(DisguiseDataAsset))
-		{
-			return;
-		}
-
-		UDisguiseObjectDataAsset* ObjectDataAsset = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
-		if (!IsValid(ObjectDataAsset))
-		{
-			return;
-		}
-
 		ToObject(Student, ObjectDataAsset);
-		AddDisguisePoint(NAPlayerController, Student, DisguiseDataAsset, MiniGameResult);
-
-		return;
+		AddDisguisePoint(Student, ObjectDataAsset, MiniGameResult);
 	}
+
+	return true;
 }
 
-void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
+void UDisguiseManager::Undisguise(AStudentCharacter* Student)
 {
-	if (!IsValid(NAPlayerController))
-	{
-		return;
-	}
-
-	ANAPlayerCharacter* PossessingCharacter = NAPlayerController->GetPossessingCharacter();
-	if (!IsValid(PossessingCharacter))
-	{
-		return;
-	}
-
-	AStudentCharacter* Student = Cast<AStudentCharacter>(PossessingCharacter);
-	if (!IsValid(Student))
+	// 변신 해제도 서버만 적용한다.
+	if (!IsValid(Student) || Student->HasAuthority() == false)
 	{
 		return;
 	}
@@ -117,8 +79,6 @@ void UDisguiseManager::Undisguise(ANAPlayerController* NAPlayerController)
 	{
 		return;
 	}
-
-	NAPlayerController->RemoveAnimalMappingContext();
 
 	ToAnimal(
 		Student,
@@ -185,8 +145,14 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Object);
 }
 
-void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController, AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult)
+void UDisguiseManager::AddDisguisePoint(AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult)
 {
+	// 점수는 서버만 계산한다.
+	if (!IsValid(Student) || Student->HasAuthority() == false || !IsValid(DisguiseDataAsset))
+	{
+		return;
+	}
+
 	// 게임 진행(Play) 중에만 점수/기록. 준비 시간에 변신한 건 기록도 안 남겨서 게임 시작 후 같은 대상으로 다시 점수 받을 수 있게
 	const ANAGameState* NAGameState = Student->GetWorld()->GetGameState<ANAGameState>();
 	if (!IsValid(NAGameState) || NAGameState->GetGamePhase() != EGamePhase::Play)
@@ -194,7 +160,7 @@ void UDisguiseManager::AddDisguisePoint(ANAPlayerController* NAPlayerController,
 		return;
 	}
 
-	ANAPlayerState* NAPlayerState = NAPlayerController->GetPlayerState<ANAPlayerState>();
+	ANAPlayerState* NAPlayerState = Student->GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
 	{
 		return;
