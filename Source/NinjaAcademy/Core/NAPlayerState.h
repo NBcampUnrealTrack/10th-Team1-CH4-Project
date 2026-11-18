@@ -62,8 +62,11 @@ public:
 public:
 	/* Common */
 	void SetPlayerNickname(const FString& NewNickname);
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void SetRoleType(ERoleType NewRoleType);
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void SetReady(bool bNewReadyState);
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void SetGameResult(EGameResult NewGameResult);
 
 	// Nickname
@@ -81,7 +84,9 @@ public:
 	void AddStudentScore(int32 ScoreChange);
 	// 서버에서만 호출한다. 이 대상의 기존 점수보다 높을 때만 기록하고, 늘어난 만큼 학생 점수에 더한다.
 	void SetDisguisePoint(FName ObjectName, int32 DisguisePoint);
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void SetDisguising(bool bNewDisguisingState);
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void SetAlive(bool bNewAliveState);
 
 	/* Professor */
@@ -109,14 +114,16 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerNickname(const FString& NewNickname);
 
-	UFUNCTION(Server, Reliable)
-	void ServerSetRoleType(ERoleType NewRoleType);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetReady(bool bNewReadyState);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetGameResult(EGameResult NewGameResult);
+	// 클라이언트가 값을 직접 보낼 수 있던 Server RPC. 클라이언트는 조작될 수 있으므로 사용하지 않는다.
+	// 이 기능이 필요하면 클라에서 서버로 직접 데이터를 보내지 말고, 서버에서 서버가 가진 데이터로 판정하는 기능을 만들 것
+	// UFUNCTION(Server, Reliable)
+	// void ServerSetRoleType(ERoleType NewRoleType);
+	//
+	// UFUNCTION(Server, Reliable)
+	// void ServerSetReady(bool bNewReadyState);
+	//
+	// UFUNCTION(Server, Reliable)
+	// void ServerSetGameResult(EGameResult NewGameResult);
 
 	/* Student */
 	UFUNCTION()
@@ -131,11 +138,13 @@ protected:
 	UFUNCTION()
 	void OnRep_DisguisePoints();
 
-	UFUNCTION(Server, Reliable)
-	void ServerSetDisguising(bool bNewDisguisingState);
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetAlive(bool bNewAliveState);
+	// 클라이언트가 값을 직접 보낼 수 있던 Server RPC. 클라이언트는 조작될 수 있으므로 사용하지 않는다.
+	// 이 기능이 필요하면 클라에서 서버로 직접 데이터를 보내지 말고, 서버에서 서버가 가진 데이터로 판정하는 기능을 만들 것
+	// UFUNCTION(Server, Reliable)
+	// void ServerSetDisguising(bool bNewDisguisingState);
+	//
+	// UFUNCTION(Server, Reliable)
+	// void ServerSetAlive(bool bNewAliveState);
 
 	/* Professor */
 	UFUNCTION()

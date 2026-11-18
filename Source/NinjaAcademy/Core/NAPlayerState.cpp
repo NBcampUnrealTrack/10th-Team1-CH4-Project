@@ -183,55 +183,6 @@ void ANAPlayerState::ServerSetPlayerNickname_Implementation(const FString& NewNi
 	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
 }
 
-void ANAPlayerState::ServerSetRoleType_Implementation(ERoleType NewRoleType)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	/*if (RoleType == NewRoleType)
-	{
-		return;
-	}*/
-
-	RoleType = NewRoleType;
-	OnRep_SetRoleType();
-}
-
-void ANAPlayerState::ServerSetReady_Implementation(bool bNewReadyState)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (bIsReady == bNewReadyState)
-	{
-		return;
-	}
-
-	bIsReady = bNewReadyState;
-	OnRep_SetReady();
-	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
-}
-
-void ANAPlayerState::ServerSetGameResult_Implementation(EGameResult NewGameResult)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (GameResult == NewGameResult)
-	{
-		return;
-	}
-
-	GameResult = NewGameResult;
-	OnRep_SetGameResult();
-}
-
 void ANAPlayerState::OnRep_SetStudentScore()
 {
 	GetGameEventManager()->OnPlayerStudentScoreUpdated.Broadcast(this, StudentScore);
@@ -257,38 +208,6 @@ void ANAPlayerState::OnRep_DisguisePoints()
 	GetGameEventManager()->OnPlayerDisguisePointsUpdated.Broadcast(this);
 }
 
-void ANAPlayerState::ServerSetDisguising_Implementation(bool bNewDisguisingState)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (bIsDisguising == bNewDisguisingState)
-	{
-		return;
-	}
-
-	bIsDisguising = bNewDisguisingState;
-	OnRep_SetDisguising();
-}
-
-void ANAPlayerState::ServerSetAlive_Implementation(bool bNewAliveState)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (bIsAlive == bNewAliveState)
-	{
-		return;
-	}
-
-	bIsAlive = bNewAliveState;
-	OnRep_SetAlive();
-}
-
 void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 {
 	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
@@ -303,24 +222,54 @@ void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 
 void ANAPlayerState::SetRoleType(ERoleType NewRoleType)
 {
-	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
-	/*if (HasAuthority() == false)
+	// 역할은 서버만 정한다. (GameMode, LobbyGameMode의 역할 배정, 심리스 트래블의 CopyProperties)
+	if (!HasAuthority())
 	{
-		RoleType = NewRoleType;
-		OnRep_SetRoleType();
+		return;
+	}
+
+	/*if (RoleType == NewRoleType)
+	{
+		return;
 	}*/
 
-	ServerSetRoleType(NewRoleType);
+	RoleType = NewRoleType;
+	OnRep_SetRoleType();
 }
 
 void ANAPlayerState::SetReady(bool bNewReadyState)
 {
-	ServerSetReady(bNewReadyState);
+	// 준비 상태는 서버만 정한다. (ReadyZone)
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsReady == bNewReadyState)
+	{
+		return;
+	}
+
+	bIsReady = bNewReadyState;
+	OnRep_SetReady();
+	ForceNetUpdate(); // 다음 갱신 틱을 기다리지 않고 바로 복제
 }
 
 void ANAPlayerState::SetGameResult(EGameResult NewGameResult)
 {
-	ServerSetGameResult(NewGameResult);
+	// 게임 결과는 서버만 정한다. (GameMode의 게임 종료 처리)
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (GameResult == NewGameResult)
+	{
+		return;
+	}
+
+	GameResult = NewGameResult;
+	OnRep_SetGameResult();
 }
 
 const ANAPlayerState* ANAPlayerState::GetLocalViewerPlayerState(const UWorld* World)
@@ -503,12 +452,36 @@ TMap<FName, int32> ANAPlayerState::GetDisguisePoints() const
 
 void ANAPlayerState::SetDisguising(bool bNewDisguisingState)
 {
-	ServerSetDisguising(bNewDisguisingState);
+	// 변신 상태는 서버만 정한다. (UDisguiseComponent::ApplyDisguise, Undisguise)
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsDisguising == bNewDisguisingState)
+	{
+		return;
+	}
+
+	bIsDisguising = bNewDisguisingState;
+	OnRep_SetDisguising();
 }
 
 void ANAPlayerState::SetAlive(bool bNewAliveState)
 {
-	ServerSetAlive(bNewAliveState);
+	// 생존 상태는 서버만 정한다. (수리검 피격 판정)
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsAlive == bNewAliveState)
+	{
+		return;
+	}
+
+	bIsAlive = bNewAliveState;
+	OnRep_SetAlive();
 }
 
 void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
