@@ -300,23 +300,6 @@ void ANAPlayerState::ServerSetAlive_Implementation(bool bNewAliveState)
 	OnRep_SetAlive();
 }
 
-void ANAPlayerState::ServerSetProfessorScore_Implementation(int32 NewProfessorScore)
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (ProfessorScore == NewProfessorScore)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("ProfessorScore Not Updated"));
-		return;
-	}
-
-	ProfessorScore = NewProfessorScore;
-	OnRep_SetProfessorScore();
-}
-
 void ANAPlayerState::SetPlayerNickname(const FString& NewNickname)
 {
 	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
@@ -515,19 +498,20 @@ void ANAPlayerState::SetAlive(bool bNewAliveState)
 
 void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
 {
-	const int32 NewProfessorScore = ProfessorScore + ScoreChange;
-
-	FString Message = FString::Printf(TEXT("Professor Score : %d, Score Change : %d"), NewProfessorScore, ScoreChange);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, Message);
-
-	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
-	if (HasAuthority() == false)
+	// 교수 점수는 서버만 판정한다.
+	if (HasAuthority() == false || ScoreChange == 0)
 	{
-		ProfessorScore = NewProfessorScore;
-		OnRep_SetProfessorScore();
+		return;
 	}
 
-	ServerSetProfessorScore(NewProfessorScore);
+	ProfessorScore += ScoreChange;
+
+	FString Message = FString::Printf(TEXT("Professor Score : %d, Score Change : %d"), ProfessorScore, ScoreChange);
+	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, Message);
+
+	// 서버는 OnRep이 불리지 않으므로 직접 호출
+	OnRep_SetProfessorScore();
+	ForceNetUpdate();
 }
 
 UGameEventManager* ANAPlayerState::GetGameEventManager()
