@@ -22,7 +22,7 @@ bool IDisguisableInterface::FindFreeLocation(const AActor* Player, const FBox& M
 	constexpr float FloorGap = 5.f;      // 바닥에 닿은 걸 겹침으로 안 보게 상자를 이만큼 띄움
 	constexpr float Step = 10.f;         // 이 간격으로 바깥쪽으로 넓혀 가며 확인
 	constexpr float MaxDistance = 100.f; // 이보다 멀리는 안 옮김 (순간이동처럼 안 보이게, 여기까지 없으면 너무 좁은 곳)
-	constexpr int32 Directions = 8;     // 한 바퀴를 몇 방향으로 나눠 볼지 (8 → 45도마다)
+	constexpr int32 Directions = 16;     // 한 바퀴를 몇 방향으로 나눠 볼지 (16 → 22.5도마다)
 	constexpr float Turns[] = { 0.f, 45.f, -45.f, 90.f, -90.f, 135.f, -135.f, 180.f }; // 지금 회전부터, 적게 도는 순서로
 
 	const FVector Start = Character->GetActorLocation();
