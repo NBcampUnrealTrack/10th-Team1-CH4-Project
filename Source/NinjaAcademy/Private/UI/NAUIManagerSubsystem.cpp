@@ -758,8 +758,7 @@ void UNAUIManagerSubsystem::ShowGameSetting(bool bEditable)
 		return;
 	}
 
-	GameSettingClass.LoadSynchronous();
-	UClass* WidgetClass = GameSettingClass.Get();
+	UClass* WidgetClass = UIDataAsset->GameSettingClass.LoadSynchronous();
 	if (WidgetClass == nullptr)
 	{
 		return;

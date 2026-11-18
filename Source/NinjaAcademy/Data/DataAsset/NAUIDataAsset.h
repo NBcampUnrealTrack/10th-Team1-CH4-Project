@@ -13,6 +13,7 @@ class UNAResultWidget;
 class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
+class UNAGameSettingWidget;
 
 // UIManagerSubsystem이 띄우는 위젯 클래스 목록
 // GameInstance BP에서 지정하며, 쿡 시 여기서 참조한 WBP가 함께 패키징된다
@@ -57,4 +58,7 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UUserWidget> DisguiseFailClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;
 };
