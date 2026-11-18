@@ -7,6 +7,7 @@
 #include "Actor/TrainingDummy.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Component/SkillCooldownComponent.h"
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
@@ -30,34 +31,82 @@ UProfessorAttackComponent::UProfessorAttackComponent()
 
 void UProfessorAttackComponent::ServerTryAttack_Implementation(FVector_NetQuantize CamLocation, FVector_NetQuantizeNormal CamDirection)
 {
-	const ACharacter* OwnerCharacter = GetOwner<ACharacter>();
-	if (!IsValid(OwnerCharacter))
+	const AProfessorCharacter* Professor = GetOwner<AProfessorCharacter>();
+	if (!IsValid(Professor))
 	{
+		return;
+	}
+
+	USkillCooldownComponent* SkillCooldownComponent = Professor->GetSkillCooldownComponent();
+	if (!IsValid(SkillCooldownComponent))
+	{
+		return;
+	}
+
+	// 공격할 수 없는 단계면 거부
+	if (IsAttackablePhase() == false)
+	{
+		SkillCooldownComponent->RejectPrediction(ESkillType::Attack);
 		return;
 	}
 
 	// 카메라가 폰에서 터무니없이 멀리 있으면 거부 (스프링암 길이 + 여유)
 	constexpr float MaxCamDist = 600.f;
-	if (FVector::DistSquared(CamLocation, OwnerCharacter->GetActorLocation()) > FMath::Square(MaxCamDist))
+	if (FVector::DistSquared(CamLocation, Professor->GetActorLocation()) > FMath::Square(MaxCamDist))
 	{
+		SkillCooldownComponent->RejectPrediction(ESkillType::Attack);
 		return;
 	}
 
 	// 서버가 아는 컨트롤 회전과 방향이 크게 다르면 거부
 	// 컨트롤러를 모르면 이 검증을 할 수 없으므로 공격을 거부한다. (검증을 건너뛰고 통과시키지 않는다)
-	const AController* OwnerController = OwnerCharacter->GetController();
+	const AController* OwnerController = Professor->GetController();
 	if (!IsValid(OwnerController))
 	{
+		SkillCooldownComponent->RejectPrediction(ESkillType::Attack);
 		return;
 	}
 
 	const FVector ServerDirection = OwnerController->GetControlRotation().Vector();
 	if (FVector::DotProduct(ServerDirection, CamDirection) < 0.9f) // 약 25도, 지연 감안해서 느슨하게
 	{
+		SkillCooldownComponent->RejectPrediction(ESkillType::Attack);
+		return;
+	}
+
+	// 쿨타임 확인과 시작 (쿨타임 중이면 TryStartCooldown이 클라이언트의 예측을 되돌린다)
+	if (SkillCooldownComponent->TryStartCooldown(ESkillType::Attack, AttackCooldown) == false)
+	{
 		return;
 	}
 
 	DoShot(CamLocation, CamDirection);
+}
+
+bool UProfessorAttackComponent::CanAttack() const
+{
+	if (IsAttackablePhase() == false)
+	{
+		return false;
+	}
+
+	const ANAPlayerCharacter* OwnerCharacter = GetOwner<ANAPlayerCharacter>();
+	const USkillCooldownComponent* SkillCooldownComponent = IsValid(OwnerCharacter) ? OwnerCharacter->GetSkillCooldownComponent() : nullptr;
+	if (!IsValid(SkillCooldownComponent))
+	{
+		return false;
+	}
+
+	return SkillCooldownComponent->IsOnCooldown(ESkillType::Attack) == false;
+}
+
+bool UProfessorAttackComponent::IsAttackablePhase() const
+{
+	const UWorld* World = GetWorld();
+	const ANAGameState* NAGameState = IsValid(World) ? World->GetGameState<ANAGameState>() : nullptr;
+
+	// 로비(연습)와 준비 단계에도 공격할 수 있다. 맞는 대상은 단계마다 다르다. (DoShot 참고)
+	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase();
 }
 
 void UProfessorAttackComponent::MulticastPlayShotEffect_Implementation(const FVector& Start, const FVector& End)
@@ -153,6 +202,7 @@ void UProfessorAttackComponent::BeginPlay()
 		if (IsValid(GameSettingManager))
 		{
 			AttackRange = GameSettingManager->GetAttackRange();
+			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
 		}
 	}
 }
@@ -178,16 +228,8 @@ void UProfessorAttackComponent::Fire()
 	OwnerController->GetPlayerViewPoint(CamLocation, CamRotator);
 	const FVector CamDirection = CamRotator.Vector();
 
-	if (OwnerCharacter->HasAuthority() == true)
-	{
-		// 리슨서버 호스트는 RPC없이 바로 로컬에서 처리
-		DoShot(CamLocation, CamDirection);
-	}
-	else
-	{
-		// 클라이언트는 서버에 요청
-		ServerTryAttack(CamLocation, CamDirection);
-	}
+	// 리슨 서버 호스트도 같은 검증을 거치도록 항상 서버 함수로 요청한다. (서버에서 호출하면 RPC 없이 바로 실행됨)
+	ServerTryAttack(CamLocation, CamDirection);
 }
 
 void UProfessorAttackComponent::SetAttackRange(const float InAttackRange)
@@ -268,12 +310,17 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		{
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
-				HitStudent->MulticastPlayHitEffects(TargetPoint);
-				HitStudent->OnHitByShuriken();
-
-				if (IsValid(Professor))
+				// 이미 탈락한 학생이면 점수를 주지 않는다. (탈락 처리 직후 같은 학생을 다시 맞힌 경우)
+				if (HitStudent->IsEliminated() == false)
 				{
-					Professor->EliminateStudent();
+					// 피격 이펙트는 학생을 비활성화(OnHitByShuriken)하기 전에 보낸다.
+					HitStudent->MulticastPlayHitEffects(TargetPoint);
+					HitStudent->OnHitByShuriken();
+
+					if (IsValid(Professor))
+					{
+						Professor->EliminateStudent();
+					}
 				}
 			}
 		}

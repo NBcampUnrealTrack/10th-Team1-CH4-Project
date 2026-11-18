@@ -6,12 +6,14 @@
 
 #include "Character/ProfessorCharacter.h"
 #include "Character/XRay.h"
+#include "Component/SkillCooldownComponent.h"
 #include "Core/NAGameState.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Core/NAPlayerController.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
+#include "Manager/GameSettingManager.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -24,6 +26,20 @@ UProfessorByakuganComponent::UProfessorByakuganComponent()
 	// 흑백 연출이 진행되는 동안에만 틱을 켠다.
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UProfessorByakuganComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameInstance()))
+	{
+		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
+		if (IsValid(GameSettingManager))
+		{
+			SkillCooldown = GameSettingManager->GetProfessorSkillCooldown();
+		}
+	}
 }
 
 void UProfessorByakuganComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -218,14 +234,85 @@ void UProfessorByakuganComponent::SpawnXRayEffect() const
 	}
 }
 
-void UProfessorByakuganComponent::ServerPlayXRayEffect_Implementation()
+bool UProfessorByakuganComponent::CanUseByakugan() const
 {
+	if (IsUsablePhase() == false || IsRequestPending() == true)
+	{
+		return false;
+	}
+
+	const ANAPlayerCharacter* OwnerCharacter = GetOwner<ANAPlayerCharacter>();
+	const USkillCooldownComponent* SkillCooldownComponent = IsValid(OwnerCharacter) ? OwnerCharacter->GetSkillCooldownComponent() : nullptr;
+	if (!IsValid(SkillCooldownComponent))
+	{
+		return false;
+	}
+
+	return SkillCooldownComponent->IsOnCooldown(ESkillType::XRay) == false;
+}
+
+void UProfessorByakuganComponent::RequestByakugan()
+{
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	if (!IsValid(OwnerPawn) || OwnerPawn->IsLocallyControlled() == false || !IsValid(GetWorld()))
+	{
+		return;
+	}
+
+	// 응답을 받을 때까지 다시 요청하지 않는다. (입력이 누르는 동안 계속 들어오므로)
+	// 리슨 서버 호스트는 아래 호출 안에서 바로 응답을 받으므로, 반드시 요청보다 먼저 기록한다.
+	RequestSentTime = GetWorld()->GetTimeSeconds();
+
+	// 리슨 서버 호스트도 같은 검증을 거치도록 항상 서버 함수로 요청한다. (서버에서 호출하면 RPC 없이 바로 실행됨)
+	ServerRequestByakugan();
+}
+
+void UProfessorByakuganComponent::ServerRequestByakugan_Implementation()
+{
+	const AProfessorCharacter* Professor = GetOwner<AProfessorCharacter>();
+	USkillCooldownComponent* SkillCooldownComponent = IsValid(Professor) ? Professor->GetSkillCooldownComponent() : nullptr;
+
+	// 사용할 수 없는 단계이거나 쿨타임 중이면 거부
+	if (!IsValid(SkillCooldownComponent) ||
+		IsUsablePhase() == false ||
+		SkillCooldownComponent->IsOnCooldown(ESkillType::XRay) == true)
+	{
+		ClientRespondByakugan(false);
+		return;
+	}
+
+	// 쿨타임 시작 (요청한 플레이어의 쿨타임 UI는 복제된 쿨타임으로 갱신됨)
+	SkillCooldownComponent->StartCooldown(ESkillType::XRay, SkillCooldown);
+
+	// 다른 플레이어에게 이펙트를 보여준다.
 	MulticastPlayXRayEffect();
+
+	// 요청한 플레이어는 승인 응답을 받으면 이펙트와 하이라이트를 실행한다.
+	ClientRespondByakugan(true);
+}
+
+void UProfessorByakuganComponent::ClientRespondByakugan_Implementation(bool bAccepted)
+{
+	RequestSentTime = -1.0;
+
+	if (bAccepted == false)
+	{
+		return;
+	}
+
+	// 응답이 도착하기 전에 조종 권한을 잃은 경우(레벨 이동 등)에는 실행하지 않는다.
+	const APawn* OwnerPawn = GetOwner<APawn>();
+	if (!IsValid(OwnerPawn) || OwnerPawn->IsLocallyControlled() == false)
+	{
+		return;
+	}
+
+	PlayByakuganLocally();
 }
 
 void UProfessorByakuganComponent::MulticastPlayXRayEffect_Implementation()
 {
-	// 스킬을 쓴 플레이어는 ActivateByakuganSkill에서 이미 재생했다.
+	// 스킬을 쓴 플레이어는 ClientRespondByakugan에서 직접 재생한다.
 	const ACharacter* Owner = GetOwner<ACharacter>();
 	if (!IsValid(Owner) || Owner->IsLocallyControlled())
 	{
@@ -235,23 +322,30 @@ void UProfessorByakuganComponent::MulticastPlayXRayEffect_Implementation()
 	SpawnXRayEffect();
 }
 
-void UProfessorByakuganComponent::ActivateByakuganSkill()
+bool UProfessorByakuganComponent::IsUsablePhase() const
 {
-	// 스킬 입력은 로컬 플레이어에게서만 들어온다.
-	// 스킬을 쓴 플레이어는 서버 응답을 기다리지 않고 바로 이펙트를 재생하고, 다른 플레이어에게는 서버를 거쳐 알린다.
-	SpawnXRayEffect();
+	const UWorld* World = GetWorld();
+	const ANAGameState* NAGameState = IsValid(World) ? World->GetGameState<ANAGameState>() : nullptr;
 
-	if (const AActor* Owner = GetOwner())
+	// 로비(연습)와 준비 단계에도 쓸 수 있다. (준비 단계의 학생 하이라이트는 ActivateActorXRay에서 막힘)
+	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase();
+}
+
+bool UProfessorByakuganComponent::IsRequestPending() const
+{
+	const UWorld* World = GetWorld();
+	if (RequestSentTime < 0.0 || !IsValid(World))
 	{
-		if (Owner->HasAuthority())
-		{
-			MulticastPlayXRayEffect();
-		}
-		else
-		{
-			ServerPlayXRayEffect();
-		}
+		return false;
 	}
+
+	return World->GetTimeSeconds() - RequestSentTime < ByakuganRequestTimeout;
+}
+
+void UProfessorByakuganComponent::PlayByakuganLocally()
+{
+	// 이 머신에서만 보이는 이펙트. 다른 플레이어에게는 서버가 MulticastPlayXRayEffect로 알린다.
+	SpawnXRayEffect();
 
 	// 사운드는 스킬을 쓴 플레이어에게만 들린다.
 	if (IsValid(XRayCastSound))

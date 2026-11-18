@@ -5,30 +5,22 @@
 #include "Character/StudentCharacter.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/InteractionComponent.h"
+#include "Component/SkillCooldownComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/SkillType.h"
-#include "Disguise/DataAsset/DisguiseDataAsset.h"
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "Disguise/NADisguiseObject.h"
 #include "Manager/DisguiseManager.h"
-#include "Manager/GameSettingManager.h"
-#include "Manager/PlayerEventManager.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 UDisguiseComponent::UDisguiseComponent()
 	: TargetActor(nullptr)
-	, bCanDisguise(true)
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
-
-	if (IsValid(GetWorld()))
-	{
-		GetWorld()->GetTimerManager().ClearTimer(DisguiseTimer);
-	}
 }
 
 void UDisguiseComponent::BeginPlay()
@@ -48,12 +40,6 @@ void UDisguiseComponent::BeginPlay()
 	if (GetWorld() && IsValid(GetWorld()->GetGameInstance()))
 	{
 		DisguiseManager = GetWorld()->GetGameInstance()->GetSubsystem<UDisguiseManager>();
-
-		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
-		if (IsValid(GameSettingManager))
-		{
-			DisguiseCooldown = GameSettingManager->GetStudentDisguiseCooldown();
-		}
 	}
 }
 
@@ -91,10 +77,15 @@ void UDisguiseComponent::HandleDisguiseInput()
 
 void UDisguiseComponent::TryToDisguise()
 {
-	// 로비에서는 변신 쿨타임이 없다.
-	if (!bCanDisguise && !IsInLobby())
+	// 쿨타임 중이면 서버에 요청하지 않는다. 로비에서는 변신 쿨타임이 없다. (최종 판정은 서버가 한다)
+	if (IsInLobby() == false)
 	{
-		return;
+		const AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>();
+		const USkillCooldownComponent* SkillCooldownComponent = IsValid(OwnerCharacter) ? OwnerCharacter->GetSkillCooldownComponent() : nullptr;
+		if (!IsValid(SkillCooldownComponent) || SkillCooldownComponent->IsOnCooldown(ESkillType::Disguise))
+		{
+			return;
+		}
 	}
 
 	UInteractionComponent* InteractionComponent = GetOwnerInteractionComponent();
@@ -145,17 +136,8 @@ void UDisguiseComponent::TryToDisguise()
 		return;
 	}
 
-	// 변신 대상의 난이도(커맨드 개수)를 데이터 에셋에서 가져와 미니게임을 시작한다.
-	// 데이터 에셋이 지정되지 않은 대상이면 TryDisguise의 기본 개수를 사용한다.
-	const UDisguiseDataAsset* DisguiseDataAsset = IDisguisableInterface::Execute_GetDisguiseDataAsset(TargetActor);
-	if (IsValid(DisguiseDataAsset))
-	{
-		StudentMinigameComponent->TryDisguise(DisguiseDataAsset->MiniGameCommandCount);
-	}
-	else
-	{
-		StudentMinigameComponent->TryDisguise();
-	}
+	// 서버에 미니게임을 요청한다. 커맨드 개수(대상 난이도)와 제한시간은 서버가 정한다.
+	StudentMinigameComponent->TryDisguise(TargetActor);
 }
 
 void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
@@ -172,22 +154,7 @@ void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 		return;
 	}
 
-	const bool bInLobby = IsInLobby();
-
-	// 로비에서는 변신 쿨타임이 없다.
-	if (!bInLobby)
-	{
-		bCanDisguise = false;
-
-		GetWorld()->GetTimerManager().SetTimer(DisguiseTimer, this, &UDisguiseComponent::ResetDisguiseCooldown, DisguiseCooldown, false);
-
-		// 스킬 슬롯 위젯에 쿨타임 시작 알림
-		if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(OwnerController))
-		{
-			PlayerEventManager->NotifySkillCooldownStarted(ESkillType::Disguise, DisguiseCooldown);
-		}
-	}
-
+	// 변신 쿨타임은 서버가 미니게임 판정 때 시작한다. (UStudentMinigameComponent::FinishServerSession)
 	NAPlayerState->SetDisguising(true);
 	DisguiseManager->Disguise(OwnerController, TargetActor, MiniGameResult);
 }
@@ -241,18 +208,5 @@ void UDisguiseComponent::SetPlayerForm(EPlayerFormType NewForm)
 	{
 		PlayerForm = NewForm;
 		OnPlayerFormChanged.Broadcast(PlayerForm);
-	}
-}
-
-void UDisguiseComponent::ResetDisguiseCooldown()
-{
-	GetWorld()->GetTimerManager().ClearTimer(DisguiseTimer);
-
-	bCanDisguise = true;
-
-	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
-	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwner()))
-	{
-		PlayerEventManager->NotifySkillCooldownReset(ESkillType::Disguise);
 	}
 }

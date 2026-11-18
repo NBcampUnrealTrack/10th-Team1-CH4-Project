@@ -81,6 +81,7 @@ public:
 	void SetAlive(bool bNewAliveState);
 
 	/* Professor */
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void AddProfessorScore(int32 ScoreChange);
 
 protected:
@@ -135,9 +136,6 @@ protected:
 	/* Professor */
 	UFUNCTION()
 	void OnRep_SetProfessorScore();
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetProfessorScore(int32 NewProfessorScore);
 
 	/* Members */
 protected:

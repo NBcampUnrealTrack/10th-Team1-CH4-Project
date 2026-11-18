@@ -21,10 +21,10 @@ public:
 	AProfessorCharacter();
 
 protected:
-	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
+	// 학생을 탈락시켰을 때 교수 점수를 올린다. 서버에서만 호출한다.
 	void EliminateStudent();
 
 	UFUNCTION(NetMulticast, Reliable)
@@ -40,9 +40,6 @@ private:
 	// 임시 하이라이트 On/Off 테스트용
 	void ActivateXRay(const FInputActionValue& InValue);
 	void DeactivateXRay(const FInputActionValue& InValue);
-
-	void ResetAttackCooldown();
-	void ResetXRaySightCooldown();
 
 	// 이 머신에서 공격 몽타주 재생 (데디케이티드 서버는 제외)
 	void PlayAttackMontage();
@@ -73,14 +70,4 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ProfessorCharacter|Components")
 	TObjectPtr<UProfessorByakuganComponent> ProfessorByakuganComponent;
-
-private:
-	float AttackCooldown;
-	float XRaySightCooldown;
-
-	bool bCanAttack;
-	bool bCanXRaySight;
-
-	FTimerHandle AttackTimer;
-	FTimerHandle XRaySightTimer;
 };

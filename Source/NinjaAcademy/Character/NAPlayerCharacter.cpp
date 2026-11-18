@@ -11,6 +11,7 @@
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Component/NAPlayerNameComponent.h"
+#include "Component/SkillCooldownComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
@@ -91,6 +92,8 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->bUsePawnControlRotation = false;
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
+
+	SkillCooldownComponent = CreateDefaultSubobject<USkillCooldownComponent>(TEXT("SkillCooldownComponent"));
 
 	// 카메라(컨트롤러) 회전과 캐릭터 회전을 분리한다.
 	// 가만히 있을 때는 카메라만 돌고, 이동할 때만 캐릭터가 이동 방향을 바라본다. (이동 방향 자체는 HandleMoveInput에서 카메라 기준으로 계산)
@@ -215,16 +218,6 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 			NAPlayerNameComponent->SetOwnerPlayer(PlayerController->GetLocalPlayer());
 		}
 	}
-}
-
-void ANAPlayerCharacter::SetReady(bool bIsReady)
-{
-	if (!IsValid(NAPlayerNameComponent))
-	{
-		return;
-	}
-
-	NAPlayerNameComponent->SetNicknameReady(bIsReady);
 }
 
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)

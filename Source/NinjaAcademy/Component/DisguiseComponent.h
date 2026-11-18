@@ -34,10 +34,12 @@ protected:
 public:
 	void HandleDisguiseInput();
 
-	// 바라보고 있는 변신 대상으로 변신 미니게임을 시작한다. 로비도 같은 경로를 쓰며, 로비에서는 쿨타임과 미니게임 제한시간이 없다.
+	// 바라보고 있는 변신 대상으로 변신 미니게임을 서버에 요청한다. 로비도 같은 경로를 쓰며, 로비에서는 쿨타임과 미니게임 제한시간이 없다.
+	// 쿨타임과 변신할 자리는 여기서 먼저 확인하지만, 최종 판정은 서버가 한다.
 	void TryToDisguise();
 
-	// 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다. 로비에서는 쿨타임이 없고, 변신하면 준비 상태가 된다.
+	// 서버가 판정한 미니게임 결과(Partial/Success)에 따라 변신 점수가 달라진다. 로비에서는 변신하면 준비 상태가 된다.
+	// 변신 쿨타임은 서버가 판정 때 시작한다.
 	void Disguise(EMiniGameResult MiniGameResult);
 	void Undisguise();
 
@@ -53,8 +55,6 @@ public:
 	FORCEINLINE AActor* GetTargetActor() const { return TargetActor; };
 
 private:
-	void ResetDisguiseCooldown();
-
 	/**
 	 * 컨트롤러는 캐싱하지 않고 사용할 때마다 얻는다. BeginPlay 시점에는 아직 빙의 전일 수 있고,
 	 * 탈락 등으로 빙의가 풀리면 캐싱한 값이 오래된 값이 되기 때문이다.
@@ -77,9 +77,6 @@ protected:
 	TObjectPtr<UDisguiseManager> DisguiseManager;
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|Value")
-	float DisguiseCooldown;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DisguiseComponent|DataTable")
 	UDataTable* DisguiseDataTable;
 
@@ -91,8 +88,5 @@ private:
 
 	AActor* TargetActor;
 
-	bool bCanDisguise;
 	EPlayerFormType PlayerForm = EPlayerFormType::Student;
-
-	FTimerHandle DisguiseTimer;
 };
