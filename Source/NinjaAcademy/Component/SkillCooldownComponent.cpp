@@ -126,10 +126,15 @@ bool USkillCooldownComponent::IsOnCooldown(ESkillType Skill) const
 	const double Now = GetServerTime();
 	const FSkillCooldownEntry* Cooldown = FindCooldown(Skill);
 
-	// 서버: 클라이언트와의 시간 오차만큼 일찍 끝난 것으로 본다.
+	// 서버: 원격 클라이언트의 캐릭터는 시간 오차만큼 일찍 끝난 것으로 본다.
+	// 리슨 서버 호스트가 조종하는 캐릭터는 오차가 없으므로 여유 시간을 적용하지 않는다. (적용하면 호스트만 더 빨리 쓸 수 있음)
 	if (HasOwnerAuthority() == true)
 	{
-		return Cooldown != nullptr && Now < Cooldown->EndServerTime - ServerTolerance;
+		const APawn* OwnerPawn = GetOwner<APawn>();
+		const bool bIsHostControlled = IsValid(OwnerPawn) && OwnerPawn->IsLocallyControlled();
+		const double Tolerance = bIsHostControlled ? 0.0 : ServerTolerance;
+
+		return Cooldown != nullptr && Now < Cooldown->EndServerTime - Tolerance;
 	}
 
 	// 소유 클라이언트: 서버 기록 또는 예측 중 하나라도 진행 중이면 쿨타임 중

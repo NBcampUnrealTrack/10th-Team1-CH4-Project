@@ -72,7 +72,7 @@ public:
 	/* Common */
 public:
 	// 쿨타임 중인지 여부
-	// 서버: 서버 기록에 ServerTolerance를 적용해 판정
+	// 서버: 서버 기록으로 판정. 원격 클라이언트의 캐릭터에만 ServerTolerance를 적용
 	// 소유 클라이언트: 복제된 서버 기록과 예측 중 하나라도 진행 중이면 true
 	bool IsOnCooldown(ESkillType Skill) const;
 
