@@ -184,9 +184,17 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	}
 
 	// 서버가 만든 커맨드가 아직 도착하지 않았거나, 이미 모든 커맨드를 입력한 뒤의 입력은 무시한다.
-	if (TargetMiniGameCommand.IsValidIndex(InputMiniGameCommand.Num()) == false)
+	// (마지막 수인이 끝나기를 기다리는 동안의 입력도 여기서 걸러진다)
+	if (TargetMiniGameCommand.IsValidIndex(InputMiniGameCommand.Num()) == false || static_cast<uint8>(InputCommand) > static_cast<uint8>(EMiniGameCommand::ArrowRight))
 	{
 		return;
+	}
+
+	// 맞든 틀리든 입력한 방향의 수인을 바로 보여준다.
+	AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>();
+	if (IsValid(OwnerCharacter))
+	{
+		OwnerCharacter->PlayHandSeal(InputCommand);
 	}
 
 	// 맞든 틀리든 입력한 커맨드를 기록하고 다음 커맨드로 넘어간다. 판정은 제출 후 서버가 한다.
@@ -198,10 +206,20 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 		CommandInput->PopFrontCommand();
 	}
 
-	// 모든 커맨드를 입력하면 제한시간을 기다리지 않고 바로 제출한다.
+	// 모든 커맨드를 입력하면 제한시간을 기다리지 않고 제출한다. 마지막 수인이 재생 중이면 끝난 뒤 제출해서
+	// 변신(서버 판정 후 적용)이 수인을 끊지 않게 한다. 기다리는 동안 제한시간이 끝나면 제한시간 타이머가 먼저 제출한다.
 	if (InputMiniGameCommand.Num() == TargetMiniGameCommand.Num())
 	{
-		SubmitMiniGame();
+		const float RemainingTime = IsValid(OwnerCharacter) ? OwnerCharacter->GetHandSealRemainingTime() : 0.f;
+		if (RemainingTime > KINDA_SMALL_NUMBER)
+		{
+			RemoveMiniGameUI();
+			GetWorld()->GetTimerManager().SetTimer(HandSealSubmitTimerHandle, this, &UStudentMinigameComponent::SubmitMiniGame, RemainingTime, false);
+		}
+		else
+		{
+			SubmitMiniGame();
+		}
 	}
 }
 
@@ -300,8 +318,13 @@ void UStudentMinigameComponent::CancelMiniGame(const bool bRestoreInput)
 		ConvertInputToMainGame();
 	}
 
+	// 중단하면 재생 중인 수인도 멈춘다. (제출 후 결과를 기다리던 중이면 이미 끝났거나 곧 끝날 수인이라 그대로 둔다)
 	if (bInMiniGame)
 	{
+		if (AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>())
+		{
+			OwnerCharacter->StopHandSeals();
+		}
 		ResetMiniGameState();
 	}
 }
@@ -328,6 +351,7 @@ void UStudentMinigameComponent::ResetMiniGameState()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(MiniGameTimerHandle);
+		World->GetTimerManager().ClearTimer(HandSealSubmitTimerHandle);
 	}
 
 	bInMiniGame = false;
