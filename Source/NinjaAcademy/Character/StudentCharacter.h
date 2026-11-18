@@ -54,11 +54,13 @@ public:
 	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const override;
 
 public:
-	void SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
-
-	// 변신할 자리/회전으로 옮김 (조종하는 클라이언트에서 바로 옮기고 서버도 같게)
-	void MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation);
+	// 변신 외형 설정. 서버에서만 호출한다. (클라이언트에서 호출하면 무시되며, 값은 복제로 반영된다)
+	void SetPlayerObjectDisguiseData(const FObjectDisguiseData& ObjectDisguiseData);
 	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
+
+	// 변신할 자리/회전으로 옮긴다. 서버에서만 호출한다.
+	// 조종하는 클라이언트도 이동 보정을 기다리지 않고 바로 같은 자리로 옮긴다. (ClientMoveToDisguiseLocation)
+	void MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation);
 
 	// 수리검에 맞았을 때 서버에서 호출한다. 이미 탈락한 학생이면 아무것도 하지 않는다.
 	void OnHitByShuriken();
@@ -93,12 +95,9 @@ protected:
 	void OnRep_SetDisguiseStaticMesh();
 
 protected:
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
-	UFUNCTION(Server, Reliable)
-	void ServerMoveToDisguiseLocation(FVector NewLocation, FRotator NewRotation);
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
+	// 서버가 옮긴 변신 자리로 조종하는 클라이언트도 바로 옮긴다. (안 그러면 옛 위치에서 변신했다가 이동 보정으로 끌려감)
+	UFUNCTION(Client, Reliable)
+	void ClientMoveToDisguiseLocation(FVector NewLocation, FRotator NewRotation);
 
 	// 이동 고정 모드를 서버에 알린다. (위치 고정 회전은 이동 데이터로 전달되므로, 서버는 이 값으로 회전 고정 설정을 맞춘다)
 	UFUNCTION(Server, Reliable)
