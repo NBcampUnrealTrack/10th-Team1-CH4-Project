@@ -1,0 +1,48 @@
+﻿// Copyright OneBee Studios. All rights reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Engine/DataAsset.h"
+
+#include "NAUIDataAsset.generated.h"
+
+class UUserWidget;
+class UNAResultWidget;
+class UNACommandInputWidget;
+class UNADisguiseListWidget;
+class UNASpectatorPanelWidget;
+
+// UIManagerSubsystem이 띄우는 위젯 클래스 목록
+// GameInstance BP에서 지정하며, 쿡 시 여기서 참조한 WBP가 함께 패키징된다
+UCLASS()
+class NINJAACADEMY_API UNAUIDataAsset : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> EscMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNAResultWidget> ResultScreenClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> GameHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> LobbyHUDClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNADisguiseListWidget> DisguiseListClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNASpectatorPanelWidget> SpectatorPanelClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNACommandInputWidget> CommandInputClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> DisguiseFailClass;
+};
