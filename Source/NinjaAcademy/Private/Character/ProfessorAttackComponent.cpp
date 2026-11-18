@@ -4,6 +4,7 @@
 
 #include "EngineUtils.h"
 
+#include "Actor/TrainingDummy.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NACollision.h"
@@ -224,6 +225,14 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 					Params.AddIgnoredActor(*It);
 				}
 			}
+			// 로비: 플레이어(학생, 교수 모두)는 통과하고 허수아비만 맞음
+			else if (NAGameState->GetGamePhase() == EGamePhase::Lobby)
+			{
+				for (TActorIterator<ANAPlayerCharacter> It(GetWorld()); It; ++It)
+				{
+					Params.AddIgnoredActor(*It);
+				}
+			}
 		}
 	}
 
@@ -267,6 +276,11 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 					Professor->EliminateStudent();
 				}
 			}
+		}
+		else if (ATrainingDummy* HitDummy = Cast<ATrainingDummy>(ShotResult.GetActor()))
+		{
+			// 로비 연습용 허수아비
+			HitDummy->OnHitByShuriken();
 		}
 	}
 	MulticastPlayShotEffect(ShurikenStart, TargetPoint);
