@@ -2,15 +2,20 @@
 
 #include "NAAdvancedFriendsGameInstance.h"
 
+#include "Core/NANicknameRule.h"
+#include "Core/NAPlayerState.h"
 #include "Core/NARoomCodeRule.h"
 #include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericPlatformHttp.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/SaveManager.h"
 #include "Manager/SessionManager.h"
+#include "Save/NASaveGame.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 UNAAdvancedFriendsGameInstance::UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer)
@@ -124,7 +129,21 @@ void UNAAdvancedFriendsGameInstance::CreateGameSession(
 		return;
 	}
 
-	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate) == false)
+	// 방 목록에 표시할 방장 닉네임. 닉네임 변경 시 함께 갱신되는 저장 데이터에서 가져옴
+	FString HostNickname;
+
+	if (const USaveManager* SaveManager = GetSubsystem<USaveManager>())
+	{
+		if (const UNASaveGame* SaveGame = SaveManager->GetSaveGame())
+		{
+			HostNickname = SaveGame->PlayerData.Nickname;
+		}
+	}
+
+	// 저장 데이터가 없거나 규칙에 맞지 않으면 기본 닉네임으로 대체
+	HostNickname = NANicknameRule::SanitizeOrDefault(this, HostNickname);
+
+	if (SessionManager->CreateSession(MaxPlayers, bIsPrivate, HostNickname) == false)
 	{
 		GEngine->AddOnScreenDebugMessage(
 			-1,
@@ -148,6 +167,10 @@ void UNAAdvancedFriendsGameInstance::FindGameSessions()
 			5.0f,
 			FColor::Red,
 			TEXT("[Session] FindSessions request failed."));
+
+		// 방 목록 검색이 실패하면 이전 목록을 비우고 실패를 알림
+		RoomList.Reset();
+		OnRoomListUpdated.Broadcast(false);
 	}
 }
 
@@ -240,6 +263,11 @@ void UNAAdvancedFriendsGameInstance::LeaveGameSession()
 	}
 }
 
+const TArray<FRoomInfo>& UNAAdvancedFriendsGameInstance::GetRoomList() const
+{
+	return RoomList;
+}
+
 void UNAAdvancedFriendsGameInstance::HandleCreateSessionComplete(
 	FName SessionName,
 	bool bWasSuccessful)
@@ -280,6 +308,13 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 
 	if (bWasSuccessful == false)
 	{
+		// 방 목록 검색이 실패하면 이전 목록을 비우고 실패를 알림
+		if (bIsRoomCodeSearch == false)
+		{
+			RoomList.Reset();
+			OnRoomListUpdated.Broadcast(false);
+		}
+
 		return;
 	}
 
@@ -306,12 +341,10 @@ void UNAAdvancedFriendsGameInstance::HandleFindSessionsComplete(
 		return;
 	}
 
-	if (SearchResults.IsEmpty() == true)
-	{
-		return;
-	}
+	// 방 목록 검색이면 참가 가능한 방만 골라 목록을 갱신하고 알림
+	UpdateRoomList(SearchResults);
 
-	// TODO: UI에 연결하여 SearchResults를 표시하기
+	OnRoomListUpdated.Broadcast(true);
 }
 
 void UNAAdvancedFriendsGameInstance::HandleJoinSessionComplete(
@@ -573,6 +606,72 @@ void UNAAdvancedFriendsGameInstance::JoinRoomCodeSearchResult(
 			*RoomCode));
 }
 
+void UNAAdvancedFriendsGameInstance::UpdateRoomList(
+	const TArray<FOnlineSessionSearchResult>& SearchResults)
+{
+	RoomList.Reset();
+
+	for (const FOnlineSessionSearchResult& SearchResult : SearchResults)
+	{
+		if (SearchResult.IsValid() == false)
+		{
+			continue;
+		}
+
+		const FOnlineSession& Session = SearchResult.Session;
+		const FOnlineSessionSettings& Settings = Session.SessionSettings;
+
+		// 비밀방 제외 (공개 슬롯 없음)
+		if (Settings.NumPublicConnections <= 0)
+		{
+			continue;
+		}
+
+		// 꽉 찬 방 제외 (남은 자리 없음)
+		if (Session.NumOpenPublicConnections <= 0)
+		{
+			continue;
+		}
+
+		// 입장 불가능한 경우 제외 (카운트다운 or 게임 중 제외)
+		if (Settings.bAllowJoinInProgress == false)
+		{
+			continue;
+		}
+
+		// 방장 닉네임 (Base64를 풀어 복원, 없거나 형식이 맞지 않으면 Steam 프로필 이름으로 대체)
+		FString HostNickname;
+
+		if (USessionManager::GetHostNickname(Settings, HostNickname) == false)
+		{
+			HostNickname = Session.OwningUserName;
+		}
+
+		// 방 정보
+		FRoomInfo& RoomInfo = RoomList.AddDefaulted_GetRef();
+
+		RoomInfo.HostNickname = NANicknameRule::SanitizeOrDefault(this, HostNickname);
+		RoomInfo.MaxPlayers = Settings.NumPublicConnections;
+		RoomInfo.CurrentPlayers = Settings.NumPublicConnections - Session.NumOpenPublicConnections;
+		RoomInfo.SearchResult = SearchResult;
+	}
+
+	// 인원이 많은 방부터 표시 (현재 인원 비율 내림차순)
+	RoomList.StableSort(
+		[](const FRoomInfo& A, const FRoomInfo& B)
+		{
+			const float RatioA = A.MaxPlayers > 0
+									 ? static_cast<float>(A.CurrentPlayers) / A.MaxPlayers
+									 : 0.f;
+
+			const float RatioB = B.MaxPlayers > 0
+									 ? static_cast<float>(B.CurrentPlayers) / B.MaxPlayers
+									 : 0.f;
+
+			return RatioA > RatioB;
+		});
+}
+
 void UNAAdvancedFriendsGameInstance::ReturnToMainMenu()
 {
 	checkf(MapDataAsset->MainMenuMap.IsNull() == false, TEXT("[Map Data] MapDataAsset's MainMenuMap is null"));
@@ -671,6 +770,23 @@ void UNAAdvancedFriendsGameInstance::TravelToSession(const FName& SessionName)
 			   TEXT("[Session] PlayerController is invalid."));
 
 		return;
+	}
+
+	// 내 닉네임을 접속 URL 옵션으로 함께 전달
+	// 서버가 Login 단계(ANALobbyGameMode::InitNewPlayer)에서 바로 읽어 PlayerState에 적용하므로,
+	// 입장 후 ClientInitialize의 Server RPC 왕복을 기다리지 않고 첫 복제부터 실제 닉네임이 전달됨
+	ANAPlayerState* LocalPlayerState = PlayerController->GetPlayerState<ANAPlayerState>();
+	if (IsValid(LocalPlayerState))
+	{
+		FString Nickname = LocalPlayerState->GetNickname();
+		if (Nickname.IsEmpty() == false)
+		{
+			// 한글/공백/'?'/'=' 등이 URL 옵션 파싱을 깨지 않도록 인코딩
+			ConnectString += FString::Printf(
+				TEXT("?%s=%s"),
+				NANicknameRule::ConnectOptionKey,
+				*FGenericPlatformHttp::UrlEncode(Nickname));
+		}
 	}
 
 	UE_LOG(LogTemp, Warning,

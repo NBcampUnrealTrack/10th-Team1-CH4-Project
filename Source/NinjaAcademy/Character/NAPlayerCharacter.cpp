@@ -22,6 +22,7 @@
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
 #include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 namespace
@@ -79,7 +80,6 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
-	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 	NAPlayerNameComponent->SetHiddenInGame(false);
 	NAPlayerNameComponent->SetVisibility(true);
 
@@ -113,6 +113,12 @@ void ANAPlayerCharacter::BeginPlay()
 			NicknameOffset = GameSettingManager->GetNicknameOffset();
 			HitParticleSystem = GameSettingManager->GetHitParticleSystem();
 		}
+	}
+
+	if (IsValid(NAPlayerNameComponent))
+	{
+		NicknameLocation.Z = PlayerCapsuleHeight + NicknameOffset;
+		NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
 	}
 
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
@@ -160,12 +166,15 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, bIsSkeletalMeshVisible);
-	DOREPLIFETIME(ThisClass, bCanCollide);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMesh);
 	DOREPLIFETIME(ThisClass, PlayerSkeletalMeshLocation);
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
+
+	DOREPLIFETIME(ThisClass, bCanCollide);
+
+	DOREPLIFETIME(ThisClass, NicknameLocation);
 }
 
 void ANAPlayerCharacter::OnRep_PlayerState()
@@ -217,6 +226,11 @@ void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
 {
 	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
+}
+
+void ANAPlayerCharacter::SetNicknameLocation(FVector NewNicknameLocation)
+{
+	ServerSetNicknameLocation(NewNicknameLocation);
 }
 
 void ANAPlayerCharacter::SetNicknameVisibility()
@@ -467,6 +481,16 @@ void ANAPlayerCharacter::OnRep_SetPlayerCollision()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
+void ANAPlayerCharacter::OnRep_SetNicknameLocation()
+{
+	if (!IsValid(NAPlayerNameComponent))
+	{
+		return;
+	}
+
+	NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
+}
+
 void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
 {
 	bIsSkeletalMeshVisible = bIsVisible;
@@ -498,6 +522,14 @@ void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpe
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
+}
+
+void ANAPlayerCharacter::ServerSetNicknameLocation_Implementation(FVector NewNicknameLocation)
+{
+	NicknameLocation = NewNicknameLocation;
+	NicknameLocation.Z += NicknameOffset;
+
+	OnRep_SetNicknameLocation();
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
@@ -613,5 +645,11 @@ void ANAPlayerCharacter::MulticastPlayHitEffects_Implementation(const FVector& H
 	if (HitParticleSystem)
 	{
 		UGameplayStatics::SpawnEmitterAtLocation(this, HitParticleSystem, HitImpactLocation, GetActorRotation());
+	}
+
+	if (IsValid(HitSound))
+	{
+		// 감쇠 설정을 넘기지 않으면 사운드가 가진 Attenuation을 쓴다. 각 머신에서 자기 위치 기준으로 들린다.
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, HitImpactLocation);
 	}
 }

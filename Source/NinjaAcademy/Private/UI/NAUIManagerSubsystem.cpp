@@ -5,6 +5,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAGameState.h"
+#include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -14,6 +15,19 @@
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
+
+namespace
+{
+// UI Only 모드로 전환할 때 플레이어 컨트롤러에 남아 있는 이전 게임플레이 입력을 정리함
+void ResetGameplayInput(APlayerController* PlayerController)
+{
+	ANAPlayerController* NAPlayerController = Cast<ANAPlayerController>(PlayerController);
+	if (IsValid(NAPlayerController))
+	{
+		NAPlayerController->ResetGameplayInput();
+	}
+}
+} // namespace
 
 void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -334,6 +348,8 @@ UUserWidget* UNAUIManagerSubsystem::ShowScreen(
 	PC->SetInputMode(InputMode);
 	PC->bShowMouseCursor = true;
 
+	ResetGameplayInput(PC);
+
 	UE_LOG(LogTemp, Log, TEXT("UI Screen Changed"));
 
 	return CurrentScreen.Get();
@@ -604,6 +620,8 @@ UUserWidget* UNAUIManagerSubsystem::ShowPopup(
 	PC->SetInputMode(InputMode);
 	PC->bShowMouseCursor = true;
 
+	ResetGameplayInput(PC);
+
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("Show Pop up"));
 	return CurrentPopup.Get();
 }
@@ -687,9 +705,8 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 	CurrentDisguiseFail->AddToPlayerScreen();
 
 	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-	{
+																							{
 		CurrentDisguiseFail->RemoveFromParent();
-		CurrentDisguiseFail = nullptr;
-	}), 4.0f, false);
-
+		CurrentDisguiseFail = nullptr; }),
+										4.0f, false);
 }

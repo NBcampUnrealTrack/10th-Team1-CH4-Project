@@ -3,11 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Disguise/DataAsset/DisguiseDataAsset.h"
+
 #include "DisguiseObjectDataAsset.generated.h"
 
 /**
- * 
+ *
  */
 UCLASS()
 class NINJAACADEMY_API UDisguiseObjectDataAsset : public UDisguiseDataAsset
@@ -17,4 +19,7 @@ class NINJAACADEMY_API UDisguiseObjectDataAsset : public UDisguiseDataAsset
 public:
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
 	TObjectPtr<UStaticMesh> Mesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
+	float MeshHeight;
 };

@@ -5,8 +5,12 @@
 #include "Algo/RandomShuffle.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
+#include "Core/NANicknameRule.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/GameMapType.h"
+#include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericPlatformHttp.h"
+#include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 
@@ -71,6 +75,31 @@ void ANALobbyGameMode::InitGameState()
 			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
 		}
 	}
+}
+
+FString ANALobbyGameMode::InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId,
+										const FString& Options, const FString& Portal)
+{
+	FString ErrorMessage = Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
+
+	// Super에서 PlayerState 초기화가 끝난 뒤에 닉네임 적용
+	ANAPlayerState* NAPlayerState = IsValid(NewPlayerController) ? NewPlayerController->GetPlayerState<ANAPlayerState>() : nullptr;
+	if (!IsValid(NAPlayerState))
+	{
+		return ErrorMessage;
+	}
+
+	// 접속 URL에 닉네임이 없으면(구버전 클라이언트 등) 기존처럼 ClientInitialize의 Server RPC로 전달됨
+	FString EncodedNickname = UGameplayStatics::ParseOption(Options, NANicknameRule::ConnectOptionKey);
+	if (EncodedNickname.IsEmpty())
+	{
+		return ErrorMessage;
+	}
+
+	// 서버 권한이라 ServerSetPlayerNickname이 로컬 실행되고, 서버에서 Sanitize도 다시 적용됨
+	NAPlayerState->SetPlayerNickname(FGenericPlatformHttp::UrlDecode(EncodedNickname));
+
+	return ErrorMessage;
 }
 
 UGameEventManager* ANALobbyGameMode::GetGameEventManager()

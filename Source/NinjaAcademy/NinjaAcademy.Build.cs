@@ -20,8 +20,14 @@ public class NinjaAcademy : ModuleRules
         // Session
         "OnlineSubsystem", "OnlineSubsystemUtils", "NetCore",
 
+        // 접속 URL 옵션(닉네임) 인코딩/디코딩용 FGenericPlatformHttp
+        "HTTP",
+
         // AI
         "AIModule", "NavigationSystem", "GameplayTasks",
+        
+        // Niagara
+        "Niagara",
 
 		});
 

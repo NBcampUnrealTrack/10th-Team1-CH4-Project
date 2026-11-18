@@ -85,11 +85,11 @@ public:
 	// 버튼을 뗐다는 입력 이벤트를 받지 못할 수 있는 상황(Esc 메뉴 열기, 재빙의)에서 호출한다.
 	void ClearMovementLock();
 
-private:
+protected:
 	UFUNCTION()
 	void OnRep_SetDisguiseStaticMesh();
 
-private:
+protected:
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData);
 	UFUNCTION(Server, Reliable)
@@ -101,7 +101,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetMovementLockMode(EMovementLockMode NewMode);
 
-private:
+protected:
 	void HandleDisguiseInput(const FInputActionValue& InValue);
 
 	void HandleViewInfoInput(const FInputActionValue& InValue);
