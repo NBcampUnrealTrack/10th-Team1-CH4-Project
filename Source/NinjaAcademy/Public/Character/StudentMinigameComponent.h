@@ -107,7 +107,7 @@ private:
 	// 서버가 보낸 커맨드로 미니게임 UI와 제한시간 타이머를 시작한다.
 	void StartMiniGame(float TimeLimit);
 
-	// 입력한 커맨드를 서버에 제출하고 결과를 기다린다.
+	// 입력한 커맨드를 서버에 제출하고 결과를 기다린다. 결과가 올 때까지 움직일 수 없다. (입력 매핑은 미니게임 상태 유지)
 	// 모든 커맨드를 입력했을 때와 제한시간이 끝났을 때 호출된다.
 	void SubmitMiniGame();
 
@@ -144,7 +144,7 @@ private:
 	// 지금까지 입력한 커맨드. 다음에 입력할 커맨드는 TargetMiniGameCommand[InputMiniGameCommand.Num()]이다.
 	TArray<EMiniGameCommand> InputMiniGameCommand;
 
-	// 입력을 제출하고 서버 판정을 기다리는 중인지 여부. 기다리는 동안에는 새 미니게임을 시작하지 않는다.
+	// 입력을 제출하고 서버 판정을 기다리는 중인지 여부. 기다리는 동안에는 새 미니게임을 시작하지 않고, 움직일 수 없다.
 	bool bAwaitingResult = false;
 
 	FTimerHandle MiniGameTimerHandle;
