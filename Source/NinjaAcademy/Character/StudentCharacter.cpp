@@ -29,7 +29,7 @@ AStudentCharacter::AStudentCharacter()
 {
 	DisguiseStaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Static Mesh"));
 	DisguiseStaticMeshComponent->SetupAttachment(GetRootComponent());
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Student);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
 
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
@@ -272,7 +272,7 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_Student);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
