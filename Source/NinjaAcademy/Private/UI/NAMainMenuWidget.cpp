@@ -153,9 +153,9 @@ void UNAMainMenuWidget::HandleHostClicked()
 	UNAUIManagerSubsystem* UIManager =
 		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) && HostMenuClass)
+	if (IsValid(UIManager))
 	{
-		UIManager->ShowScreen(HostMenuClass);
+		UIManager->ShowHostMenu();
 	}
 }
 
@@ -172,9 +172,9 @@ void UNAMainMenuWidget::HandleFindClicked()
 	UNAUIManagerSubsystem* UIManager =
 		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) && FindMenuClass)
+	if (IsValid(UIManager))
 	{
-		UIManager->ShowScreen(FindMenuClass);
+		UIManager->ShowFindMenu();
 	}
 }
 
@@ -191,9 +191,9 @@ void UNAMainMenuWidget::HandleJoinClicked()
 	UNAUIManagerSubsystem* UIManager =
 		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) && JoinPopupClass)
+	if (IsValid(UIManager))
 	{
-		UIManager->ShowPopup(JoinPopupClass);
+		UIManager->ShowJoinMenu();
 	}
 }
 

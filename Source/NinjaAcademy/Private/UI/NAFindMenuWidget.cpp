@@ -243,9 +243,8 @@ void UNAFindMenuWidget::HandleBackClicked()
 
 	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) == true &&
-		MainMenuClass)
+	if (IsValid(UIManager) == true)
 	{
-		UIManager->ShowScreen(MainMenuClass);
+		UIManager->ShowMainMenu();
 	}
 }

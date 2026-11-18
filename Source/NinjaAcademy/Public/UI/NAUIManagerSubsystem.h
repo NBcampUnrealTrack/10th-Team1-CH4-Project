@@ -26,6 +26,22 @@ public:
 	virtual void Deinitialize() override;
 	virtual void PlayerControllerChanged(APlayerController* NewPlayerController) override;
 
+	// 메인 메뉴 화면 표시
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	UUserWidget* ShowMainMenu();
+
+	// 방 만들기 화면 표시
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	UUserWidget* ShowHostMenu();
+
+	// 방 찾기 화면 표시
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	UUserWidget* ShowFindMenu();
+
+	// 방 코드 참가 팝업 표시
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	UUserWidget* ShowJoinMenu();
+
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	UUserWidget* ShowEscMenu();
 

@@ -222,10 +222,40 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	case EGamePhase::MainMenu:
 		HideHUD();
 		HideSpectatorPanel();
+		ShowMainMenu();
 		break;
 	default:
 		break;
 	}
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowMainMenu()
+{
+	UClass* WidgetClass = UIDataAsset->MainMenuClass.LoadSynchronous();
+
+	// 이미 메인 메뉴가 떠 있으면 다시 만들지 않는다
+	if (IsValid(CurrentScreen) && CurrentScreen->GetClass() == WidgetClass &&
+		CurrentScreen->IsInViewport())
+	{
+		return CurrentScreen.Get();
+	}
+
+	return ShowScreen(WidgetClass);
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowHostMenu()
+{
+	return ShowScreen(UIDataAsset->HostMenuClass.LoadSynchronous());
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowFindMenu()
+{
+	return ShowScreen(UIDataAsset->FindMenuClass.LoadSynchronous());
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowJoinMenu()
+{
+	return ShowPopup(UIDataAsset->JoinMenuClass.LoadSynchronous());
 }
 
 UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()

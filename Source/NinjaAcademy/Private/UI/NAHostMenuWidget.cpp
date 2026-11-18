@@ -212,9 +212,9 @@ void UNAHostMenuWidget::HandleBackClicked()
 	UNAUIManagerSubsystem* UIManager =
 		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
 
-	if (IsValid(UIManager) && MainMenuClass)
+	if (IsValid(UIManager))
 	{
-		UIManager->ShowScreen(MainMenuClass);
+		UIManager->ShowMainMenu();
 	}
 }
 

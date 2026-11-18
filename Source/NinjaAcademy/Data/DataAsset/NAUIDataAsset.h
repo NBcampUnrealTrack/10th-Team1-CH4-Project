@@ -22,6 +22,18 @@ class NINJAACADEMY_API UNAUIDataAsset : public UDataAsset
 	GENERATED_BODY()
 
 public:
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Menu")
+	TSoftClassPtr<UUserWidget> MainMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Menu")
+	TSoftClassPtr<UUserWidget> HostMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Menu")
+	TSoftClassPtr<UUserWidget> FindMenuClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Menu")
+	TSoftClassPtr<UUserWidget> JoinMenuClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UUserWidget> EscMenuClass;
 
