@@ -12,6 +12,7 @@
 #include "NAAdvancedFriendsGameInstance.generated.h"
 
 class UMapDataAsset;
+class UNAUIDataAsset;
 class USessionManager;
 class UWorld;
 enum class EGameMapType : uint8;
@@ -31,8 +32,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Data")
 	TObjectPtr<UMapDataAsset> MapDataAsset;
 
+	// UI 위젯 클래스 목록
+	UPROPERTY(EditDefaultsOnly, Category = "Data")
+	TObjectPtr<UNAUIDataAsset> UIDataAsset;
+
 public:
 	UNAAdvancedFriendsGameInstance(const FObjectInitializer& ObjectInitializer);
+
+	FORCEINLINE const UNAUIDataAsset* GetUIDataAsset() const { return UIDataAsset; }
 
 protected:
 	virtual void Init() override;

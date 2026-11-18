@@ -124,10 +124,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UNASessionEntryWidget> SessionEntryClass;
 
-	// 돌아갈 메인 메뉴 위젯 클래스
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> MainMenuClass;
-
 	// 방 개수 문구 ({0}: 방 개수)
 	UPROPERTY(EditAnywhere, Category = "FindMenu|Text")
 	FText RoomCountFormat = NSLOCTEXT("NAFindMenu", "RoomCount", "방 {0}개");

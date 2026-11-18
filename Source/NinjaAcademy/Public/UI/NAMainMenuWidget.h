@@ -70,18 +70,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEditableText> NicknameInput;
 
-	// HOST 클릭할 때 표시할 위젯
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> HostMenuClass;
-
-	// FIND 클릭할 때 표시할 위젯
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> FindMenuClass;
-
-	// Join 클릭할 때 표시할 위젯
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> JoinPopupClass;
-
 	UFUNCTION()
 	void HandlePlayerStateReady(const ANAPlayerState* NAPlayerState);
 };
