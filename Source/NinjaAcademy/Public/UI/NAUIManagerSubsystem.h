@@ -13,6 +13,7 @@ class UUserWidget;
 class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
+class UNAUIDataAsset;
 enum class EGamePhase : uint8;
 
 UCLASS()
@@ -81,32 +82,12 @@ public:
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
+	// 위젯 클래스 목록 (GameInstance의 UIDataAsset, GameInstance::Init에서 유효성 보장)
 	UPROPERTY()
-	TSoftClassPtr<UUserWidget> EscMenuClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_EscMenu.WBP_EscMenu_C"))};
-
-	UPROPERTY()
-	TSoftClassPtr<UNAResultWidget> ResultScreenClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_ResultScreen.WBP_ResultScreen_C"))};
-
-	UPROPERTY()
-	TSoftClassPtr<UUserWidget> GameHUDClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_GameHUDWidget.WBP_GameHUDWidget_C"))};
-
-	UPROPERTY()
-	TSoftClassPtr<UUserWidget> LobbyHUDClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_LobbyHUDWidget.WBP_LobbyHUDWidget_C"))};
-
-	UPROPERTY()
-	TSoftClassPtr<UNADisguiseListWidget> DisguiseListClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_DisguiseList.WBP_DisguiseList_C"))};
+	TObjectPtr<const UNAUIDataAsset> UIDataAsset;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNADisguiseListWidget> CurrentDisguiseList;
-
-	UPROPERTY()
-	TSoftClassPtr<UNASpectatorPanelWidget> SpectatorPanelClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_SpectatorPanel.WBP_SpectatorPanel_C"))};
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNASpectatorPanelWidget> CurrentSpectatorPanel = nullptr;
@@ -120,10 +101,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentHUD = nullptr;
 
-	UPROPERTY()
-	TSoftClassPtr<UNACommandInputWidget> CommandInputClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_CommandInput.WBP_CommandInput_C"))};
-
 	// 현재 화면에 표시 중인 커맨드 입력창
 	UPROPERTY(Transient)
 	TObjectPtr<UNACommandInputWidget> CurrentCommandInput = nullptr;
@@ -131,10 +108,6 @@ private:
 	// 현재 화면에 표시 중인 팝업
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentPopup = nullptr;
-
-	UPROPERTY()
-	TSoftClassPtr<UUserWidget> DisguiseFailClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_DisguiseFail.WBP_DisguiseFail_C"))};
 
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentDisguiseFail;
