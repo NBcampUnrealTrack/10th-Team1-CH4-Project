@@ -119,6 +119,9 @@ public:
 	// 세션 설정 업데이트 (반영 성공 여부 반환)
 	bool UpdateSessionSettings(FOnlineSessionSettings& NewSettings);
 
+	// 세션 설정의 방장 닉네임 반환 (값이 없거나 Base64 형식이 아니면 false)
+	static bool GetHostNickname(const FOnlineSessionSettings& Settings, FString& OutHostNickname);
+
 public:
 	// 세션 작업 완료 이벤트
 	FOnCreateSessionComplete OnCreateSessionComplete;

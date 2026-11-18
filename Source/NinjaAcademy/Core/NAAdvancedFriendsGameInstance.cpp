@@ -637,11 +637,10 @@ void UNAAdvancedFriendsGameInstance::UpdateRoomList(
 			continue;
 		}
 
-		// 방장 닉네임 (없으면 Steam 프로필 이름으로 대체)
+		// 방장 닉네임 (Base64를 풀어 복원, 없거나 형식이 맞지 않으면 Steam 프로필 이름으로 대체)
 		FString HostNickname;
 
-		if (Settings.Get(SETTING_HOSTNICKNAME, HostNickname) == false ||
-			HostNickname.IsEmpty() == true)
+		if (USessionManager::GetHostNickname(Settings, HostNickname) == false)
 		{
 			HostNickname = Session.OwningUserName;
 		}

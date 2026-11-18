@@ -4,6 +4,7 @@
 
 #include "OnlineSubsystem.h"
 
+#include "Core/NALobbyStringCodec.h"
 #include "Core/NARoomCodeRule.h"
 #include "Engine/Engine.h"
 #include "Misc/App.h"
@@ -196,9 +197,10 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate, const FSt
 		EOnlineDataAdvertisementType::ViaOnlineService);
 
 	// 방장 닉네임. Steam 프로필 이름 대신 게임 닉네임을 방 목록에 표시하기 위해 사용
+	// 한글 등이 깨지지 않도록 Base64로 인코딩해 저장 (GetHostNickname으로 복원)
 	SessionSettings.Set(
 		SETTING_HOSTNICKNAME,
-		HostNickname,
+		NALobbyStringCodec::Encode(HostNickname),
 		EOnlineDataAdvertisementType::ViaOnlineService);
 
 	CreateSessionDelegateHandle =
@@ -245,6 +247,20 @@ bool USessionManager::FindSessionsByRoomCode(const FString& RoomCode)
 FString USessionManager::GetGameId()
 {
 	return FApp::GetProjectName();
+}
+
+bool USessionManager::GetHostNickname(const FOnlineSessionSettings& Settings, FString& OutHostNickname)
+{
+	OutHostNickname.Reset();
+
+	FString EncodedHostNickname;
+
+	if (Settings.Get(SETTING_HOSTNICKNAME, EncodedHostNickname) == false)
+	{
+		return false;
+	}
+
+	return NALobbyStringCodec::Decode(EncodedHostNickname, OutHostNickname);
 }
 
 bool USessionManager::StartFindSessions(const FString& RoomCode)
