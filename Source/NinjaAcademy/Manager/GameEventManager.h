@@ -128,6 +128,12 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	int32 StudentScore     // NewStudentScore
 );
 
+// 플레이어 변신 대상별 점수 변경 이벤트 (서버와 해당 학생의 클라이언트에서만 발생)
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnPlayerDisguisePointsUpdated,
+	const ANAPlayerState* // NAPlayerState
+);
+
 // 플레이어 Disguising 상태 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerDisguisingStateUpdated,
@@ -205,6 +211,7 @@ public:
 	FOnPlayerReadyStateUpdated OnPlayerReadyStateUpdated;
 
 	FOnPlayerStudentScoreUpdated OnPlayerStudentScoreUpdated;
+	FOnPlayerDisguisePointsUpdated OnPlayerDisguisePointsUpdated;
 	FOnPlayerDisguisingStateUpdated OnPlayerDisguisingStateUpdated;
 	FOnPlayerAliveStateUpdated OnPlayerAliveStateUpdated;
 
