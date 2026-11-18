@@ -52,8 +52,6 @@ public:
 	FORCEINLINE USkillCooldownComponent* GetSkillCooldownComponent() const { return SkillCooldownComponent; };
 
 public:
-	void SetReady(bool bIsReady);
-
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
 	void SetNicknameLocation(FVector NewNicknameLocation);

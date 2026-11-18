@@ -63,22 +63,10 @@ void UDisguiseComponent::HandleDisguiseInput()
 		return;
 	}
 
-	ANAPlayerCharacter* OwnerCharacter = Cast<ANAPlayerCharacter>(GetOwner());
-	if (!IsValid(OwnerCharacter))
-	{
-		return;
-	}
-
 	EGamePhase GamePhase = GameState->GetGamePhase();
 
 	if (NAPlayerState->IsDisguising())
 	{
-		if (GamePhase == EGamePhase::Lobby)
-		{
-			OwnerCharacter->SetReady(false);
-			NAPlayerState->SetReady(false);
-		}
-
 		Undisguise();
 	}
 	else if (GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play)
@@ -167,20 +155,8 @@ void UDisguiseComponent::Disguise(EMiniGameResult MiniGameResult)
 	}
 
 	// 변신 쿨타임은 서버가 미니게임 판정 때 시작한다. (UStudentMinigameComponent::FinishServerSession)
-	const bool bInLobby = IsInLobby();
-
 	NAPlayerState->SetDisguising(true);
 	DisguiseManager->Disguise(OwnerController, TargetActor, MiniGameResult);
-
-	// 로비에서는 변신하면 준비 상태가 된다. (변신을 풀면 HandleDisguiseInput에서 준비가 해제된다)
-	if (bInLobby)
-	{
-		if (ANAPlayerCharacter* OwnerCharacter = GetOwner<ANAPlayerCharacter>())
-		{
-			OwnerCharacter->SetReady(true);
-		}
-		NAPlayerState->SetReady(true);
-	}
 }
 
 void UDisguiseComponent::Undisguise()

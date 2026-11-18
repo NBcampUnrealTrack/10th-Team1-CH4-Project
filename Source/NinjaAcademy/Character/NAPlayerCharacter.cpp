@@ -211,16 +211,6 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 	}
 }
 
-void ANAPlayerCharacter::SetReady(bool bIsReady)
-{
-	if (!IsValid(NAPlayerNameComponent))
-	{
-		return;
-	}
-
-	NAPlayerNameComponent->SetNicknameReady(bIsReady);
-}
-
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 {
 	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
