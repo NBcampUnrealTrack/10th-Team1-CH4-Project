@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 
+#include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
 #include "Core/NAPlayerState.h"
@@ -231,6 +232,24 @@ void ANAPlayerController::RemoveAnimalMappingContext()
 	if (Cast<AStudentCharacter>(NAPlayerCharacter))
 	{
 		Subsystem->RemoveMappingContext(AnimalMappingContext);
+	}
+}
+
+void ANAPlayerController::ResetGameplayInput()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	// 눌림 상태 초기화. Enhanced Input이 진행 중인 액션에 Canceled를 발생시킴
+	FlushPressedKeys();
+
+	// bSendTriggeredEventsWhenInputIsFlushed 옵션이 꺼져 있어 이벤트가 오지 않았을 때의 방지 코드
+	NAPlayerCharacter = GetPawn<ANAPlayerCharacter>();
+	if (IsValid(NAPlayerCharacter))
+	{
+		NAPlayerCharacter->ForceStopRunning();
 	}
 }
 

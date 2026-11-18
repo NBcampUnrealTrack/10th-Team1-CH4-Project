@@ -36,6 +36,9 @@ public:
 	void AddAnimalMappingContext();
 	void RemoveAnimalMappingContext();
 
+	// 플레이어 이동이 무시되는 상황(UI Only 모드, 컷신 등)에 들어갈 때 호출해서 이전 입력을 정리
+	void ResetGameplayInput();
+
 	UFUNCTION(Client, Reliable)
 	void ClientSetSpectateTarget(APlayerState* Target, bool bCanSwitchTarget);
 
