@@ -306,12 +306,17 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		{
 			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
 			{
-				HitStudent->MulticastPlayHitEffects(TargetPoint);
-				HitStudent->OnHitByShuriken();
-
-				if (IsValid(Professor))
+				// 이미 탈락한 학생이면 점수를 주지 않는다. (탈락 처리 직후 같은 학생을 다시 맞힌 경우)
+				if (HitStudent->IsEliminated() == false)
 				{
-					Professor->EliminateStudent();
+					// 피격 이펙트는 학생을 비활성화(OnHitByShuriken)하기 전에 보낸다.
+					HitStudent->MulticastPlayHitEffects(TargetPoint);
+					HitStudent->OnHitByShuriken();
+
+					if (IsValid(Professor))
+					{
+						Professor->EliminateStudent();
+					}
 				}
 			}
 		}

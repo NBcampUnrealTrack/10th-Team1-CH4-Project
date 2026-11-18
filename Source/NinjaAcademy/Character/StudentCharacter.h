@@ -62,7 +62,13 @@ public:
 	// 변신할 자리/회전으로 옮김 (조종하는 클라이언트에서 바로 옮기고 서버도 같게)
 	void MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation);
 	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
+
+	// 수리검에 맞았을 때 서버에서 호출한다. 이미 탈락한 학생이면 아무것도 하지 않는다.
 	void OnHitByShuriken();
+
+	// 이미 탈락 처리된 학생인지 여부
+	// 탈락하면 관전으로 전환되며 possess가 풀려 PlayerState가 사라지므로, PlayerState가 없거나 생존 상태가 아니면 탈락한 것으로 본다.
+	bool IsEliminated() const;
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDisableStudent();

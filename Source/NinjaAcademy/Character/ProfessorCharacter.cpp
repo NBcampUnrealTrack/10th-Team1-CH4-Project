@@ -170,7 +170,7 @@ void AProfessorCharacter::ResetXRaySightCooldown()
 
 void AProfessorCharacter::EliminateStudent()
 {
-	if (!IsValid(GetPlayerState()))
+	if (HasAuthority() == false || !IsValid(GetPlayerState()))
 	{
 		return;
 	}

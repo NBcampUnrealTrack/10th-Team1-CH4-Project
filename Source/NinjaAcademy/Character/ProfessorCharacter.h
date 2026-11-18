@@ -25,6 +25,7 @@ protected:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
+	// 학생을 탈락시켰을 때 교수 점수를 올린다. 서버에서만 호출한다.
 	void EliminateStudent();
 
 	UFUNCTION(NetMulticast, Reliable)
