@@ -135,10 +135,6 @@ private:
 
 	FTimerHandle DisguiseFailTimer;
 
-	UPROPERTY()
-	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass{FSoftObjectPath(
-		TEXT("/Game/NinjaAcademy/UI/WBP_GameSetting.WBP_GameSetting_C"))};
-
 	UPROPERTY(Transient)
 	TObjectPtr<UNAGameSettingWidget> CurrentGameSetting;
 };
