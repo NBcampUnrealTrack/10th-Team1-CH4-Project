@@ -17,6 +17,25 @@ class UNAUIDataAsset;
 class UNAGameSettingWidget;
 enum class EGamePhase : uint8;
 
+// UI 레이어별 ZOrder (값이 클수록 위에 표시)
+enum class ENAUILayer : int32
+{
+	HUD = 0,             // 로비, 게임 HUD
+	CommandInput = 10,   // 커맨드 입력창
+	SpectatorPanel = 20, // 관전 패널
+	DisguiseList = 30,   // 변신 목록
+	GameSetting = 40,    // 게임 설정
+	Notification = 50,   // 변신 실패 등 잠시 표시되는 알림
+	Screen = 60,         // 메뉴, 결과 화면
+	Popup = 100,         // ESC 메뉴, 방 코드 참가 팝업
+};
+
+// UI 레이어를 AddToPlayerScreen에 넘길 ZOrder 값으로 변환
+constexpr int32 ToZOrder(ENAUILayer Layer)
+{
+	return static_cast<int32>(Layer);
+}
+
 UCLASS()
 class NINJAACADEMY_API UNAUIManagerSubsystem : public ULocalPlayerSubsystem
 {

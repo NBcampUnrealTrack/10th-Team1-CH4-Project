@@ -6,9 +6,9 @@
 #include "Character/StudentCharacter.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
-#include "Data/DataAsset/NAUIDataAsset.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Data/DataAsset/NAUIDataAsset.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -16,8 +16,8 @@
 #include "Manager/GameEventManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
-#include "UI/NASpectatorPanelWidget.h"
 #include "UI/NAGameSettingWidget.h"
+#include "UI/NASpectatorPanelWidget.h"
 
 namespace
 {
@@ -285,7 +285,7 @@ void UNAUIManagerSubsystem::ShowDisguiseList()
 	if (UClass* WidgetClass = UIDataAsset->DisguiseListClass.LoadSynchronous())
 	{
 		UNADisguiseListWidget* Widget = CreateWidget<UNADisguiseListWidget>(PC, WidgetClass);
-		if (Widget && Widget->AddToPlayerScreen(5))
+		if (Widget && Widget->AddToPlayerScreen(ToZOrder(ENAUILayer::DisguiseList)))
 		{
 			CurrentDisguiseList = Widget;
 		}
@@ -363,7 +363,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowScreen(
 
 	// 아래는 적용 프로세스에 대한 주석
 	// 새 위젯을 먼저 표시하고 성공 여부 확인
-	if (!NewScreen->AddToPlayerScreen())
+	if (!NewScreen->AddToPlayerScreen(ToZOrder(ENAUILayer::Screen)))
 	{
 		return nullptr;
 	}
@@ -454,7 +454,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowHUD(
 		return nullptr;
 	}
 
-	if (!NewHUD->AddToPlayerScreen(0)) // Z-order
+	if (!NewHUD->AddToPlayerScreen(ToZOrder(ENAUILayer::HUD)))
 	{
 		return nullptr;
 	}
@@ -515,7 +515,7 @@ UNACommandInputWidget* UNAUIManagerSubsystem::ShowCommandInput()
 	}
 
 	// HUD보다 앞에 표시
-	if (!NewCommandInput->AddToPlayerScreen(1))
+	if (!NewCommandInput->AddToPlayerScreen(ToZOrder(ENAUILayer::CommandInput)))
 	{
 		return nullptr;
 	}
@@ -564,7 +564,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
 	if (UClass* WidgetClass = UIDataAsset->SpectatorPanelClass.LoadSynchronous())
 	{
 		UNASpectatorPanelWidget* Widget = CreateWidget<UNASpectatorPanelWidget>(PC, WidgetClass);
-		if (Widget && Widget->AddToPlayerScreen(2))
+		if (Widget && Widget->AddToPlayerScreen(ToZOrder(ENAUILayer::SpectatorPanel)))
 		{
 			CurrentSpectatorPanel = Widget;
 
@@ -635,7 +635,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowPopup(
 	}
 
 	// 기존 화면보다 앞에 팝업 표시
-	if (!NewPopup->AddToPlayerScreen(10))
+	if (!NewPopup->AddToPlayerScreen(ToZOrder(ENAUILayer::Popup)))
 	{
 		return nullptr;
 	}
@@ -740,7 +740,7 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 	}
 
 	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, UIDataAsset->DisguiseFailClass.Get());
-	CurrentDisguiseFail->AddToPlayerScreen();
+	CurrentDisguiseFail->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification));
 
 	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
 																							{
@@ -765,7 +765,7 @@ void UNAUIManagerSubsystem::ShowGameSetting(bool bEditable)
 	}
 
 	CurrentGameSetting = CreateWidget<UNAGameSettingWidget>(PC, WidgetClass);
-	CurrentGameSetting->AddToPlayerScreen();
+	CurrentGameSetting->AddToPlayerScreen(ToZOrder(ENAUILayer::GameSetting));
 	CurrentGameSetting->SetEditable(bEditable);
 
 	if (bEditable)
