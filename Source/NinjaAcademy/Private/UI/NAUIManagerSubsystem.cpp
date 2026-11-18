@@ -4,7 +4,9 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Character/StudentCharacter.h"
+#include "Core/NAAdvancedFriendsGameInstance.h"
 #include "Core/NAGameState.h"
+#include "Data/DataAsset/NAUIDataAsset.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
@@ -36,6 +38,11 @@ void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	if (UGameInstance* GameInstance = GetLocalPlayer()->GetGameInstance())
 	{
+		if (const UNAAdvancedFriendsGameInstance* NAGameInstance = Cast<UNAAdvancedFriendsGameInstance>(GameInstance))
+		{
+			UIDataAsset = NAGameInstance->GetUIDataAsset();
+		}
+
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
@@ -107,7 +114,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		{
 			CloseCurrentScreen();
 		}
-		ShowHUD(LobbyHUDClass.LoadSynchronous());
+		ShowHUD(UIDataAsset->LobbyHUDClass.LoadSynchronous());
 		HideSpectatorPanel();
 		break;
 	case EGamePhase::Finished:
@@ -211,21 +218,51 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	}
 	case EGamePhase::Preparation:
 	case EGamePhase::Play:
-		ShowHUD(GameHUDClass.LoadSynchronous());
+		ShowHUD(UIDataAsset->GameHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::MainMenu:
 		HideHUD();
 		HideSpectatorPanel();
+		ShowMainMenu();
 		break;
 	default:
 		break;
 	}
 }
 
+UUserWidget* UNAUIManagerSubsystem::ShowMainMenu()
+{
+	UClass* WidgetClass = UIDataAsset->MainMenuClass.LoadSynchronous();
+
+	// 이미 메인 메뉴가 떠 있으면 다시 만들지 않는다
+	if (IsValid(CurrentScreen) && CurrentScreen->GetClass() == WidgetClass &&
+		CurrentScreen->IsInViewport())
+	{
+		return CurrentScreen.Get();
+	}
+
+	return ShowScreen(WidgetClass);
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowHostMenu()
+{
+	return ShowScreen(UIDataAsset->HostMenuClass.LoadSynchronous());
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowFindMenu()
+{
+	return ShowScreen(UIDataAsset->FindMenuClass.LoadSynchronous());
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowJoinMenu()
+{
+	return ShowPopup(UIDataAsset->JoinMenuClass.LoadSynchronous());
+}
+
 UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
-	return ShowPopup(EscMenuClass.LoadSynchronous());
+	return ShowPopup(UIDataAsset->EscMenuClass.LoadSynchronous());
 }
 
 void UNAUIManagerSubsystem::ShowDisguiseList()
@@ -245,7 +282,7 @@ void UNAUIManagerSubsystem::ShowDisguiseList()
 	}
 
 	HideDisguiseList();
-	if (UClass* WidgetClass = DisguiseListClass.LoadSynchronous())
+	if (UClass* WidgetClass = UIDataAsset->DisguiseListClass.LoadSynchronous())
 	{
 		UNADisguiseListWidget* Widget = CreateWidget<UNADisguiseListWidget>(PC, WidgetClass);
 		if (Widget && Widget->AddToPlayerScreen(5))
@@ -267,7 +304,7 @@ void UNAUIManagerSubsystem::HideDisguiseList()
 UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,
 														 const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors)
 {
-	UClass* WidgetClass = ResultScreenClass.LoadSynchronous();
+	UClass* WidgetClass = UIDataAsset->ResultScreenClass.LoadSynchronous();
 	if (!WidgetClass)
 	{
 		return nullptr;
@@ -446,7 +483,7 @@ void UNAUIManagerSubsystem::HideHUD()
 // 커맨드 입력 UI 표시
 UNACommandInputWidget* UNAUIManagerSubsystem::ShowCommandInput()
 {
-	UClass* WidgetClass = CommandInputClass.LoadSynchronous();
+	UClass* WidgetClass = UIDataAsset->CommandInputClass.LoadSynchronous();
 
 	if (!WidgetClass)
 	{
@@ -498,7 +535,7 @@ UNACommandInputWidget* UNAUIManagerSubsystem::ShowCommandInput()
 // 관전 패널 표시
 UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
 {
-	if (!SpectatorPanelClass)
+	if (!UIDataAsset->SpectatorPanelClass)
 	{
 		return nullptr;
 	}
@@ -524,7 +561,7 @@ UUserWidget* UNAUIManagerSubsystem::ShowSpectatorPanel()
 	}
 
 	HideSpectatorPanel();
-	if (UClass* WidgetClass = SpectatorPanelClass.LoadSynchronous())
+	if (UClass* WidgetClass = UIDataAsset->SpectatorPanelClass.LoadSynchronous())
 	{
 		UNASpectatorPanelWidget* Widget = CreateWidget<UNASpectatorPanelWidget>(PC, WidgetClass);
 		if (Widget && Widget->AddToPlayerScreen(2))
@@ -695,14 +732,14 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 		CurrentDisguiseFail->RemoveFromParent();
 	}
 
-	DisguiseFailClass.LoadSynchronous();
-	UClass* WidgetClass = DisguiseFailClass.Get();
-	if (WidgetClass == nullptr)
+	UIDataAsset->DisguiseFailClass.LoadSynchronous();
+
+	if (UIDataAsset->DisguiseFailClass.Get() == nullptr)
 	{
 		return;
 	}
 
-	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, WidgetClass);
+	CurrentDisguiseFail = CreateWidget<UUserWidget>(PC, UIDataAsset->DisguiseFailClass.Get());
 	CurrentDisguiseFail->AddToPlayerScreen();
 
 	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()

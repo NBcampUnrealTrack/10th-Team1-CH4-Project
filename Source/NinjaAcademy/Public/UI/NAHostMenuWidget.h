@@ -98,10 +98,6 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UNAButton> Btn_Back;
 
-	// 돌아갈 메인 메뉴 위젯 클래스
-	UPROPERTY(EditDefaultsOnly, Category = "UI")
-	TSubclassOf<UUserWidget> MainMenuClass;
-
 protected:
 	UFUNCTION()
 	void HandleBackClicked();
