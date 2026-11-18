@@ -67,6 +67,9 @@ private:
 	// 상태에 맞는 행동 패널 반환
 	UWidget* GetActionPanel(EGameHUDActionState ActionState) const;
 
+	// 행동 패널 표시 여부 설정
+	void SetActionPanelsVisible(bool bVisible);
+
 	// 남은 시간 표시 상태 적용 (시간 패널 색, 단계 패널). 상태가 바뀔 때만 적용
 	void ApplyTimerState(EGameHUDTimerState TimerState);
 

@@ -241,6 +241,10 @@ void UNAGameHUDWidget::HandleAliveStudentCountUpdated(int32 NewAliveStudentCount
 void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
 {
 	UnbindPlayerForm();
+
+	// 관전 등으로 조종하는 Pawn이 없으면 행동 패널을 숨김
+	SetActionPanelsVisible(NewPawn != nullptr);
+
 	if (!NewPawn)
 	{
 		return;
@@ -310,5 +314,15 @@ UWidget* UNAGameHUDWidget::GetActionPanel(EGameHUDActionState ActionState) const
 		return ActionPanel_Object;
 	default:
 		return nullptr;
+	}
+}
+
+void UNAGameHUDWidget::SetActionPanelsVisible(bool bVisible)
+{
+	if (WS_ActionPanels)
+	{
+		WS_ActionPanels->SetVisibility(bVisible
+										   ? ESlateVisibility::Visible
+										   : ESlateVisibility::Hidden);
 	}
 }
