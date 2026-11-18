@@ -12,36 +12,13 @@
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/SkillType.h"
-#include "Manager/GameEventManager.h"
-#include "Manager/GameSettingManager.h"
-#include "Manager/PlayerEventManager.h"
 
 AProfessorCharacter::AProfessorCharacter()
-	: bCanXRaySight(true)
 {
-	if (IsValid(GetWorld()))
-	{
-		GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
-	}
-
 	ProfessorAttackComponent = CreateDefaultSubobject<UProfessorAttackComponent>(TEXT("ProfessorAttackComponent"));
 	ProfessorByakuganComponent = CreateDefaultSubobject<UProfessorByakuganComponent>(TEXT("ProfessorByakuganComponent"));
 
 	bUseControllerRotationYaw = true; // 교수는 항상 카메라 방향으로 몸을 돌려야 함.
-}
-
-void AProfessorCharacter::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (IsValid(GetGameInstance()))
-	{
-		UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-		if (IsValid(GameSettingManager))
-		{
-			XRaySightCooldown = GameSettingManager->GetProfessorSkillCooldown();
-		}
-	}
 }
 
 void AProfessorCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -106,23 +83,19 @@ void AProfessorCharacter::PlayAttackMontage()
 
 void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 {
-	if (!IsLocallyControlled() || !IsValid(GetWorld()) || !bCanXRaySight)
+	if (!IsLocallyControlled() || !IsValid(ProfessorByakuganComponent))
 	{
 		return;
 	}
 
-	bCanXRaySight = false;
-
-	GetWorld()->GetTimerManager().SetTimer(XRaySightTimer, this, &AProfessorCharacter::ResetXRaySightCooldown, XRaySightCooldown, false);
-
-	// 스킬 슬롯 위젯에 쿨타임 시작 알림
-	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
+	// 쓸 수 없는 단계, 쿨타임 중, 서버 응답 대기 중이면 요청하지 않는다. (최종 판정은 서버가 한다)
+	if (ProfessorByakuganComponent->CanUseByakugan() == false)
 	{
-		PlayerEventManager->NotifySkillCooldownStarted(ESkillType::XRay, XRaySightCooldown);
+		return;
 	}
 
-	// connect X-ray sight component
-	ProfessorByakuganComponent->ActivateByakuganSkill();
+	// 서버가 승인한 뒤에 연출과 하이라이트를 실행한다. 쿨타임 UI는 서버 쿨타임이 복제되면 시작된다.
+	ProfessorByakuganComponent->RequestByakugan();
 }
 
 void AProfessorCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
@@ -153,19 +126,6 @@ void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)
 void AProfessorCharacter::DeactivateXRay(const FInputActionValue& InValue)
 {
 	ProfessorByakuganComponent->DeactivateActorXRay();
-}
-
-void AProfessorCharacter::ResetXRaySightCooldown()
-{
-	GetWorld()->GetTimerManager().ClearTimer(XRaySightTimer);
-
-	bCanXRaySight = true;
-
-	// 스킬 슬롯 위젯에 쿨타임 초기화 알림
-	if (UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(this))
-	{
-		PlayerEventManager->NotifySkillCooldownReset(ESkillType::XRay);
-	}
 }
 
 void AProfessorCharacter::EliminateStudent()
