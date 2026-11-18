@@ -6,6 +6,7 @@
 #include "Core/NAPlayerState.h"
 #include "Core/NARoomCodeRule.h"
 #include "Data/DataAsset/MapDataAsset.h"
+#include "Data/DataAsset/NAUIDataAsset.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -32,6 +33,9 @@ void UNAAdvancedFriendsGameInstance::Init()
 
 	// MapDataAsset 검증
 	checkf(IsValid(MapDataAsset) == true, TEXT("[Map Data] MapDataAsset is invalid"));
+
+	// UIDataAsset 검증
+	checkf(IsValid(UIDataAsset) == true, TEXT("[UI Data] UIDataAsset is invalid"));
 
 	SessionManager = GetSubsystem<USessionManager>();
 
