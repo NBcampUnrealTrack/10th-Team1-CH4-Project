@@ -757,3 +757,49 @@ void UNAUIManagerSubsystem::HideGameSetting()
 		PC->bShowMouseCursor = false;
 	}
 }
+
+void UNAUIManagerSubsystem::ShowGameSetting(bool bEditable)
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (PC == nullptr || CurrentGameSetting != nullptr)
+	{
+		return;
+	}
+
+	GameSettingClass.LoadSynchronous();
+	UClass* WidgetClass = GameSettingClass.Get();
+	if (WidgetClass == nullptr)
+	{
+		return;
+	}
+
+	CurrentGameSetting = CreateWidget<UNAGameSettingWidget>(PC, WidgetClass);
+	CurrentGameSetting->AddToPlayerScreen();
+	CurrentGameSetting->SetEditable(bEditable);
+
+	if (bEditable)
+	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(InputMode);
+		PC->bShowMouseCursor = true;
+	}
+}
+
+void UNAUIManagerSubsystem::HideGameSetting()
+{
+	if (CurrentGameSetting == nullptr)
+	{
+		return;
+	}
+
+	CurrentGameSetting->RemoveFromParent();
+	CurrentGameSetting = nullptr;
+
+	if (APlayerController* PC = GetLocalPlayer()->GetPlayerController(GetWorld()))
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+}
