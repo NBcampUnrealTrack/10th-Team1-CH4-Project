@@ -6,7 +6,7 @@
 
 #include "Data/Enum/GamePhase.h"
 #include "GameFramework/GameStateBase.h"
-
+#include "Data/Struct/NAEditableData.h"
 #include "NAGameState.generated.h"
 
 class UGameEventManager;
@@ -216,4 +216,16 @@ public:
 	FORCEINLINE int32 GetMinPassScore() const { return MinPassScore; }
 
 	void SetMinPassScore(int32 NewMinPassScore);
+
+public:
+	FORCEINLINE const FNAEditableData& GetEditableData() const { return NAEditableData; }
+
+	void SetEditableData(const FNAEditableData& NewData);
+
+protected:
+	UFUNCTION()
+	void OnRep_EditableData();
+
+	UPROPERTY(ReplicatedUsing = OnRep_EditableData)
+	FNAEditableData NAEditableData;
 };

@@ -6,7 +6,7 @@
 
 #include "Data/Enum/RoleType.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-
+#include "Data/Struct/NAEditableData.h"
 #include "GameEventManager.generated.h"
 
 class UNASaveGame;
@@ -164,6 +164,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	bool // bIsAllowed
 );
 
+// 게임 셋팅 변경 이벤트
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnEditableDataUpdated,
+	const FNAEditableData&
+);
+
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
 {
@@ -208,4 +214,7 @@ public:
 
 	/* 멀티플레이 이벤트 */
 	FOnJoinInProgressAllowedChanged OnJoinInProgressAllowedChanged;
+
+	// 게임 셋팅 변경 이벤트
+	FOnEditableDataUpdated OnEditableDataUpdated;
 };
