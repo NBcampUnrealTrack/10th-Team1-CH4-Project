@@ -123,7 +123,16 @@ void ANAPlayerCharacter::BeginPlay()
 
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
+
+	// 캐릭터끼리의 충돌은 캡슐이 아니라 메시가 맡는다. (학생, 교수 공통 / AI도 같은 방식)
+	//  - 캡슐: Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
+	//  - 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
+	GetMesh()->SetCollisionObjectType(ECC_Pawn);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐 (위에는 낙하로 착지)
+	GetMesh()->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
 
 	StartLocation = GetActorLocation();
 
@@ -475,10 +484,9 @@ void ANAPlayerCharacter::OnRep_SetPlayerCollision()
 	}
 
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetMesh()->SetCollisionObjectType(ECC_Student);
+	GetMesh()->SetCollisionObjectType(ECC_Pawn);
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Block);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 void ANAPlayerCharacter::OnRep_SetNicknameLocation()

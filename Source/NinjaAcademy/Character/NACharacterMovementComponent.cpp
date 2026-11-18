@@ -7,10 +7,17 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/GameInstance.h"
 #include "Engine/OverlapResult.h"
+#include "GameFramework/Pawn.h"
 #include "Manager/GameSettingManager.h"
 #include "PhysicsEngine/AggregateGeom.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
+
+namespace
+{
+// 다른 캐릭터에 막혔을 때 맞닿지 않고 이만큼(cm) 떨어져 멈춤 (맞닿은 채로 서면 매 틱 닿음 판정이 흔들림)
+constexpr float PawnBlockGap = 0.1f;
+}
 
 // ============================================================
 // 1. 이동 / 회전 검사 (CMC의 모든 이동과 회전이 여기를 거침)
@@ -22,12 +29,65 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 	const UPrimitiveComponent* Body = GetBodyComponent();
 	const FTransform OldTransform = UpdatedComponent->GetComponentTransform();
 
-	// 1) 캡슐로 원래대로 이동/회전
-	const bool bMoved = Super::MoveUpdatedComponentImpl(Delta, NewRotation, bSweep, OutHit, Teleport);
+	// 검사 안 하는 경우: 순간이동 / Sweep 없이 강제로 옮김 / 다른 사람 화면의 캐릭터(서버가 이미 검사함)
+	const bool bCheckBody = CharacterOwner != nullptr && Teleport == ETeleportType::None && (bSweep || Delta.IsNearlyZero())
+		&& CharacterOwner->GetLocalRole() != ROLE_SimulatedProxy;
 
-	// 검사 안 하는 경우: 변신 안 함 / 순간이동 / Sweep 없이 강제로 옮김 / 다른 사람 화면의 캐릭터(서버가 이미 검사함)
-	if (Body == nullptr || Teleport != ETeleportType::None || (bSweep == false && Delta.IsNearlyZero() == false)
-		|| CharacterOwner->GetLocalRole() == ROLE_SimulatedProxy)
+	// 0) 캐릭터끼리: 캡슐은 다른 캐릭터를 무시하므로, 메시 모양으로 먼저 닿는 곳까지만 이동하도록 줄인다.
+	//    줄인 이동은 "그 지점에서 막혔다"는 닿음 정보와 함께 CMC에 돌려주므로, 벽에 막힌 것처럼 미끄러지거나 제자리에 선다.
+	FVector MoveDelta = Delta;
+	float PawnTime = 1.f; // 요청한 이동 중 어디까지 갈 수 있는가 (0~1)
+	FHitResult PawnHit;
+	if (bCheckBody && Delta.IsNearlyZero() == false)
+	{
+		const UPrimitiveComponent* PawnBody = GetPawnBodyComponent(Body);
+		if (PawnBody != nullptr)
+		{
+			PawnTime = SweepBodyAgainstPawns(PawnBody, Delta, PawnHit);
+		}
+
+		// 낙하 중이면: 캡슐이 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시 위에 닿는지도 본다.
+		if (IsFalling() && Delta.Z < 0.f)
+		{
+			FHitResult LandingHit;
+			const float LandingTime = SweepLanding(Delta, LandingHit);
+			if (LandingTime < PawnTime)
+			{
+				PawnTime = LandingTime;
+				PawnHit = LandingHit;
+			}
+		}
+
+		if (PawnTime < 1.f)
+		{
+			PawnTime = static_cast<float>(FMath::Max(0.0, PawnTime - PawnBlockGap / Delta.Size())); // 살짝 떨어져서 멈춤
+			MoveDelta = Delta * PawnTime;
+		}
+	}
+
+	// 1) 캡슐로 이동/회전 (캡슐은 다른 캐릭터를 무시하므로 월드만 막는다)
+	const bool bMoved = Super::MoveUpdatedComponentImpl(MoveDelta, NewRotation, bSweep, OutHit, Teleport);
+
+	// 줄인 이동의 닿음 정보를, 요청한 이동 기준으로 CMC에 돌려줌
+	if (PawnTime < 1.f && OutHit != nullptr)
+	{
+		if (OutHit->bBlockingHit)
+		{
+			OutHit->Time *= PawnTime; // 월드가 더 먼저 막음
+		}
+		else
+		{
+			*OutHit = PawnHit;
+			OutHit->Time = PawnTime;
+			OutHit->bStartPenetrating = false;
+			OutHit->Location = UpdatedComponent->GetComponentLocation(); // 막힌 순간의 캡슐 위치
+			OutHit->TraceStart = OldTransform.GetLocation();
+			OutHit->TraceEnd = OldTransform.GetLocation() + Delta;
+		}
+	}
+
+	// 변신 메시(벽 검사: 동물, AI, 물체)가 없거나 검사 안 하는 이동이면 끝
+	if (Body == nullptr || bCheckBody == false)
 	{
 		return bMoved;
 	}
@@ -177,6 +237,13 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 				continue;
 			}
 
+			// 메시(동물/AI)가 다른 캐릭터에 닿은 것은 여기서 막지 않음 (위 이동 전 검사가 처리)
+			// 여기서 이동을 되돌리면 서로 밀 때 떨리고, 상대 위에 올라서는 것도 방해한다. (물체 변신 상자 검사는 그대로)
+			if (Body->IsA<USkeletalMeshComponent>() && Cast<APawn>(Overlap.GetActor()) != nullptr)
+			{
+				continue;
+			}
+
 			// MTD = 겹침을 풀려면 어느 방향(= 닿은 면의 바깥 방향)으로 몇 cm 밀어야 하는지
 			FMTDResult MTD;
 			if (Overlap.GetComponent()->ComputePenetration(MTD, Shape.Shape, Shape.Location, Shape.Rotation) == false)
@@ -199,7 +266,146 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 }
 
 // ============================================================
-// 4. 매 틱: 경사 기울이기 + 디버그
+// 4. 캐릭터끼리 충돌 (캡슐은 Pawn을 무시 → 메시 모양으로 서로 막음 / 올라서기)
+// ============================================================
+
+const UPrimitiveComponent* UNACharacterMovementComponent::GetPawnBodyComponent(const UPrimitiveComponent* DisguiseBody) const
+{
+	// 동물 변신 / AI: 변신 메시(= 자기 스켈레탈 메시). 물체 변신(스태틱 메시)은 벽 검사에서 따로 하므로 여기서는 제외
+	if (DisguiseBody != nullptr)
+	{
+		return DisguiseBody->IsA<USkeletalMeshComponent>() ? DisguiseBody : nullptr;
+	}
+
+	// 학생, 교수 모습: 자기 스켈레탈 메시 (메시 콜리전이 꺼져 있으면 검사 안 함: 준비 시간, 물체 변신 중)
+	const UPrimitiveComponent* Mesh = CharacterOwner ? CharacterOwner->GetMesh() : nullptr;
+	return (Mesh != nullptr && Mesh->IsCollisionEnabled()) ? Mesh : nullptr;
+}
+
+float UNACharacterMovementComponent::SweepBodyAgainstPawns(const UPrimitiveComponent* Body, const FVector& Delta, FHitResult& OutHit) const
+{
+	// 무시: 자기 자신 / 캡슐이 무시 중인 액터
+	FComponentQueryParams Params(SCENE_QUERY_STAT(NAPawnSweep), CharacterOwner);
+	Params.AddIgnoredActors(UpdatedPrimitive->GetMoveIgnoreActors());
+	const ECollisionChannel Channel = Body->GetCollisionObjectType(); // 무엇에 막히는지는 메시 Collision 설정을 따름
+	const FCollisionResponseParams ResponseParams(Body->GetCollisionResponseToChannels());
+
+	TArray<FBodyShape> Shapes;
+	GetBodyShapes(Body, UpdatedComponent->GetComponentTransform(), Shapes);
+
+	float BlockedTime = 1.f;
+	for (const FBodyShape& Shape : Shapes)
+	{
+		TArray<FHitResult> Hits;
+		GetWorld()->SweepMultiByChannel(Hits, Shape.Location, Shape.Location + Delta, Shape.Rotation, Channel, Shape.Shape, Params, ResponseParams);
+
+		for (const FHitResult& Hit : Hits)
+		{
+			// 캐릭터만 (벽은 캡슐과 위의 벽 검사가 담당)
+			if (Hit.bBlockingHit == false || Cast<APawn>(Hit.GetActor()) == nullptr)
+			{
+				continue;
+			}
+
+			// 면이 위를 봄(걸을 수 있는 기울기) = 상대 머리, 등 같은 곳 → 올라서는 것은 캡슐 담당이라 무시
+			if (Hit.Normal.Z >= GetWalkableFloorZ())
+			{
+				continue;
+			}
+
+			float HitTime = Hit.Time;
+			if (Hit.bStartPenetrating)
+			{
+				// 이미 겹쳐 있음: 더 깊이 들어가는 방향이면 막고, 빠져나오거나 옆으로 가면 통과
+				if (FVector::DotProduct(Delta, Hit.Normal) >= 0.f)
+				{
+					continue;
+				}
+				HitTime = 0.f;
+			}
+
+			if (HitTime < BlockedTime)
+			{
+				BlockedTime = HitTime;
+				OutHit = Hit;
+			}
+		}
+	}
+
+	return BlockedTime;
+}
+
+float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResult& OutHit) const
+{
+	FComponentQueryParams Params(SCENE_QUERY_STAT(NALandingSweep), CharacterOwner);
+	Params.AddIgnoredActors(UpdatedPrimitive->GetMoveIgnoreActors());
+
+	// 캡슐은 Pawn을 무시하지만, 착지 검사에서만 Pawn을 막는 것으로 취급해서 캐릭터의 메시에 닿게 한다.
+	FCollisionResponseParams ResponseParams(UpdatedPrimitive->GetCollisionResponseToChannels());
+	ResponseParams.CollisionResponse.SetResponse(ECC_Pawn, ECR_Block);
+
+	const FVector Start = UpdatedComponent->GetComponentLocation();
+	TArray<FHitResult> Hits;
+	GetWorld()->SweepMultiByChannel(Hits, Start, Start + Delta, UpdatedComponent->GetComponentQuat(), UpdatedComponent->GetCollisionObjectType(),
+		GetPawnCapsuleCollisionShape(SHRINK_None), Params, ResponseParams);
+
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.bBlockingHit == false)
+		{
+			continue;
+		}
+
+		// 월드나 올라설 수 없는 캐릭터가 먼저 막으면 착지 없음 (평소 이동이 처리)
+		const APawn* HitPawn = Cast<APawn>(Hit.GetActor());
+		if (HitPawn == nullptr || HitPawn->CanBeBaseForCharacter(CharacterOwner) == false || Hit.bStartPenetrating || IsWalkable(Hit) == false)
+		{
+			return 1.f;
+		}
+
+		OutHit = Hit;
+		return Hit.Time;
+	}
+
+	return 1.f;
+}
+
+bool UNACharacterMovementComponent::FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
+	const FCollisionShape& CollisionShape, const FCollisionQueryParams& Params, const FCollisionResponseParams& ResponseParam) const
+{
+	// 1) 평소 바닥 (월드)
+	bool bBlocking = Super::FloorSweepTest(OutHit, Start, End, TraceChannel, CollisionShape, Params, ResponseParam);
+
+	// 2) 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시도 바닥으로 인정
+	//    캡슐은 Pawn을 무시하므로, 바닥 검사에서만 Pawn을 막는 것으로 취급한다.
+	FCollisionResponseParams PawnResponse = ResponseParam;
+	PawnResponse.CollisionResponse.SetResponse(ECC_Pawn, ECR_Block);
+
+	TArray<FHitResult> Hits;
+	GetWorld()->SweepMultiByChannel(Hits, Start, End, FQuat::Identity, TraceChannel, CollisionShape, Params, PawnResponse);
+
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.bBlockingHit == false)
+		{
+			continue;
+		}
+
+		// 가장 가까운 막는 것이 올라설 수 있는 캐릭터이고, 월드 바닥보다 가까우면 그걸 바닥으로 씀
+		const APawn* HitPawn = Cast<APawn>(Hit.GetActor());
+		if (HitPawn != nullptr && HitPawn->CanBeBaseForCharacter(CharacterOwner) && (bBlocking == false || Hit.Time < OutHit.Time))
+		{
+			OutHit = Hit;
+			bBlocking = true;
+		}
+		break;
+	}
+
+	return bBlocking;
+}
+
+// ============================================================
+// 5. 매 틱: 경사 기울이기 + 디버그
 // ============================================================
 
 void UNACharacterMovementComponent::UpdateSlopeTilt(UPrimitiveComponent* Body, float DeltaTime)

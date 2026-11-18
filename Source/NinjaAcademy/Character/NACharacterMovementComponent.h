@@ -14,6 +14,14 @@
  *  2. 변신 메시가 벽에 전보다 더 깊이 박혔으면 → 되돌리고 "막혔다"고 알려줌
  *     (바닥, 경사로, 계단처럼 위를 보는 면은 캡슐 담당이라 무시)
  *
+ * 캐릭터끼리 (학생, 교수, AI)
+ *  - 캡슐은 Pawn을 무시하고, 메시가 Pawn 타입 + Pawn Block → 캐릭터끼리는 캡슐이 아니라 메시 모양으로 부딪힌다.
+ *  - 이동 전에 메시 모양들을 이동 방향으로 쓸어서, 다른 캐릭터의 메시에 먼저 닿는 곳까지만 이동하고 그 닿음 정보를 CMC에 준다.
+ *    → 벽에 막힌 것과 같이 미끄러지거나 제자리에 서서 애니메이션만 재생된다. (되돌리지 않으므로 떨리지 않음)
+ *  - 올라서기: 캡슐은 다른 캐릭터를 무시하지만, 바닥 검사와 낙하 착지에서만 "올라설 수 있는 캐릭터"
+ *    (CanBeBaseForCharacter: 변신한 플레이어, AI)의 메시를 바닥으로 인정한다.
+ *  - 물체 변신(스태틱 메시)은 기존 검사를 그대로 쓴다.
+ *
  * 매 틱: 밟은 바닥 기울기에 맞춰 메시만 기울임 (보이는 것만)
  *
  * 네트워크: 서버/클라가 같은 검사를 하므로 부모 CMC 예측/보정이 그대로 동작
@@ -40,6 +48,8 @@ protected:
 	virtual void BeginPlay() override;
 	virtual bool MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,
 		FHitResult* OutHit = nullptr, ETeleportType Teleport = ETeleportType::None) override;
+	virtual bool FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
+		const struct FCollisionShape& CollisionShape, const struct FCollisionQueryParams& Params, const struct FCollisionResponseParams& ResponseParam) const override;
 	virtual void ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds) override;
 	virtual void PhysicsRotation(float DeltaTime) override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
@@ -69,6 +79,15 @@ private:
 
 	// 변신 메시 (플레이어: 변신 상태에 따라 / AI 동물: SkeletalMesh / 없으면 nullptr)
 	UPrimitiveComponent* GetBodyComponent() const;
+
+	// 캐릭터끼리 충돌을 맡는 스켈레탈 메시 (학생, 교수, AI, 동물 변신 모두 자기 메시 / 메시 콜리전이 꺼져 있거나 물체 변신이면 nullptr)
+	const UPrimitiveComponent* GetPawnBodyComponent(const UPrimitiveComponent* DisguiseBody) const;
+
+	// 메시 모양들을 Delta만큼 쓸어서 다른 캐릭터의 메시에 처음 막히는 지점을 구함 (0~1, 안 막히면 1)
+	float SweepBodyAgainstPawns(const UPrimitiveComponent* Body, const FVector& Delta, FHitResult& OutHit) const;
+
+	// 낙하 중 캡슐이 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시 위에 닿는 지점을 구함 (0~1, 안 닿으면 1)
+	float SweepLanding(const FVector& Delta, FHitResult& OutHit) const;
 
 	// 캡슐이 CapsuleTransform에 있을 때의 검사 모양들
 	//  - 동물: Physics Asset 캡슐들 (다리 제외)

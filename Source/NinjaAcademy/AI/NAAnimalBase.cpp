@@ -1,17 +1,18 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "AI/NAAnimalBase.h"
+
+#include "DrawDebugHelpers.h"
 #include "NAAIController.h"
 #include "NinjaAcademy.h"
+
 #include "Character/NACharacterMovementComponent.h"
-#include "Components/CapsuleComponent.h"
 #include "Component/AnimalCryingComponent.h"
 #include "Component/AnimalHiComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
-#include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UNACharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -64,6 +65,15 @@ void ANAAnimalBase::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 캐릭터끼리의 충돌은 캡슐이 아니라 메시가 맡는다. (플레이어와 같은 방식)
+	//  - 캡슐: Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
+	//  - 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
+	// BP에 저장된 콜리전 값이 생성자 값을 덮어쓸 수 있어서, 플레이어처럼 BeginPlay에서 적용한다.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	GetMesh()->SetCollisionObjectType(ECC_Pawn);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐 (위에는 낙하로 착지)
+	GetMesh()->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
 }
 
 bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
@@ -92,7 +102,7 @@ void ANAAnimalBase::ApplyAnimalData()
 {
 	UDisguiseAnimalDataAsset* AnimalDataAsset = Cast<UDisguiseAnimalDataAsset>(DisguiseDataAsset);
 
-	//checkf(AnimalDataAsset, TEXT("AnimalDataAsset is null"));
+	// checkf(AnimalDataAsset, TEXT("AnimalDataAsset is null"));
 	if (AnimalDataAsset == nullptr)
 	{
 		return;
@@ -153,6 +163,3 @@ void ANAAnimalBase::UnHighlightActor()
 {
 	GetMesh()->SetRenderCustomDepth(false);
 }
-
-
-
