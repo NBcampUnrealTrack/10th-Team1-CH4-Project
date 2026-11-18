@@ -19,8 +19,8 @@ class UNAUIManagerSubsystem;
  * 변신 미니게임
  *
  * 흐름: 시작 요청(TryDisguise) → 서버 검증 후 커맨드 생성(ServerRequestMiniGame) → 클라이언트 입력 → 입력 제출(SubmitMiniGame)
- *       → 서버 판정 후 결과 통보(ClientFinishMiniGame) → Partial/Success면 변신
- * - 서버: 변신 대상, 커맨드, 제한시간을 세션으로 기억하고, 제출된 입력으로 결과를 판정한다. 변신 쿨타임도 서버가 시작한다.
+ *       → 서버 판정, Partial/Success면 서버가 변신 적용 → 결과 통보(ClientFinishMiniGame)
+ * - 서버: 변신 대상, 커맨드, 제한시간을 세션으로 기억하고, 제출된 입력으로 결과를 판정한다. 변신 적용과 변신 쿨타임도 서버가 처리한다.
  * - 소유 클라이언트: 미니게임 UI와 입력만 담당한다. 결과는 서버 응답으로만 정해진다.
  */
 // TODO: character가 아니라 controller에 붙이는 게 더 맞는 것 같기도 하다. 생각해보고 추후 수정.
@@ -88,7 +88,7 @@ protected:
 	UFUNCTION(Client, Reliable)
 	void ClientRejectMiniGame();
 
-	// 서버의 판정 결과. Partial/Success면 변신한다.
+	// 서버의 판정 결과. 변신은 서버가 이미 적용했으므로 여기서는 결과 표시만 한다.
 	// 제출 전에 서버 제한시간이 먼저 끝나면 진행 중에도 도착할 수 있다. (Fail)
 	UFUNCTION(Client, Reliable)
 	void ClientFinishMiniGame(EMiniGameResult Result, int32 CorrectCount, int32 TotalCount);
@@ -107,7 +107,7 @@ private:
 	// 서버가 보낸 커맨드로 미니게임 UI와 제한시간 타이머를 시작한다.
 	void StartMiniGame(float TimeLimit);
 
-	// 입력한 커맨드를 서버에 제출하고 결과를 기다린다.
+	// 입력한 커맨드를 서버에 제출하고 결과를 기다린다. 결과가 올 때까지 움직일 수 없다. (입력 매핑은 미니게임 상태 유지)
 	// 모든 커맨드를 입력했을 때와 제한시간이 끝났을 때 호출된다.
 	void SubmitMiniGame();
 
@@ -144,7 +144,7 @@ private:
 	// 지금까지 입력한 커맨드. 다음에 입력할 커맨드는 TargetMiniGameCommand[InputMiniGameCommand.Num()]이다.
 	TArray<EMiniGameCommand> InputMiniGameCommand;
 
-	// 입력을 제출하고 서버 판정을 기다리는 중인지 여부. 기다리는 동안에는 새 미니게임을 시작하지 않는다.
+	// 입력을 제출하고 서버 판정을 기다리는 중인지 여부. 기다리는 동안에는 새 미니게임을 시작하지 않고, 움직일 수 없다.
 	bool bAwaitingResult = false;
 
 	FTimerHandle MiniGameTimerHandle;
@@ -169,7 +169,8 @@ private:
 	// 미니게임을 시작할 수 있는 요청인지 검증한다. (게임 단계, 학생 상태, 쿨타임, 대상, 거리, 변신할 자리)
 	bool CanStartServerSession(AActor* TargetActor, bool& bOutInLobby) const;
 
-	// 세션을 끝내고 결과를 요청한 플레이어에게 알린다. Partial/Success면 변신 쿨타임을 시작한다. (로비 제외)
+	// 세션을 끝내고 결과를 요청한 플레이어에게 알린다.
+	// Partial/Success면 세션의 변신 대상으로 변신을 적용하고, 변신했으면 변신 쿨타임을 시작한다. (로비 제외)
 	void FinishServerSession(EMiniGameResult Result, int32 CorrectCount);
 
 	// 제한시간 + SubmitGracePeriod 안에 제출이 없으면 Fail로 판정한다.

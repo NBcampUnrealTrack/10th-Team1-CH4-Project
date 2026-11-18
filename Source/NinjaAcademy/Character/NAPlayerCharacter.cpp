@@ -222,17 +222,45 @@ void ANAPlayerCharacter::SetActorComponentSetting()
 
 void ANAPlayerCharacter::SetPlayerSkeletalMeshVisibility(bool bIsVisible)
 {
-	ServerSetPlayerSkeletalMeshVisibility(bIsVisible);
+	// 변신 외형은 서버만 정한다.
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	bIsSkeletalMeshVisible = bIsVisible;
+	OnRep_SetSkeletalMeshVisibility();
 }
 
-void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData)
+void ANAPlayerCharacter::SetPlayerAnimalDisguiseData(const FAnimalDisguiseData& AnimalDisguiseData)
 {
-	ServerSetPlayerAnimalDisguiseData(AnimalDisguiseData);
+	// 변신 외형은 서버만 정한다.
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
+	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
+	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
+	PlayerSkeletalMeshLocation = AnimalDisguiseData.SkeletalMeshLocation;
+	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
+
+	OnRep_SetPlayerSkeletalMesh();
 }
 
-void ANAPlayerCharacter::SetNicknameLocation(FVector NewNicknameLocation)
+void ANAPlayerCharacter::SetNicknameLocation(const FVector& NewNicknameLocation)
 {
-	ServerSetNicknameLocation(NewNicknameLocation);
+	// 변신 외형은 서버만 정한다.
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	NicknameLocation = NewNicknameLocation;
+	NicknameLocation.Z += NicknameOffset;
+
+	OnRep_SetNicknameLocation();
 }
 
 void ANAPlayerCharacter::SetNicknameVisibility()
@@ -492,27 +520,10 @@ void ANAPlayerCharacter::OnRep_SetNicknameLocation()
 	NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
 }
 
-void ANAPlayerCharacter::ServerSetPlayerSkeletalMeshVisibility_Implementation(bool bIsVisible)
-{
-	bIsSkeletalMeshVisible = bIsVisible;
-	OnRep_SetSkeletalMeshVisibility();
-}
-
 void ANAPlayerCharacter::ServerSetPlayerCollision_Implementation(bool InbCanCollide)
 {
 	bCanCollide = InbCanCollide;
 	OnRep_SetPlayerCollision();
-}
-
-void ANAPlayerCharacter::ServerSetPlayerAnimalDisguiseData_Implementation(FAnimalDisguiseData AnimalDisguiseData)
-{
-	PlayerSkeletalMesh = AnimalDisguiseData.SkeletalMesh;
-	PlayerCapsuleHeight = AnimalDisguiseData.CollisionHeight;
-	PlayerCapsuleRadius = AnimalDisguiseData.CollisionRadius;
-	PlayerSkeletalMeshLocation = AnimalDisguiseData.SkeletalMeshLocation;
-	PlayerAnimInstance = AnimalDisguiseData.AnimClass;
-
-	OnRep_SetPlayerSkeletalMesh();
 }
 
 void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
@@ -523,14 +534,6 @@ void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpe
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
-}
-
-void ANAPlayerCharacter::ServerSetNicknameLocation_Implementation(FVector NewNicknameLocation)
-{
-	NicknameLocation = NewNicknameLocation;
-	NicknameLocation.Z += NicknameOffset;
-
-	OnRep_SetNicknameLocation();
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)

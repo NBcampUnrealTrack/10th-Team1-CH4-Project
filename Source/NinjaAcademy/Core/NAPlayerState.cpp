@@ -86,6 +86,7 @@ void ANAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ThisClass, StudentScore);
 	DOREPLIFETIME(ThisClass, bIsDisguising);
 	DOREPLIFETIME(ThisClass, bIsAlive);
+	DOREPLIFETIME_CONDITION(ThisClass, DisguisePoints, COND_OwnerOnly);
 
 	DOREPLIFETIME(ThisClass, ProfessorScore);
 }
@@ -251,21 +252,9 @@ void ANAPlayerState::OnRep_SetProfessorScore()
 	GetGameEventManager()->OnPlayerProfessorScoreUpdated.Broadcast(this, ProfessorScore);
 }
 
-void ANAPlayerState::ServerSetStudentScore_Implementation(int32 NewStudentScore)
+void ANAPlayerState::OnRep_DisguisePoints()
 {
-	if (!HasAuthority())
-	{
-		return;
-	}
-
-	if (StudentScore == NewStudentScore)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Emerald, TEXT("Not Updated"));
-		return;
-	}
-
-	StudentScore = NewStudentScore;
-	OnRep_SetStudentScore();
+	GetGameEventManager()->OnPlayerDisguisePointsUpdated.Broadcast(this);
 }
 
 void ANAPlayerState::ServerSetDisguising_Implementation(bool bNewDisguisingState)
@@ -445,45 +434,71 @@ void ANAPlayerState::HandleGamePhaseUpdated(EGamePhase NewGamePhase)
 
 void ANAPlayerState::AddStudentScore(int32 ScoreChange)
 {
-	const int32 NewStudentScore = StudentScore + ScoreChange;
-
-	// 클라이언트는 서버 응답을 기다리지 말고 로컬에 즉시 반영하고 이후 서버에서 복제된 값으로 조정
-	if (HasAuthority() == false)
+	// 학생 점수는 서버만 판정한다.
+	if (HasAuthority() == false || ScoreChange == 0)
 	{
-		StudentScore = NewStudentScore;
-		OnRep_SetStudentScore();
+		return;
 	}
 
-	ServerSetStudentScore(NewStudentScore);
+	StudentScore += ScoreChange;
+
+	// 서버는 OnRep이 불리지 않으므로 직접 호출
+	OnRep_SetStudentScore();
+	ForceNetUpdate();
 }
 
 void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
 {
+	// 변신 점수는 서버만 판정한다.
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	int32 PointChange{};
 
-	if (DisguisePoints.Contains(ObjectName))
+	FDisguisePointEntry* Entry = DisguisePoints.FindByPredicate(
+		[ObjectName](const FDisguisePointEntry& Point) { return Point.DisguiseID == ObjectName; });
+	if (Entry != nullptr)
 	{
-		int32 OriginPoint = DisguisePoints[ObjectName];
-
-		if (OriginPoint < DisguisePoint)
+		// 같은 대상은 더 높은 점수를 얻었을 때만 차이만큼 더한다.
+		if (Entry->Point < DisguisePoint)
 		{
-			PointChange = DisguisePoint - OriginPoint;
-			DisguisePoints[ObjectName] = DisguisePoint;
+			PointChange = DisguisePoint - Entry->Point;
+			Entry->Point = DisguisePoint;
 		}
 	}
 	else
 	{
 		PointChange = DisguisePoint;
-		DisguisePoints.Emplace(ObjectName, DisguisePoint);
+
+		FDisguisePointEntry& NewEntry = DisguisePoints.AddDefaulted_GetRef();
+		NewEntry.DisguiseID = ObjectName;
+		NewEntry.Point = DisguisePoint;
 	}
 
 	if (PointChange > 0)
 	{
+		// 서버는 OnRep이 불리지 않으므로 직접 호출 (리슨 서버 호스트의 변신 목록 UI)
+		OnRep_DisguisePoints();
 		AddStudentScore(PointChange);
 	}
 
 	FString Message = FString::Printf(TEXT("Earn Point : %d, Total Score : %d"), PointChange, StudentScore);
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
+}
+
+TMap<FName, int32> ANAPlayerState::GetDisguisePoints() const
+{
+	TMap<FName, int32> Result;
+	Result.Reserve(DisguisePoints.Num());
+
+	for (const FDisguisePointEntry& Entry : DisguisePoints)
+	{
+		Result.Add(Entry.DisguiseID, Entry.Point);
+	}
+
+	return Result;
 }
 
 void ANAPlayerState::SetDisguising(bool bNewDisguisingState)

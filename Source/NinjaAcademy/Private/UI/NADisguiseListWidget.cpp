@@ -43,6 +43,14 @@ void UNADisguiseListWidget::NativeConstruct()
 				RefreshDisguiseList();
 			}
 		});
+		// 변신 대상별 점수는 학생 점수와 따로 복제되므로 따로 구독한다.
+		Events->OnPlayerDisguisePointsUpdated.AddWeakLambda(this, [this](const ANAPlayerState* PlayerState)
+		{
+			if (PlayerState && PlayerState == GetOwningPlayerState())
+			{
+				RefreshDisguiseList();
+			}
+		});
 		Events->OnMinPassScoreUpdated.AddWeakLambda(this, [this](int32)
 		{
 			RefreshDisguiseList();
@@ -58,6 +66,7 @@ void UNADisguiseListWidget::NativeDestruct()
 	if (UGameEventManager* Events = GameInstance ? GameInstance->GetSubsystem<UGameEventManager>() : nullptr)
 	{
 		Events->OnPlayerStudentScoreUpdated.RemoveAll(this);
+		Events->OnPlayerDisguisePointsUpdated.RemoveAll(this);
 		Events->OnMinPassScoreUpdated.RemoveAll(this);
 	}
 

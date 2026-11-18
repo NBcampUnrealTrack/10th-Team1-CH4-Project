@@ -4,6 +4,7 @@
 
 #include "NinjaAcademy.h"
 #include "Character/StudentCharacter.h"
+#include "Component/DisguiseComponent.h"
 #include "Component/InteractionComponent.h"
 #include "Component/SkillCooldownComponent.h"
 #include "Core/NAGameState.h"
@@ -253,8 +254,8 @@ void UStudentMinigameComponent::SubmitMiniGame()
 	const TArray<EMiniGameCommand> SubmittedCommands = InputMiniGameCommand;
 
 	// 미니게임 종료. 결과는 서버 응답(ClientFinishMiniGame)으로 받는다.
-	ConvertInputToMainGame();
-
+	// 입력 매핑은 결과가 올 때까지 미니게임 상태로 둔다. 서버는 판정 시점의 서버 위치에서 변신할 자리를 찾으므로,
+	// 그 사이 움직이면 변신하면서 서버가 정한 자리로 끌려가게 된다.
 	// 타이머(모든 커맨드를 입력해 제한시간 전에 끝난 경우 포함), UI, 진행 상태를 정리
 	ResetMiniGameState();
 
@@ -275,29 +276,34 @@ void UStudentMinigameComponent::CancelMiniGame(const bool bRestoreInput)
 	}
 
 	// 취소한 뒤에 도착하는 결과는 무시한다.
+	const bool bWasAwaitingResult = bAwaitingResult;
 	bAwaitingResult = false;
 
-	// 미니게임은 조종하는 로컬 클라이언트에서만 진행되므로, 진행 여부는 bInMiniGame으로 판단한다.
+	// 미니게임은 조종하는 로컬 클라이언트에서만 진행되므로, 진행 여부는 bInMiniGame / bAwaitingResult로 판단한다.
 	// 탈락 시점에는 컨트롤러가 이미 폰에서 떨어졌을 수 있어 IsLocallyControlled()로는 판별할 수 없다.
-	if (bInMiniGame == false)
+	if (bInMiniGame == false && bWasAwaitingResult == false)
 	{
 		return;
 	}
 
-	// 원격 클라이언트는 서버 세션도 정리하도록 알린다. (서버는 위에서 정리했고, 조종 권한을 잃었으면 보낼 수 없음)
-	if (bHasAuthority == false && IsOwnerLocallyControlled())
+	// 원격 클라이언트는 진행 중인 서버 세션도 정리하도록 알린다. (서버는 위에서 정리했고, 조종 권한을 잃었으면 보낼 수 없음)
+	// 결과를 기다리던 중이면 이미 제출해서 서버 세션이 끝났으므로 알리지 않는다.
+	if (bInMiniGame && bHasAuthority == false && IsOwnerLocallyControlled())
 	{
 		ServerCancelMiniGame();
 	}
 
-	// 폰이 계속 유지되는 경우(플레이어의 취소)에만 입력 매핑을 메인게임으로 되돌린다.
+	// 폰이 계속 유지되는 경우(플레이어의 취소, 게임 종료)에만 입력 매핑을 메인게임으로 되돌린다.
 	// 탈락하면 관전 전환이 입력 매핑을 새로 구성하므로, 되돌리면 관전자에게 이동·시점 입력이 다시 붙는다.
 	if (bRestoreInput)
 	{
 		ConvertInputToMainGame();
 	}
 
-	ResetMiniGameState();
+	if (bInMiniGame)
+	{
+		ResetMiniGameState();
+	}
 }
 
 void UStudentMinigameComponent::HandleGamePhaseUpdated(const EGamePhase GamePhase)
@@ -506,7 +512,6 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	if (bInMiniGame == true)
 	{
 		// 제출하기 전에 서버 제한시간이 먼저 끝난 경우: 진행 중인 미니게임을 정리한다.
-		ConvertInputToMainGame();
 		ResetMiniGameState();
 	}
 	else if (bAwaitingResult == false)
@@ -516,6 +521,9 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	}
 
 	bAwaitingResult = false;
+
+	// 결과(와 변신 자리 이동)가 도착했으므로 다시 움직일 수 있게 한다.
+	ConvertInputToMainGame();
 
 	const TCHAR* ResultText = TEXT("Failed");
 	FLinearColor ResultColor = FLinearColor::Red;
@@ -536,15 +544,7 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCount, TotalCount);
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 
-	// Fail이면 변신하지 않는다. Partial과 Success만 변신하고, 결과는 변신 점수 계산에 쓰인다.
-	// TODO: 변신 적용과 점수 계산을 서버로 옮기기 (Phase 4)
-	if (Result != EMiniGameResult::Fail)
-	{
-		if (AStudentCharacter* OwnerCharacter = GetOwner<AStudentCharacter>())
-		{
-			OwnerCharacter->Disguise(Result);
-		}
-	}
+	// 변신(외형, 위치, 점수)은 서버가 판정 직후 적용했고, 복제로 반영된다. (FinishServerSession)
 }
 
 /* Server */
@@ -630,14 +630,25 @@ void UStudentMinigameComponent::FinishServerSession(EMiniGameResult Result, int3
 {
 	const int32 TotalCount = ServerSession.Commands.Num();
 	const bool bInLobby = ServerSession.bInLobby;
+	AActor* TargetActor = ServerSession.TargetActor.Get();
 
 	ClearServerSession();
 
-	// 변신에 성공하면(Partial, Success) 변신 쿨타임을 시작한다. 로비에서는 쿨타임이 없다.
-	if (Result != EMiniGameResult::Fail && bInLobby == false)
+	// Partial, Success면 미니게임을 요청한 대상으로 변신하고 점수를 더한다.
+	const AStudentCharacter* Student = GetOwner<AStudentCharacter>();
+	bool bDisguised = false;
+	if (Result != EMiniGameResult::Fail && IsValid(Student))
 	{
-		const AStudentCharacter* Student = GetOwner<AStudentCharacter>();
-		if (USkillCooldownComponent* SkillCooldownComponent = IsValid(Student) ? Student->GetSkillCooldownComponent() : nullptr)
+		if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
+		{
+			bDisguised = DisguiseComponent->ApplyDisguise(TargetActor, Result);
+		}
+	}
+
+	// 변신했으면 변신 쿨타임을 시작한다. 로비에서는 쿨타임이 없다.
+	if (bDisguised && bInLobby == false)
+	{
+		if (USkillCooldownComponent* SkillCooldownComponent = Student->GetSkillCooldownComponent())
 		{
 			SkillCooldownComponent->StartCooldown(ESkillType::Disguise, DisguiseCooldown);
 		}

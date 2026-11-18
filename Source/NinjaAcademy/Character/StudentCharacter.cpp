@@ -158,32 +158,36 @@ UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
 	return Super::GetDisguiseBodyComponent();
 }
 
-void AStudentCharacter::Disguise(EMiniGameResult MiniGameResult)
+void AStudentCharacter::SetPlayerObjectDisguiseData(const FObjectDisguiseData& ObjectDisguiseData)
 {
-	if (!IsLocallyControlled() || !IsValid(DisguiseComponent))
+	// 변신 외형은 서버만 정한다.
+	if (HasAuthority() == false)
 	{
 		return;
 	}
 
-	DisguiseComponent->Disguise(MiniGameResult);
-}
+	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
 
-void AStudentCharacter::SetPlayerObjectDisguiseData(FObjectDisguiseData ObjectDisguiseData)
-{
-	ServerSetPlayerObjectDisguiseData(ObjectDisguiseData);
+	OnRep_SetDisguiseStaticMesh();
 }
 
 void AStudentCharacter::MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation)
 {
-	// 서버 보정을 기다리지 않고 바로 옮김 (안 그러면 옛 위치에서 변신했다가 잠시 뒤 끌려감)
+	// 변신 자리는 서버가 찾는다. (UDisguiseManager::Disguise)
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
 	SetActorLocationAndRotation(NewLocation, NewRotation);
-	ServerMoveToDisguiseLocation(NewLocation, NewRotation);
+
+	// 조종하는 클라이언트도 바로 옮긴다. 리슨 서버 호스트의 캐릭터면 서버에서 바로 실행되어 같은 자리로 다시 옮긴다.
+	ClientMoveToDisguiseLocation(NewLocation, NewRotation);
 }
 
-void AStudentCharacter::ServerMoveToDisguiseLocation_Implementation(FVector NewLocation, FRotator NewRotation)
+void AStudentCharacter::ClientMoveToDisguiseLocation_Implementation(FVector NewLocation, FRotator NewRotation)
 {
-	// 변신 자리 찾기는 최대 100cm까지 → 그보다 훨씬 먼 요청은 무시 (순간이동 악용 방지)
-	if (FVector::Dist2D(GetActorLocation(), NewLocation) > 300.f)
+	if (HasAuthority() == true)
 	{
 		return;
 	}
@@ -193,7 +197,15 @@ void AStudentCharacter::ServerMoveToDisguiseLocation_Implementation(FVector NewL
 
 void AStudentCharacter::SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
 {
-	ServerSetPlayerAnimalComponent(CryMontage, HiMontage, CrySound);
+	// 변신 외형은 서버만 정한다. (몽타주와 사운드는 각 컴포넌트에서 복제됨)
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	AnimalCryingComponent->SetMontage(CryMontage);
+	AnimalCryingComponent->SetSound(CrySound);
+	AnimalHiComponent->SetMontage(HiMontage);
 }
 
 void AStudentCharacter::OnHitByShuriken()
@@ -288,20 +300,6 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
-}
-
-void AStudentCharacter::ServerSetPlayerObjectDisguiseData_Implementation(FObjectDisguiseData ObjectDisguiseData)
-{
-	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
-
-	OnRep_SetDisguiseStaticMesh();
-}
-
-void AStudentCharacter::ServerSetPlayerAnimalComponent_Implementation(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound)
-{
-	AnimalCryingComponent->SetMontage(CryMontage);
-	AnimalCryingComponent->SetSound(CrySound);
-	AnimalHiComponent->SetMontage(HiMontage);
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)

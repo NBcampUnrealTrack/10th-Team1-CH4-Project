@@ -7,6 +7,7 @@
 #include "Data/Enum/GamePhase.h"
 #include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
+#include "Data/Struct/DisguiseStruct.h"
 #include "GameFramework/PlayerState.h"
 
 #include "NAPlayerState.generated.h"
@@ -50,7 +51,8 @@ public:
 
 	/* Student */
 	FORCEINLINE int32 GetStudentScore() const { return StudentScore; }
-	FORCEINLINE const TMap<FName, int32> GetDisguisePoints() const { return DisguisePoints; }
+	// 변신 대상 ID별 획득 점수. 서버와 이 학생의 클라이언트에만 값이 있다. (다른 플레이어에게는 복제되지 않음)
+	TMap<FName, int32> GetDisguisePoints() const;
 	FORCEINLINE bool IsDisguising() const { return bIsDisguising; }
 	FORCEINLINE bool IsAlive() const { return bIsAlive; }
 
@@ -75,7 +77,9 @@ public:
 	void SetAllCharacterVisibility(EGamePhase GamePhase);*/
 
 	/* Student */
+	// 서버에서만 호출한다. 클라이언트에서 호출하면 무시된다.
 	void AddStudentScore(int32 ScoreChange);
+	// 서버에서만 호출한다. 이 대상의 기존 점수보다 높을 때만 기록하고, 늘어난 만큼 학생 점수에 더한다.
 	void SetDisguisePoint(FName ObjectName, int32 DisguisePoint);
 	void SetDisguising(bool bNewDisguisingState);
 	void SetAlive(bool bNewAliveState);
@@ -124,8 +128,8 @@ protected:
 	UFUNCTION()
 	void OnRep_SetAlive();
 
-	UFUNCTION(Server, Reliable)
-	void ServerSetStudentScore(int32 NewStudentScore);
+	UFUNCTION()
+	void OnRep_DisguisePoints();
 
 	UFUNCTION(Server, Reliable)
 	void ServerSetDisguising(bool bNewDisguisingState);
@@ -162,12 +166,13 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_SetAlive)
 	bool bIsAlive = true;
 
+	// 변신 대상별 획득 점수. 이 학생의 변신 목록 UI에만 필요하므로 본인에게만 복제한다.
+	UPROPERTY(ReplicatedUsing = OnRep_DisguisePoints)
+	TArray<FDisguisePointEntry> DisguisePoints;
+
 	/* Professor Data */
 	UPROPERTY(ReplicatedUsing = OnRep_SetProfessorScore)
 	int32 ProfessorScore = 0;
-
-private:
-	TMap<FName, int32> DisguisePoints;
 
 	/* GameEventManager */
 private:

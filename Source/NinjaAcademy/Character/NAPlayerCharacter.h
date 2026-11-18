@@ -52,9 +52,10 @@ public:
 	FORCEINLINE USkillCooldownComponent* GetSkillCooldownComponent() const { return SkillCooldownComponent; };
 
 public:
+	// 변신 외형 설정. 서버에서만 호출한다. (클라이언트에서 호출하면 무시되며, 값은 복제로 반영된다)
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
-	void SetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
-	void SetNicknameLocation(FVector NewNicknameLocation);
+	void SetPlayerAnimalDisguiseData(const FAnimalDisguiseData& AnimalDisguiseData);
+	void SetNicknameLocation(const FVector& NewNicknameLocation);
 
 	void SetCharacterVisibility();
 	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
@@ -90,20 +91,10 @@ protected:
 protected:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerSkeletalMeshVisibility(bool bIsVisible);
-
-	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerCollision(bool InbCanCollide);
 
 	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerAnimalDisguiseData(FAnimalDisguiseData AnimalDisguiseData);
-
-	UFUNCTION(Server, Reliable)
 	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
-
-	/* Nickname */
-	UFUNCTION(Server, Reliable)
-	void ServerSetNicknameLocation(FVector NewNicknameLocation);
 
 protected:
 	void HandleRunInput(const FInputActionValue& InValue);

@@ -41,3 +41,19 @@ public:
 	UPROPERTY()
 	float StaticMeshHeight;
 };
+
+// 변신 대상별로 획득한 변신 점수. 서버가 기록하고 해당 학생에게만 복제된다. (ANAPlayerState::DisguisePoints)
+USTRUCT(BlueprintType)
+struct FDisguisePointEntry
+{
+	GENERATED_USTRUCT_BODY()
+
+public:
+	// 변신 대상 ID (UDisguiseDataAsset::DisguiseID)
+	UPROPERTY()
+	FName DisguiseID;
+
+	// 이 대상으로 획득한 최고 점수
+	UPROPERTY()
+	int32 Point = 0;
+};
