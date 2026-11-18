@@ -1,13 +1,13 @@
 ﻿// Copyright OneBee Studios. All rights reserved.
 
-
 #include "Character/NASpectatorPawn.h"
-
-#include "Core/NAPlayerController.h"
-#include "UI/NAUIManagerSubsystem.h"
 
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+
+#include "Core/NAPlayerController.h"
+#include "Manager/PlayerEventManager.h"
+#include "UI/NAUIManagerSubsystem.h"
 
 ANASpectatorPawn::ANASpectatorPawn()
 {
@@ -22,6 +22,7 @@ void ANASpectatorPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	if (IsValid(EnhancedInput))
 	{
 		EnhancedInput->BindAction(ExitAction, ETriggerEvent::Started, this, &ANASpectatorPawn::HandleExitInput);
+		EnhancedInput->BindAction(ToggleKeyGuideAction, ETriggerEvent::Started, this, &ANASpectatorPawn::HandleToggleKeyGuideInput);
 		EnhancedInput->BindAction(PrevViewTargetAction, ETriggerEvent::Started, this, &ANASpectatorPawn::HandlePrevViewTargetInput);
 		EnhancedInput->BindAction(NextViewTargetAction, ETriggerEvent::Started, this, &ANASpectatorPawn::HandleNextViewTargetInput);
 	}
@@ -53,6 +54,34 @@ void ANASpectatorPawn::HandleExitInput(const FInputActionValue& InValue)
 	}
 
 	UIManager->ShowEscMenu();
+}
+
+void ANASpectatorPawn::HandleToggleKeyGuideInput(const FInputActionValue& InValue)
+{
+	if (!IsValid(Controller))
+	{
+		return;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!IsValid(PlayerController))
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UPlayerEventManager* PlayerEventManager = LocalPlayer->GetSubsystem<UPlayerEventManager>();
+	if (!IsValid(PlayerEventManager))
+	{
+		return;
+	}
+
+	PlayerEventManager->ToggleKeyGuide();
 }
 
 void ANASpectatorPawn::HandlePrevViewTargetInput(const FInputActionValue& InValue)
