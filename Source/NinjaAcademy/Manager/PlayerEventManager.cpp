@@ -2,6 +2,7 @@
 
 #include "Manager/PlayerEventManager.h"
 
+#include "Core/NAServerTime.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 
@@ -60,13 +61,18 @@ UPlayerEventManager* UPlayerEventManager::Get(const AActor* Context)
 	return LocalPlayer->GetSubsystem<UPlayerEventManager>();
 }
 
-void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, float Duration)
+void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, double EndServerTime, float Duration)
 {
 	FSkillCooldownState& State = SkillCooldowns.FindOrAdd(Skill);
-	State.EndTime = GetWorldTime() + Duration;
+	State.EndServerTime = EndServerTime;
 	State.Duration = Duration;
 
-	OnSkillCooldownStarted.Broadcast(Skill, Duration);
+	OnSkillCooldownStarted.Broadcast(Skill, EndServerTime, Duration);
+}
+
+void UPlayerEventManager::NotifySkillCooldownStarted(ESkillType Skill, float Duration)
+{
+	NotifySkillCooldownStarted(Skill, GetServerTime() + Duration, Duration);
 }
 
 void UPlayerEventManager::NotifySkillCooldownReset(ESkillType Skill)
@@ -76,18 +82,18 @@ void UPlayerEventManager::NotifySkillCooldownReset(ESkillType Skill)
 	OnSkillCooldownReset.Broadcast(Skill);
 }
 
-bool UPlayerEventManager::GetSkillCooldown(ESkillType Skill, double& OutEndTime, float& OutDuration) const
+bool UPlayerEventManager::GetSkillCooldown(ESkillType Skill, double& OutEndServerTime, float& OutDuration) const
 {
 	const FSkillCooldownState* State = SkillCooldowns.Find(Skill);
-	if (State == nullptr ||               // 실행된 적 없음
-		State->EndTime <= GetWorldTime()) // 쿨타임 종료
+	if (State == nullptr ||                      // 실행된 적 없음
+		State->EndServerTime <= GetServerTime()) // 쿨타임 종료
 	{
 		// 쿨타임 중이 아님
 		return false;
 	}
 
 	// 반환할 값 설정
-	OutEndTime = State->EndTime;
+	OutEndServerTime = State->EndServerTime;
 	OutDuration = State->Duration;
 
 	// 쿨타임 중임
@@ -102,14 +108,11 @@ void UPlayerEventManager::PlayerControllerChanged(APlayerController* NewPlayerCo
 	SkillCooldowns.Reset();
 }
 
-double UPlayerEventManager::GetWorldTime() const
+double UPlayerEventManager::GetServerTime() const
 {
 	if (const ULocalPlayer* LocalPlayer = GetLocalPlayer())
 	{
-		if (const UWorld* World = LocalPlayer->GetWorld())
-		{
-			return World->GetTimeSeconds();
-		}
+		return NAServerTime::GetServerWorldTime(LocalPlayer->GetWorld());
 	}
 
 	return 0.0;

@@ -4,6 +4,7 @@
 
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Core/NAServerTime.h"
 #include "Manager/PlayerEventManager.h"
 #include "UI/Common/NAPanel.h"
 #include "UI/Common/NAProgressBar.h"
@@ -22,7 +23,7 @@ void UNASkillSlotWidget::SetBlocked(bool bInBlocked)
 	// 현재 상태(준비 / 쿨타임)를 유지한 채 표시만 다시 적용
 	if (bIsCooling == true)
 	{
-		EnterCooling(CooldownEndTime, CooldownDuration);
+		EnterCooling(CooldownEndServerTime, CooldownDuration);
 	}
 	else
 	{
@@ -71,11 +72,11 @@ void UNASkillSlotWidget::NativeConstruct()
 	PlayerEventManager->OnSkillCooldownReset.AddUObject(this, &ThisClass::HandleSkillCooldownReset);
 
 	// 위젯이 늦게 생겼을 때: 이미 진행 중인 쿨타임 반영
-	double EndTime = 0.0;
+	double EndServerTime = 0.0;
 	float Duration = 0.f;
-	if (PlayerEventManager->GetSkillCooldown(Skill, EndTime, Duration) == true)
+	if (PlayerEventManager->GetSkillCooldown(Skill, EndServerTime, Duration) == true)
 	{
-		EnterCooling(EndTime, Duration);
+		EnterCooling(EndServerTime, Duration);
 	}
 	else
 	{
@@ -104,14 +105,14 @@ void UNASkillSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	}
 }
 
-void UNASkillSlotWidget::HandleSkillCooldownStarted(ESkillType InSkill, float Duration)
+void UNASkillSlotWidget::HandleSkillCooldownStarted(ESkillType InSkill, double EndServerTime, float Duration)
 {
 	if (InSkill != Skill)
 	{
 		return;
 	}
 
-	EnterCooling(GetWorldTime() + Duration, Duration);
+	EnterCooling(EndServerTime, Duration);
 }
 
 void UNASkillSlotWidget::HandleSkillCooldownReset(ESkillType InSkill)
@@ -141,16 +142,16 @@ void UNASkillSlotWidget::EnterReady()
 	NAPB_Cooldown->SetPercent(1.f);
 }
 
-void UNASkillSlotWidget::EnterCooling(double InEndTime, float InDuration)
+void UNASkillSlotWidget::EnterCooling(double InEndServerTime, float InDuration)
 {
-	if (InDuration <= 0.f || InEndTime <= GetWorldTime())
+	if (InDuration <= 0.f || InEndServerTime <= GetServerTime())
 	{
 		EnterReady();
 		return;
 	}
 
 	bIsCooling = true;
-	CooldownEndTime = InEndTime;
+	CooldownEndServerTime = InEndServerTime;
 	CooldownDuration = InDuration;
 	DisplayedSeconds = INDEX_NONE;
 
@@ -168,7 +169,7 @@ void UNASkillSlotWidget::EnterCooling(double InEndTime, float InDuration)
 
 void UNASkillSlotWidget::UpdateCooling()
 {
-	const double Remaining = CooldownEndTime - GetWorldTime();
+	const double Remaining = CooldownEndServerTime - GetServerTime();
 	if (Remaining <= 0.0)
 	{
 		EnterReady();
@@ -214,10 +215,9 @@ bool UNASkillSlotWidget::AreWidgetsBound() const
 		&& NAPB_Cooldown != nullptr;
 }
 
-double UNASkillSlotWidget::GetWorldTime() const
+double UNASkillSlotWidget::GetServerTime() const
 {
-	const UWorld* World = GetWorld();
-	return World != nullptr ? World->GetTimeSeconds() : 0.0;
+	return NAServerTime::GetServerWorldTime(this);
 }
 
 #undef LOCTEXT_NAMESPACE

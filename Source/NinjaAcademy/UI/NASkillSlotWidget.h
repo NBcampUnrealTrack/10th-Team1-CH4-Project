@@ -42,7 +42,7 @@ protected:
 	/* Event Handlers */
 protected:
 	// 쿨타임 시작 이벤트 핸들러
-	void HandleSkillCooldownStarted(ESkillType InSkill, float Duration);
+	void HandleSkillCooldownStarted(ESkillType InSkill, double EndServerTime, float Duration);
 
 	// 쿨타임 조기 종료 이벤트 핸들러
 	void HandleSkillCooldownReset(ESkillType InSkill);
@@ -52,8 +52,8 @@ protected:
 	// 준비 완료 상태로 전환
 	void EnterReady();
 
-	// 쿨타임 상태로 전환 (EndTime이 이미 지났으면 준비 완료)
-	void EnterCooling(double InEndTime, float InDuration);
+	// 쿨타임 상태로 전환 (InEndServerTime이 이미 지났으면 준비 완료)
+	void EnterCooling(double InEndServerTime, float InDuration);
 
 	// 남은 시간으로 막대·초 갱신, 끝났으면 준비 완료로 전환
 	void UpdateCooling();
@@ -61,8 +61,8 @@ protected:
 	// 잠금 여부에 따라 바탕색·이름 투명도·잠금 덮개 적용
 	void ApplyBlockedAppearance(const FLinearColor& UnblockedFillColor, float UnblockedNameOpacity);
 
-	// 현재 월드 시간 (PlayerEventManager와 같은 기준)
-	double GetWorldTime() const;
+	// 현재 서버 월드 시간 (PlayerEventManager와 같은 NAServerTime 기준)
+	double GetServerTime() const;
 
 	// 필수 위젯(BindWidget)이 모두 연결됐는지
 	bool AreWidgetsBound() const;
@@ -151,8 +151,8 @@ protected:
 protected:
 	bool bIsCooling = false;
 
-	// 다시 사용 가능해지는 월드 시간
-	double CooldownEndTime = 0.0;
+	// 다시 사용 가능해지는 서버 월드 시간
+	double CooldownEndServerTime = 0.0;
 
 	// 전체 쿨타임 길이
 	float CooldownDuration = 0.f;
