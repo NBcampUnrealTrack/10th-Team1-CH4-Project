@@ -128,6 +128,9 @@ public:
 	FORCEINLINE EGameMapType GetGameMapType() const { return GameMapType; }
 	void SetGameMapType(EGameMapType NewGameMapType) { GameMapType = NewGameMapType; }
 
+	// 설정 전체 겟터
+	FORCEINLINE const FNAEditableData& GetEditableData() const { return NAEditableData; }
+
 protected:
 	// 시간 관련 값(딜레이, 게임 시간)이 0보다 큰지 검사
 	static bool IsValidTimeValue(float Value, const TCHAR* SettingName);
