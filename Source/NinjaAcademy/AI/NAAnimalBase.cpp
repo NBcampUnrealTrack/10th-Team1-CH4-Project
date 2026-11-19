@@ -108,7 +108,7 @@ void ANAAnimalBase::ApplyAnimalData()
 		return;
 	}
 
-	GetCharacterMovement()->MaxWalkSpeed = AnimalDataAsset->DefaultSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = AnimalDataAsset->WalkSpeed;
 
 	if (HiComponent)
 	{

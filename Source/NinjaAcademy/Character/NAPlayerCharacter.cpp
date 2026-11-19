@@ -111,8 +111,8 @@ void ANAPlayerCharacter::BeginPlay()
 		UGameSettingManager* GameSettingManager = GetWorld()->GetGameInstance()->GetSubsystem<UGameSettingManager>();
 		if (IsValid(GameSettingManager))
 		{
-			WalkSpeed = GameSettingManager->GetWalkSpeed();
-			RunSpeed = GameSettingManager->GetRunSpeed();
+			DefaultWalkSpeed = GameSettingManager->GetWalkSpeed();
+			DefaultRunSpeed = GameSettingManager->GetRunSpeed();
 			NicknameOffset = GameSettingManager->GetNicknameOffset();
 			HitParticleSystem = GameSettingManager->GetHitParticleSystem();
 		}
@@ -140,6 +140,9 @@ void ANAPlayerCharacter::BeginPlay()
 	StartLocation = GetActorLocation();
 
 	SetCharacterVisibility();
+
+	SetPlayerWalkSpeed(DefaultWalkSpeed);
+	SetPlayerRunSpeed(DefaultRunSpeed);
 }
 
 void ANAPlayerCharacter::Tick(float DeltaTime)
@@ -185,6 +188,9 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
 
 	DOREPLIFETIME(ThisClass, bCanCollide);
+
+	DOREPLIFETIME(ThisClass, CurrentWalkSpeed);
+	DOREPLIFETIME(ThisClass, CurrentRunSpeed);
 
 	DOREPLIFETIME(ThisClass, NicknameLocation);
 }
@@ -411,14 +417,52 @@ bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
 	return (ViewerRole == ERoleType::Student && MyRole == ERoleType::Professor) || (ViewerRole == ERoleType::Professor && MyRole == ERoleType::Student);
 }
 
+void ANAPlayerCharacter::SetPlayerWalkSpeed(float NewWalkSpeed)
+{
+	// 서버에서 변경하면 Current 값이 복제되고, 클라이언트는 OnRep_SetPlayerCurrentSpeed에서 이동 컴포넌트에 반영한다.
+	CurrentWalkSpeed = FMath::Clamp(NewWalkSpeed, 50.f, 500.f);
+	ApplyCurrentSpeed();
+}
+
+void ANAPlayerCharacter::SetPlayerRunSpeed(float NewRunSpeed)
+{
+	CurrentRunSpeed = FMath::Clamp(NewRunSpeed, 100.f, 1000.f);
+	ApplyCurrentSpeed();
+}
+
+void ANAPlayerCharacter::ResetPlayerSpeed()
+{
+	// 달리는 중에 변신을 풀어도 달리기 입력은 이동 데이터로 따로 오므로 그대로 유지되어, Default 달리기 속도로 계속 달린다.
+	CurrentWalkSpeed = DefaultWalkSpeed;
+	CurrentRunSpeed = DefaultRunSpeed;
+	ApplyCurrentSpeed();
+}
+
 void ANAPlayerCharacter::ForceStopRunning()
 {
-	if (!HasAuthority())
+	SetWantsToRun(false);
+}
+
+void ANAPlayerCharacter::ApplyCurrentSpeed()
+{
+	// 걷기 속도는 MaxWalkSpeed, 달리기 속도는 MaxRunSpeed. 어느 쪽을 쓸지는 이동 컴포넌트가 이동마다 정한다.
+	UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(GetCharacterMovement());
+	if (!IsValid(NAMovement))
 	{
-		ServerSetMaxWalkSpeed(WalkSpeed);
+		return;
 	}
 
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	NAMovement->MaxWalkSpeed = CurrentWalkSpeed;
+	NAMovement->SetMaxRunSpeed(CurrentRunSpeed);
+}
+
+void ANAPlayerCharacter::SetWantsToRun(bool bInWantsToRun)
+{
+	// 조종하는 머신에서만 의미가 있다. 서버는 이동 데이터(압축 플래그)로 달리기 여부를 받는다.
+	if (UNACharacterMovementComponent* NAMovement = Cast<UNACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		NAMovement->SetWantsToRun(bInWantsToRun);
+	}
 }
 
 void ANAPlayerCharacter::ReturnToStartPoint()
@@ -526,14 +570,9 @@ void ANAPlayerCharacter::ServerSetPlayerCollision_Implementation(bool InbCanColl
 	OnRep_SetPlayerCollision();
 }
 
-void ANAPlayerCharacter::ServerSetMaxWalkSpeed_Implementation(float InMaxWalkSpeed)
+void ANAPlayerCharacter::OnRep_SetPlayerCurrentSpeed()
 {
-	if (!IsValid(GetCharacterMovement()))
-	{
-		return;
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = InMaxWalkSpeed;
+	ApplyCurrentSpeed();
 }
 
 void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
@@ -557,22 +596,12 @@ void ANAPlayerCharacter::HandleMoveInput(const FInputActionValue& InValue)
 
 void ANAPlayerCharacter::HandleRunInput(const FInputActionValue& InValue)
 {
-	if (!HasAuthority()) // RPC call if client
-	{
-		ServerSetMaxWalkSpeed(RunSpeed);
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = RunSpeed; // apply to client
+	SetWantsToRun(true);
 }
 
 void ANAPlayerCharacter::HandleStopRunningInput(const FInputActionValue& InValue)
 {
-	if (!HasAuthority())
-	{
-		ServerSetMaxWalkSpeed(WalkSpeed);
-	}
-
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	SetWantsToRun(false);
 }
 
 void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)

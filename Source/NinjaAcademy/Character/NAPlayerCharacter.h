@@ -64,6 +64,10 @@ public:
 
 	bool IsSeparatedFromLocalViewer() const;
 
+	void SetPlayerWalkSpeed(float NewWalkSpeed);
+	void SetPlayerRunSpeed(float NewRunSpeed);
+	void ResetPlayerSpeed();
+
 	// 미니게임 시작 시 달리기를 강제로 멈춰야 함. 그렇지 않으면 미니게임 종료 시 달리기 상태가 유지됨.
 	void ForceStopRunning();
 
@@ -88,13 +92,21 @@ protected:
 	UFUNCTION()
 	void OnRep_SetNicknameLocation();
 
+	/* Speed */
+	// 서버가 바꾼 걷기/달리기 속도를 클라이언트의 이동 컴포넌트에도 반영한다. (MaxWalkSpeed는 복제되지 않는다)
+	UFUNCTION()
+	void OnRep_SetPlayerCurrentSpeed();
+
 protected:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION(Server, Reliable)
 	void ServerSetPlayerCollision(bool InbCanCollide);
 
-	UFUNCTION(Server, Reliable)
-	void ServerSetMaxWalkSpeed(float InMaxWalkSpeed);
+	// Current 걷기/달리기 속도를 이동 컴포넌트에 적용한다. 달리는지 여부는 이동 데이터(압축 플래그)로 서버에 전달된다.
+	void ApplyCurrentSpeed();
+
+	// 조종하는 머신에서 달리기 입력 여부를 이동 컴포넌트에 알린다.
+	void SetWantsToRun(bool bInWantsToRun);
 
 protected:
 	void HandleRunInput(const FInputActionValue& InValue);
@@ -132,6 +144,13 @@ protected:
 
 	UPROPERTY(Replicated)
 	float PlayerCapsuleRadius;
+
+	/* Speed */
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCurrentSpeed)
+	float CurrentWalkSpeed;
+
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCurrentSpeed)
+	float CurrentRunSpeed;
 
 	/* Nickname */
 	UPROPERTY(ReplicatedUsing = OnRep_SetNicknameLocation)
@@ -171,8 +190,8 @@ protected:
 	TObjectPtr<UInputAction> ToggleKeyGuideAction;
 
 protected:
-	float WalkSpeed;
-	float RunSpeed;
+	float DefaultWalkSpeed;
+	float DefaultRunSpeed;
 	float NicknameOffset;
 
 	FVector StartLocation;

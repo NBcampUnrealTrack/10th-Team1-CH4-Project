@@ -40,6 +40,11 @@
  *  - 서버가 위치 보정을 보낼 때 서버의 회전도 함께 보냄 (ShouldCorrectRotation)
  *    → 클라이언트가 보정 후 이동을 다시 실행할 때 같은 회전이 한 번 더 더해지는 것을 막음
  *  - 위치 고정이 아닌 이동(교수, AI 동물, 평소의 학생)은 기존 동작과 같음
+ *
+ * 달리기 (학생, 교수)
+ *  - 걷기/달리기 전환을 RPC로 MaxWalkSpeed를 바꾸지 않고, 이동 데이터(압축 플래그)에 실어 서버로 보냄
+ *    → 서버가 클라이언트와 같은 이동에서 같은 속도(GetMaxSpeed)를 써서, 달리기를 시작/멈출 때 위치 보정이 생기지 않는다.
+ *  - 걷기 속도는 MaxWalkSpeed, 달리기 속도는 MaxRunSpeed (둘 다 캐릭터의 Current 속도 값을 복제로 받아 설정)
  */
 UCLASS()
 class NINJAACADEMY_API UNACharacterMovementComponent : public UCharacterMovementComponent
@@ -51,6 +56,7 @@ public:
 	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual bool ShouldCorrectRotation() const override;
+	virtual float GetMaxSpeed() const override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -76,6 +82,16 @@ public:
 	// 이번 이동의 위치 고정 상태. 이동 데이터(압축 플래그)로 서버에 전달되므로 외부에서 직접 쓰지 않는다.
 	bool bWantsPositionLock = false;
 	int8 PositionLockTurn = 0;
+
+	// 이 캐릭터를 조종하는 머신에서, 달리기를 원하는지 알려 준다. (서버는 이동 데이터로 받는다)
+	void SetWantsToRun(bool bWants) { bRunIntent = bWants; }
+
+	// 달릴 때의 최대 속도. 걸을 때는 MaxWalkSpeed를 쓴다. 서버와 클라이언트가 같은 값을 써야 한다.
+	void SetMaxRunSpeed(float InMaxRunSpeed) { MaxRunSpeed = InMaxRunSpeed; }
+
+	// 이번 이동의 달리기 상태. 이동 데이터(압축 플래그)로 서버에 전달되므로 외부에서 직접 쓰지 않는다.
+	// 걷기/달리기 전환이 이동 데이터와 함께 가기 때문에, 서버와 클라이언트가 같은 이동에서 같은 속도를 쓴다.
+	bool bWantsToRun = false;
 
 private:
 	// 검사 모양 하나 (월드 위치/회전)
@@ -150,6 +166,11 @@ public:
 private:
 	// 로컬 플레이어가 원하는 위치 고정 여부. 이동 재실행이 bWantsPositionLock을 덮어써도 영향받지 않도록 따로 둔다.
 	bool bPositionLockIntent = false;
+
+	// 로컬 플레이어가 원하는 달리기 여부. 이동 재실행이 bWantsToRun을 덮어써도 영향받지 않도록 따로 둔다.
+	bool bRunIntent = false;
+
+	float MaxRunSpeed = 0.f;
 
 	// 아직 이동에 쓰이지 않은 회전 입력
 	float PendingPositionLockTurn = 0.f;
