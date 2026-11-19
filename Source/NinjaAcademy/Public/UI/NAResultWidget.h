@@ -6,6 +6,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Styling/SlateBrush.h"
+#include "UI/NAResultGrade.h"
 
 #include "NAResultWidget.generated.h"
 
@@ -38,6 +39,10 @@ struct FNAStudentResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	ENAStudentOutcome Outcome = ENAStudentOutcome::LowScore;
+
+	// 성적
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	ENAStudentGrade Grade = ENAStudentGrade::D;
 
 	// 이 화면을 보는 플레이어 본인인지
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
