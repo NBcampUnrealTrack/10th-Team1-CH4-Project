@@ -352,3 +352,22 @@ void ANAPlayerController::SwitchSpectateTarget(const int32 Dir)
 {
 	SetSpectateTarget(GetNextViewablePlayer(Dir));
 }
+
+void ANAPlayerController::GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const
+{
+	// 서버가 원격 관전자에게 보낼 액터를 고를 때(NetCullDistance 관련성 판정) 쓰는 기준 위치.
+	// 기본 구현은 클라이언트가 보낸 SpectatorPawn 위치(탈락 지점에 고정)를 쓰기 때문에,
+	// 관전 대상이 멀어지면 스폰된 오브젝트/동물이 컬링되어 사라진다. 그래서 관전 대상 폰의 위치를 기준으로 한다.
+	if (HasAuthority() && !IsLocalController() && IsInState(NAME_Spectating))
+	{
+		const APawn* TargetPawn = IsValid(SpectateTarget) ? SpectateTarget->GetPawn() : nullptr;
+		if (IsValid(TargetPawn))
+		{
+			OutLocation = TargetPawn->GetActorLocation();
+			OutRotation = TargetPawn->GetViewRotation();
+			return;
+		}
+	}
+
+	Super::GetPlayerViewPoint(OutLocation, OutRotation);
+}

@@ -25,6 +25,7 @@ public:
 	virtual void OnRep_Pawn() override;
 	virtual void AcknowledgePossession(APawn* P) override;
 	virtual void OnRep_PlayerState() override;
+	virtual void GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 
 protected:
 	virtual void BeginPlay() override;
