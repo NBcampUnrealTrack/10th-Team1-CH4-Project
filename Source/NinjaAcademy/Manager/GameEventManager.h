@@ -67,6 +67,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	double // NewGameEndServerTime
 );
 
+// ReturnToLobbyServerTime 변경 이벤트 (로비로 복귀하는 서버 시각)
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnReturnToLobbyServerTimeUpdated,
+	double // NewReturnToLobbyServerTime
+);
+
 // 각 역할 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleCountUpdated,
@@ -195,6 +201,7 @@ public:
 	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
 	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
 	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
+	FOnReturnToLobbyServerTimeUpdated OnReturnToLobbyServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;

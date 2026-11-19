@@ -72,8 +72,10 @@ public:
 	void HideDisguiseList();
 
 	UFUNCTION(BlueprintCallable, Category = "UI")
-	UNAResultWidget* ShowMatchResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
-									  const TArray<FNAProfessorResult>& Professors);
+	UNAResultWidget* ShowMatchResults(
+		bool bProfessorWon,
+		const TArray<FNAStudentResult>& Students,
+		const TArray<FNAProfessorResult>& Professors);
 
 	// UI 화면 표시
 	UFUNCTION(BlueprintCallable, Category = "UI")

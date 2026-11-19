@@ -71,6 +71,13 @@ public:
 	void SetResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
 					const TArray<FNAProfessorResult>& Professors);
 
+protected:
+	// 로비 복귀 시각 이벤트 구독 및 현재 값으로 초기 표시
+	virtual void NativeConstruct() override;
+
+	// 이벤트 구독 해제 및 타이머 정리
+	virtual void NativeDestruct() override;
+
 private:
 	// 왼쪽 위 '나의 결과' 카드 (관전자처럼 결과에 없으면 숨김)
 	void RefreshMyResult(bool bProfessorWon, int32 MinPassScore, int32 PassedCount,
@@ -84,6 +91,23 @@ private:
 
 	// 교수진 목록
 	void RefreshProfessorRows(const TArray<FNAProfessorResult>& Professors);
+
+	// 로비 복귀 서버 시각 변경 핸들러
+	void HandleReturnToLobbyServerTimeUpdated(double NewReturnToLobbyServerTime);
+
+	// 로비 복귀까지 남은 초 갱신
+	void UpdateReturnToLobbyCountdown();
+
+	// 로비로 복귀하는 서버 시각
+	double ReturnToLobbyServerTime = 0.0;
+
+	// 마지막으로 표시한 남은 시간 (초)
+	int32 DisplayedReturnToLobbySeconds = INDEX_NONE;
+
+	FTimerHandle ReturnToLobbyCountdownHandle;
+
+	// 남은 시간 갱신 간격 (초)
+	float ReturnToLobbyUpdateInterval = 0.1f;
 
 	/* Widgets - My Result */
 private:
@@ -144,6 +168,12 @@ private:
 	// 교수진 행이 들어갈 곳
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> VB_ProfessorRows;
+
+	/* Widgets - Return To Lobby */
+private:
+	// 로비 복귀까지 남은 시간 (복귀 시각이 정해지지 않으면 숨김)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_ReturnToLobby;
 
 	/* Settings - Row Classes */
 protected:
@@ -265,4 +295,10 @@ protected:
 	// 합격선 문구 ({0}: 합격 점수)
 	UPROPERTY(EditAnywhere, Category = "Result|Board")
 	FText PassLineFormat = NSLOCTEXT("NAResult", "PassLine", "합격선 {0}점");
+
+	/* Settings - Return To Lobby */
+protected:
+	// 로비 복귀 안내 문구 ({0}: 남은 초)
+	UPROPERTY(EditAnywhere, Category = "Result|ReturnToLobby")
+	FText ReturnToLobbyFormat = NSLOCTEXT("NAResult", "ReturnToLobby", "{0}초 후 로비로 돌아가요");
 };
