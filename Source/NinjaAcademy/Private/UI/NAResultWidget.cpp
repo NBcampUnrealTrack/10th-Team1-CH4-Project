@@ -196,8 +196,14 @@ void UNAResultWidget::RefreshMyGrade(const FNAStudentResult* MyStudent)
 
 	if (!Style)
 	{
-		NAPanel_MyGrade->SetVisibility(ESlateVisibility::Hidden);
-		Txt_MyGrade->SetVisibility(ESlateVisibility::Hidden);
+		if (NAPanel_MyGrade)
+		{
+			NAPanel_MyGrade->SetVisibility(ESlateVisibility::Hidden);
+		}
+		if (Txt_MyGrade)
+		{
+			Txt_MyGrade->SetVisibility(ESlateVisibility::Hidden);
+		}
 		return;
 	}
 
