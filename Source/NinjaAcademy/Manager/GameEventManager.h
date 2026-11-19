@@ -5,8 +5,9 @@
 #include "CoreMinimal.h"
 
 #include "Data/Enum/RoleType.h"
-#include "Subsystems/GameInstanceSubsystem.h"
 #include "Data/Struct/NAEditableData.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+
 #include "GameEventManager.generated.h"
 
 class UNASaveGame;
@@ -104,6 +105,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	const ANAPlayerState* // ProfessorPlayerState (백안을 쓴 교수)
 );
 
+// 결과 화면 UI 표시 요청 이벤트
+DECLARE_MULTICAST_DELEGATE(FOnResultScreenRequested);
+
 /* NAPlayerState */
 
 // PlayerState 준비 완료 이벤트
@@ -185,8 +189,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 // 게임 셋팅 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnEditableDataUpdated,
-	const FNAEditableData&
-);
+	const FNAEditableData&);
 
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
@@ -217,6 +220,7 @@ public:
 	FOnGameEndRequested OnGameEndRequested;
 
 	FOnByakuganUsed OnByakuganUsed;
+	FOnResultScreenRequested OnResultScreenRequested;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerStateReady OnPlayerStateReady;

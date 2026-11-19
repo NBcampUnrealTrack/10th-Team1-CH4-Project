@@ -16,6 +16,7 @@ class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 class UNAUIDataAsset;
 class UNAGameSettingWidget;
+class UNAGameEndBannerWidget;
 enum class EGamePhase : uint8;
 
 // UI 레이어별 ZOrder (값이 클수록 위에 표시)
@@ -125,11 +126,18 @@ public:
 	void ShowGameSetting(bool bEditable);
 	void HideGameSetting();
 
+	// 게임 종료 후 결과 화면 전까지 "시험 종료!" 배너 표시/숨기기
+	void ShowGameEndBanner();
+	void HideGameEndBanner();
+
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
 	// 교수가 백안을 쓰면 그 교수 본인을 뺀 모든 플레이어(학생, 관전자, 다른 교수)에게 알림을 띄운다.
 	void HandleByakuganUsed(const ANAPlayerState* ProfessorPlayerState);
+
+	// 현재 GameState로 결과를 정리해 결과 화면을 표시하거나, 이미 표시되어 있으면 갱신함
+	void RefreshMatchResults();
 
 	// 위젯 클래스 목록 (GameInstance의 UIDataAsset, GameInstance::Init에서 유효성 보장)
 	UPROPERTY()
@@ -170,4 +178,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNAGameSettingWidget> CurrentGameSetting;
+
+	// 현재 화면에 표시 중인 "시험 종료!" 배너
+	UPROPERTY(Transient)
+	TObjectPtr<UNAGameEndBannerWidget> CurrentGameEndBanner;
 };

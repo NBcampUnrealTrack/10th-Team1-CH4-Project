@@ -4,9 +4,11 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/GamePhase.h"
-#include "GameFramework/GameStateBase.h"
 #include "Data/Struct/NAEditableData.h"
+#include "GameFramework/GameStateBase.h"
+
 #include "NAGameState.generated.h"
 
 class ANAPlayerState;
@@ -152,6 +154,17 @@ public:
 
 	void SetPlayEndServerTime(double NewPlayEndServerTime);
 
+	/* Finished - Game End Reason */
+protected:
+	// 게임 종료 사유 (Finished 단계에서만 의미 있음)
+	UPROPERTY(Replicated)
+	EGameEndReason GameEndReason = EGameEndReason::TimerExpired;
+
+public:
+	FORCEINLINE EGameEndReason GetGameEndReason() const { return GameEndReason; }
+
+	void SetGameEndReason(EGameEndReason NewGameEndReason);
+
 	/* Finished - Return To Lobby Timer */
 protected:
 	// 로비로 복귀하는 서버 시각 (0이면 정해지지 않음)
@@ -165,6 +178,12 @@ public:
 	FORCEINLINE double GetReturnToLobbyServerTime() const { return ReturnToLobbyServerTime; }
 
 	void SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime);
+
+	/* Finished - Result Screen */
+public:
+	// 모든 클라이언트에 결과 화면 UI 표시 이벤트 송출
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastShowResultScreen();
 
 	/* Preparation & Play - Player Role */
 

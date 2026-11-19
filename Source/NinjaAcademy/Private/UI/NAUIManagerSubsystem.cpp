@@ -19,8 +19,9 @@
 #include "Sound/SoundBase.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
-#include "UI/NAResultGrade.h"
+#include "UI/NAGameEndBannerWidget.h"
 #include "UI/NAGameSettingWidget.h"
+#include "UI/NAResultGrade.h"
 #include "UI/NASpectatorPanelWidget.h"
 
 namespace
@@ -51,11 +52,12 @@ void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		{
 			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
 			Events->OnByakuganUsed.AddUObject(this, &ThisClass::HandleByakuganUsed);
+			Events->OnResultScreenRequested.AddUObject(this, &ThisClass::RefreshMatchResults);
 			const auto RefreshOpenResults = [this](const ANAPlayerState*, auto)
 			{
 				if (Cast<UNAResultWidget>(CurrentScreen.Get()))
 				{
-					HandleGamePhaseUpdated(EGamePhase::Finished);
+					RefreshMatchResults();
 				}
 			};
 			Events->OnPlayerProfessorScoreUpdated.AddWeakLambda(this, RefreshOpenResults);
@@ -73,6 +75,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 		{
 			Events->OnGamePhaseUpdated.RemoveAll(this);
 			Events->OnByakuganUsed.RemoveAll(this);
+			Events->OnResultScreenRequested.RemoveAll(this);
 			Events->OnPlayerProfessorScoreUpdated.RemoveAll(this);
 			Events->OnPlayerStudentScoreUpdated.RemoveAll(this);
 			Events->OnPlayerAliveStateUpdated.RemoveAll(this);
@@ -81,6 +84,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 
 	HideDisguiseList();
 	HideCommandInput();
+	HideGameEndBanner();
 	Super::Deinitialize();
 }
 
@@ -89,6 +93,7 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 	Super::PlayerControllerChanged(NewPlayerController);
 	HideDisguiseList();
 	HideCommandInput();
+	HideGameEndBanner();
 
 	if (NewPlayerController)
 	{
@@ -113,8 +118,19 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		}
 	}
 
+	// "시험 종료!" 배너는 Finished 단계에서만 쓴다.
+	if (Phase != EGamePhase::Finished)
+	{
+		HideGameEndBanner();
+	}
+
 	switch (Phase)
 	{
+	case EGamePhase::MainMenu:
+		HideHUD();
+		HideSpectatorPanel();
+		ShowMainMenu();
+		break;
 	case EGamePhase::Lobby:
 		if (Cast<UNAResultWidget>(CurrentScreen.Get()))
 		{
@@ -123,118 +139,118 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		ShowHUD(UIDataAsset->LobbyHUDClass.LoadSynchronous());
 		HideSpectatorPanel();
 		break;
-	case EGamePhase::Finished:
-	{
-		const UWorld* World = GetWorld();
-		const ANAGameState* GameState = World ? World->GetGameState<ANAGameState>() : nullptr;
-		if (!GameState)
-		{
-			break;
-		}
-
-		// 서버(ANAGameMode::HandleGameFinished)와 같은 기준으로 결과를 정리한다.
-		// 학생: 적발 = 불합격(적발), 생존 + 합격 점수 이상 = 합격, 그 외 = 불합격(점수 부족)
-		// 교수: 합격한 학생이 한 명도 없으면 교수 팀 승리
-		const ULocalPlayer* LocalPlayer = GetLocalPlayer();
-		const APlayerController* LocalPC = LocalPlayer ? LocalPlayer->GetPlayerController(World) : nullptr;
-		const APlayerState* LocalPlayerState = LocalPC ? LocalPC->PlayerState.Get() : nullptr;
-		const int32 MinPassScore = GameState->GetMinPassScore();
-
-		TArray<const ANAPlayerState*> StudentStates;
-		TArray<FNAProfessorResult> Professors;
-		for (const APlayerState* PlayerState : GameState->PlayerArray)
-		{
-			const ANAPlayerState* Participant = Cast<ANAPlayerState>(PlayerState);
-			if (!IsValid(Participant))
-			{
-				continue;
-			}
-
-			switch (Participant->GetRoleType())
-			{
-			case ERoleType::Student:
-				StudentStates.Add(Participant);
-				break;
-			case ERoleType::Professor:
-			{
-				FNAProfessorResult& Professor = Professors.AddDefaulted_GetRef();
-				Professor.Nickname = FText::FromString(Participant->GetNickname());
-				Professor.SubduedCount = Participant->GetProfessorScore();
-				Professor.bIsLocalPlayer = Participant == LocalPlayerState;
-				break;
-			}
-			default:
-				break;
-			}
-		}
-
-		// 생존 학생을 점수 순으로 먼저, 적발된 학생은 뒤에 둔다.
-		StudentStates.Sort([](const ANAPlayerState& Left, const ANAPlayerState& Right)
-						   {
-			if (Left.IsAlive() != Right.IsAlive())
-			{
-				return Left.IsAlive();
-			}
-			if (Left.GetStudentScore() != Right.GetStudentScore())
-			{
-				return Left.GetStudentScore() > Right.GetStudentScore();
-			}
-			return Left.GetPlayerId() < Right.GetPlayerId(); });
-
-		bool bProfessorWon = true;
-		TArray<FNAStudentResult> Students;
-		Students.Reserve(StudentStates.Num());
-		for (const ANAPlayerState* StudentState : StudentStates)
-		{
-			FNAStudentResult& Student = Students.AddDefaulted_GetRef();
-			Student.Nickname = FText::FromString(StudentState->GetNickname());
-			Student.Score = StudentState->GetStudentScore();
-			Student.bIsLocalPlayer = StudentState == LocalPlayerState;
-
-			if (!StudentState->IsAlive())
-			{
-				Student.Outcome = ENAStudentOutcome::Caught;
-			}
-			else if (Student.Score >= MinPassScore)
-			{
-				Student.Outcome = ENAStudentOutcome::Passed;
-				bProfessorWon = false;
-			}
-			else
-			{
-				Student.Outcome = ENAStudentOutcome::LowScore;
-			}
-		}
-
-		// 판정이 모두 정해진 뒤 합격자 순위로 성적을 매긴다.
-		NAResultGrade::AssignStudentGrades(Students);
-
-		if (UNAResultWidget* ExistingResult = Cast<UNAResultWidget>(CurrentScreen.Get()))
-		{
-			ExistingResult->SetResults(bProfessorWon, Students, Professors);
-			break;
-		}
-
-		// 결과 화면 표시
-		ShowMatchResults(bProfessorWon, Students, Professors);
-
-		// 관전자 패널 숨기기
-		HideSpectatorPanel();
-
-		break;
-	}
 	case EGamePhase::Preparation:
+		break;
 	case EGamePhase::Play:
 		ShowHUD(UIDataAsset->GameHUDClass.LoadSynchronous());
 		break;
-	case EGamePhase::MainMenu:
-		HideHUD();
-		HideSpectatorPanel();
-		ShowMainMenu();
+	case EGamePhase::Finished:
+		// 결과 화면은 서버의 결과 화면 표시 이벤트(OnResultScreenRequested)를 받을 때만 띄우고,
+		// 그 전까지는 "시험 종료!" 배너를 표시한다.
+		ShowGameEndBanner();
 		break;
 	default:
 		break;
 	}
+}
+
+void UNAUIManagerSubsystem::RefreshMatchResults()
+{
+	const UWorld* World = GetWorld();
+	const ANAGameState* GameState = World ? World->GetGameState<ANAGameState>() : nullptr;
+	if (!GameState)
+	{
+		return;
+	}
+
+	// 서버(ANAGameMode::HandleGameFinished)와 같은 기준으로 결과를 정리한다.
+	// 학생: 적발 = 불합격(적발), 생존 + 합격 점수 이상 = 합격, 그 외 = 불합격(점수 부족)
+	// 교수: 합격한 학생이 한 명도 없으면 교수 팀 승리
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const APlayerController* LocalPC = LocalPlayer ? LocalPlayer->GetPlayerController(World) : nullptr;
+	const APlayerState* LocalPlayerState = LocalPC ? LocalPC->PlayerState.Get() : nullptr;
+	const int32 MinPassScore = GameState->GetMinPassScore();
+
+	TArray<const ANAPlayerState*> StudentStates;
+	TArray<FNAProfessorResult> Professors;
+	for (const APlayerState* PlayerState : GameState->PlayerArray)
+	{
+		const ANAPlayerState* Participant = Cast<ANAPlayerState>(PlayerState);
+		if (!IsValid(Participant))
+		{
+			continue;
+		}
+
+		switch (Participant->GetRoleType())
+		{
+		case ERoleType::Student:
+			StudentStates.Add(Participant);
+			break;
+		case ERoleType::Professor:
+		{
+			FNAProfessorResult& Professor = Professors.AddDefaulted_GetRef();
+			Professor.Nickname = FText::FromString(Participant->GetNickname());
+			Professor.SubduedCount = Participant->GetProfessorScore();
+			Professor.bIsLocalPlayer = Participant == LocalPlayerState;
+			break;
+		}
+		default:
+			break;
+		}
+	}
+
+	// 생존 학생을 점수 순으로 먼저, 적발된 학생은 뒤에 둔다.
+	StudentStates.Sort([](const ANAPlayerState& Left, const ANAPlayerState& Right)
+					   {
+		if (Left.IsAlive() != Right.IsAlive())
+		{
+			return Left.IsAlive();
+		}
+		if (Left.GetStudentScore() != Right.GetStudentScore())
+		{
+			return Left.GetStudentScore() > Right.GetStudentScore();
+		}
+		return Left.GetPlayerId() < Right.GetPlayerId(); });
+
+	bool bProfessorWon = true;
+	TArray<FNAStudentResult> Students;
+	Students.Reserve(StudentStates.Num());
+	for (const ANAPlayerState* StudentState : StudentStates)
+	{
+		FNAStudentResult& Student = Students.AddDefaulted_GetRef();
+		Student.Nickname = FText::FromString(StudentState->GetNickname());
+		Student.Score = StudentState->GetStudentScore();
+		Student.bIsLocalPlayer = StudentState == LocalPlayerState;
+
+		if (!StudentState->IsAlive())
+		{
+			Student.Outcome = ENAStudentOutcome::Caught;
+		}
+		else if (Student.Score >= MinPassScore)
+		{
+			Student.Outcome = ENAStudentOutcome::Passed;
+			bProfessorWon = false;
+		}
+		else
+		{
+			Student.Outcome = ENAStudentOutcome::LowScore;
+		}
+	}
+
+	// 판정이 모두 정해진 뒤 합격자 순위로 성적을 매긴다.
+	NAResultGrade::AssignStudentGrades(Students);
+
+	if (UNAResultWidget* ExistingResult = Cast<UNAResultWidget>(CurrentScreen.Get()))
+	{
+		ExistingResult->SetResults(bProfessorWon, Students, Professors);
+		return;
+	}
+
+	// 결과 화면 표시
+	ShowMatchResults(bProfessorWon, Students, Professors);
+
+	// 관전자 패널 숨기기
+	HideSpectatorPanel();
 }
 
 UUserWidget* UNAUIManagerSubsystem::ShowMainMenu()
@@ -325,6 +341,7 @@ UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(
 	{
 		HideHUD();
 		HideCommandInput();
+		HideGameEndBanner();
 		Result->SetResults(bProfessorWon, Students, Professors);
 	}
 	return Result;
@@ -873,4 +890,59 @@ void UNAUIManagerSubsystem::HideGameSetting()
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
 	}
+}
+
+void UNAUIManagerSubsystem::ShowGameEndBanner()
+{
+	// 결과 화면이 이미 떠 있으면 표시하지 않는다.
+	if (Cast<UNAResultWidget>(CurrentScreen.Get()) && CurrentScreen->IsInViewport())
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	const ANAGameState* GameState = PC ? PC->GetWorld()->GetGameState<ANAGameState>() : nullptr;
+	if (!PC || !GameState)
+	{
+		return;
+	}
+
+	// 이미 떠 있으면 다시 만들지 않는다.
+	if (IsValid(CurrentGameEndBanner) && CurrentGameEndBanner->GetOwningPlayer() == PC &&
+		CurrentGameEndBanner->IsInViewport())
+	{
+		return;
+	}
+
+	HideGameEndBanner();
+
+	UClass* WidgetClass = UIDataAsset->GameEndBannerClass.LoadSynchronous();
+	if (!WidgetClass)
+	{
+		return;
+	}
+
+	UNAGameEndBannerWidget* Banner = CreateWidget<UNAGameEndBannerWidget>(PC, WidgetClass);
+	if (!Banner)
+	{
+		return;
+	}
+
+	// 화면에 올리기 전에 미리 종료 사유를 적용
+	Banner->SetGameEndReason(GameState->GetGameEndReason());
+	if (Banner->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification)))
+	{
+		CurrentGameEndBanner = Banner;
+	}
+}
+
+void UNAUIManagerSubsystem::HideGameEndBanner()
+{
+	if (IsValid(CurrentGameEndBanner))
+	{
+		CurrentGameEndBanner->RemoveFromParent();
+	}
+
+	CurrentGameEndBanner = nullptr;
 }
