@@ -15,6 +15,7 @@ class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 class UNAUIDataAsset;
 class UNAGameSettingWidget;
+class UNAGameEndBannerWidget;
 enum class EGamePhase : uint8;
 
 // UI 레이어별 ZOrder (값이 클수록 위에 표시)
@@ -121,6 +122,10 @@ public:
 	void ShowGameSetting(bool bEditable);
 	void HideGameSetting();
 
+	// 게임 종료 후 결과 화면 전까지 "시험 종료!" 배너 표시/숨기기
+	void ShowGameEndBanner();
+	void HideGameEndBanner();
+
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
@@ -161,4 +166,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNAGameSettingWidget> CurrentGameSetting;
+
+	// 현재 화면에 표시 중인 "시험 종료!" 배너
+	UPROPERTY(Transient)
+	TObjectPtr<UNAGameEndBannerWidget> CurrentGameEndBanner;
 };

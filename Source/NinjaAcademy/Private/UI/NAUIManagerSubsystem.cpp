@@ -16,6 +16,7 @@
 #include "Manager/GameEventManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
+#include "UI/NAGameEndBannerWidget.h"
 #include "UI/NAGameSettingWidget.h"
 #include "UI/NAResultGrade.h"
 #include "UI/NASpectatorPanelWidget.h"
@@ -78,6 +79,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 
 	HideDisguiseList();
 	HideCommandInput();
+	HideGameEndBanner();
 	Super::Deinitialize();
 }
 
@@ -86,6 +88,7 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 	Super::PlayerControllerChanged(NewPlayerController);
 	HideDisguiseList();
 	HideCommandInput();
+	HideGameEndBanner();
 
 	if (NewPlayerController)
 	{
@@ -110,6 +113,12 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		}
 	}
 
+	// "시험 종료!" 배너는 Finished 단계에서만 쓴다.
+	if (Phase != EGamePhase::Finished)
+	{
+		HideGameEndBanner();
+	}
+
 	switch (Phase)
 	{
 	case EGamePhase::MainMenu:
@@ -131,7 +140,9 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		ShowHUD(UIDataAsset->GameHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::Finished:
-		// 결과 화면은 서버의 결과 화면 표시 이벤트(OnResultScreenRequested)를 받을 때만 띄운다.
+		// 결과 화면은 서버의 결과 화면 표시 이벤트(OnResultScreenRequested)를 받을 때만 띄우고,
+		// 그 전까지는 "시험 종료!" 배너를 표시한다.
+		ShowGameEndBanner();
 		break;
 	default:
 		break;
@@ -325,6 +336,7 @@ UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(
 	{
 		HideHUD();
 		HideCommandInput();
+		HideGameEndBanner();
 		Result->SetResults(bProfessorWon, Students, Professors);
 	}
 	return Result;
@@ -801,4 +813,59 @@ void UNAUIManagerSubsystem::HideGameSetting()
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
 	}
+}
+
+void UNAUIManagerSubsystem::ShowGameEndBanner()
+{
+	// 결과 화면이 이미 떠 있으면 표시하지 않는다.
+	if (Cast<UNAResultWidget>(CurrentScreen.Get()) && CurrentScreen->IsInViewport())
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	const ANAGameState* GameState = PC ? PC->GetWorld()->GetGameState<ANAGameState>() : nullptr;
+	if (!PC || !GameState)
+	{
+		return;
+	}
+
+	// 이미 떠 있으면 다시 만들지 않는다.
+	if (IsValid(CurrentGameEndBanner) && CurrentGameEndBanner->GetOwningPlayer() == PC &&
+		CurrentGameEndBanner->IsInViewport())
+	{
+		return;
+	}
+
+	HideGameEndBanner();
+
+	UClass* WidgetClass = UIDataAsset->GameEndBannerClass.LoadSynchronous();
+	if (!WidgetClass)
+	{
+		return;
+	}
+
+	UNAGameEndBannerWidget* Banner = CreateWidget<UNAGameEndBannerWidget>(PC, WidgetClass);
+	if (!Banner)
+	{
+		return;
+	}
+
+	// 화면에 올리기 전에 미리 종료 사유를 적용
+	Banner->SetGameEndReason(GameState->GetGameEndReason());
+	if (Banner->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification)))
+	{
+		CurrentGameEndBanner = Banner;
+	}
+}
+
+void UNAUIManagerSubsystem::HideGameEndBanner()
+{
+	if (IsValid(CurrentGameEndBanner))
+	{
+		CurrentGameEndBanner->RemoveFromParent();
+	}
+
+	CurrentGameEndBanner = nullptr;
 }
