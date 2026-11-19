@@ -44,6 +44,9 @@ private:
 	void ShowLoadingScreen();
 	void HideLoadingScreen();
 
+	// 떠 있는 로딩 화면을 지금 바로 한 번 그린다. 게임 스레드가 멈추기 직전(하드 이동)에 쓴다.
+	void ForceDrawLoadingScreen();
+
 	FORCEINLINE bool IsShowingLoadingScreen() const { return LoadingSlateWidget.IsValid(); }
 
 	UPROPERTY(Transient)

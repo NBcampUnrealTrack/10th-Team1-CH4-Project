@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 
 void ULoadingScreenManager::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -37,6 +38,10 @@ void ULoadingScreenManager::HandlePreLoadMap(const FWorldContext& WorldContext, 
 	}
 
 	ShowLoadingScreen();
+
+	// 하드 이동은 이 함수가 끝나면 로드가 끝날 때까지 게임 스레드가 멈춰서 화면이 갱신되지 않는다.
+	// 로딩 화면을 지금 한 번 그려 두어야 로드하는 동안 화면에 남는다. (Seamless 이동은 로드 중에도 게임 스레드가 돌아서 필요 없다)
+	ForceDrawLoadingScreen();
 }
 
 void ULoadingScreenManager::HandleSeamlessTravelStart(UWorld* CurrentWorld, const FString& MapName)
@@ -95,6 +100,17 @@ void ULoadingScreenManager::ShowLoadingScreen()
 
 	LoadingSlateWidget = LoadingWidget->TakeWidget();
 	ViewportClient->AddViewportWidgetContent(LoadingSlateWidget.ToSharedRef(), LoadingScreenZOrder);
+}
+
+void ULoadingScreenManager::ForceDrawLoadingScreen()
+{
+	if (!IsShowingLoadingScreen() || !FSlateApplication::IsInitialized())
+	{
+		return;
+	}
+
+	// 엔진도 창을 바로 다시 그려야 할 때 같은 방법을 쓴다. (UGameEngine::CreateGameWindow)
+	FSlateApplication::Get().Tick();
 }
 
 void ULoadingScreenManager::HideLoadingScreen()
