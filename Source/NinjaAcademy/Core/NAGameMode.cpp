@@ -439,6 +439,27 @@ void ANAGameMode::HandleGameFinished()
 										 : EGameResult::Victory);
 	}
 
+	// 결과 화면 표시 대기 시간이 지나면 모든 클라이언트에 결과 화면 표시를 알림
+	if (ResultScreenDelay > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(
+			ResultScreenTimerHandle,
+			this,
+			&ThisClass::HandleResultScreenTimerExpired,
+			ResultScreenDelay,
+			false);
+	}
+	else
+	{
+		HandleResultScreenTimerExpired();
+	}
+}
+
+void ANAGameMode::HandleResultScreenTimerExpired()
+{
+	// 모든 클라이언트에 결과 화면 표시 이벤트 송출
+	NAGameState->MulticastShowResultScreen();
+
 	// 로비 복귀 대기 시간
 	float ReturnToLobbyDelay = 10.f;
 
