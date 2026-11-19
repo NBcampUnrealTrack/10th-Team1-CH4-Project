@@ -50,6 +50,8 @@ public:
 
 	// 공격 사거리
 	FORCEINLINE float GetAttackRange() const { return NASystemData.AttackRange; }
+	// 공격 판정 반지름 (궤적에서 이 거리 안의 대상도 맞음)
+	FORCEINLINE float GetAttackHitRadius() const { return NASystemData.AttackHitRadius; }
 	// 피격 이펙트
 	FORCEINLINE TObjectPtr<UParticleSystem> GetHitParticleSystem() const { return NASystemData.HitParticleSystem; }
 
