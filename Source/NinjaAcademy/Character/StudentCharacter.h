@@ -77,6 +77,10 @@ public:
 	// 탈락하면 관전으로 전환되며 possess가 풀려 PlayerState가 사라지므로, PlayerState가 없거나 생존 상태가 아니면 탈락한 것으로 본다.
 	bool IsEliminated() const;
 
+	// 변신 성공 시 서버가 호출. 모든 머신에서 연기 이펙트 재생
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayDisguiseEffect() const;
+
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDisableStudent();
 

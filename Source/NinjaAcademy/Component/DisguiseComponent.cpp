@@ -164,6 +164,7 @@ bool UDisguiseComponent::ApplyDisguise(AActor* DisguiseTargetActor, EMiniGameRes
 	}
 
 	NAPlayerState->SetDisguising(true);
+	Student->MulticastPlayDisguiseEffect();
 
 	return true;
 }

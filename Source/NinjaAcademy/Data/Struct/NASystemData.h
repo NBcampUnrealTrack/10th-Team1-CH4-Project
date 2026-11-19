@@ -56,8 +56,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.0"))
 	float AttackHitRadius = 15.f;
 
+	// 피격, 변신 때 공용으로 재생하는 연기 이펙트
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
-	TObjectPtr<UParticleSystem> HitParticleSystem;
+	TObjectPtr<UParticleSystem> SmokeParticleSystem;
 
 	// 교수가 백안을 썼을 때 다른 플레이어에게 띄우는 알림이 화면에 남아 있는 시간(초)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.1"))
