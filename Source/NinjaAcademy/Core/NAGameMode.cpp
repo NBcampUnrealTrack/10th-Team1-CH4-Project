@@ -528,6 +528,9 @@ void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 		*UEnum::GetValueAsString(Reason),
 		static_cast<int32>(Reason));
 
+	// 종료 사유 설정 (Finished 단계와 함께 클라이언트에 전달되도록 단계 설정 전에 정함)
+	NAGameState->SetGameEndReason(Reason);
+
 	HandleGameFinished();
 }
 
