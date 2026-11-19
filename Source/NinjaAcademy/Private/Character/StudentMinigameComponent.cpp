@@ -549,6 +549,8 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	// 결과(와 변신 자리 이동)가 도착했으므로 다시 움직일 수 있게 한다.
 	ConvertInputToMainGame();
 
+	// 결과 로그 출력
+#if (UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT)
 	const TCHAR* ResultText = TEXT("Failed");
 	FLinearColor ResultColor = FLinearColor::Red;
 	switch (Result)
@@ -567,6 +569,7 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 
 	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCount, TotalCount);
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
+#endif
 
 	// 변신(외형, 위치, 점수)은 서버가 판정 직후 적용했고, 복제로 반영된다. (FinishServerSession)
 }
