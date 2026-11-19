@@ -14,6 +14,7 @@ enum class EMiniGameResult : uint8;
 class ANAPlayerController;
 class UNACommandInputWidget;
 class UNAUIManagerSubsystem;
+class USoundBase;
 
 /**
  * 변신 미니게임
@@ -199,4 +200,21 @@ private:
 
 	// 변신 쿨타임(초). 서버가 변신 성공 판정 때 쓴다.
 	float DisguiseCooldown = 0.f;
+
+	/* Cosmetic */
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameCorrectTypeSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameIncorrectTypeSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameSuccessSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGamePartialSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameFailSound;
 };
