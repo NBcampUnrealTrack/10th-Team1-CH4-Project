@@ -155,26 +155,23 @@ void UNADisguiseListWidget::GetDisguiseList(
 	}
 
 	const TMap<FName, int32> DisguisePoints = PlayerState->GetDisguisePoints();
-	OutEntries.Reserve(DisguiseEntries.Num());
-	for (const UDisguiseDataAsset* Asset : DisguiseEntries)
-	{
-		if (!Asset || Asset->DisguiseID.IsNone())
-		{
-			continue;
-		}
+	
+	TArray<FName> RowNames = PointTable->GetRowNames();
+	OutEntries.Reserve(RowNames.Num());
 
-		const FDisguisePointRow* PointRow = PointTable->FindRow<FDisguisePointRow>(
-			Asset->DisguiseID, TEXT("Disguise list"), false);
-		if (!PointRow)
+	for (const FName& RowName : RowNames)
+	{
+		const FDisguisePointRow* Row = PointTable->FindRow<FDisguisePointRow>(RowName, TEXT("Disguise list"));
+		if (Row == nullptr)
 		{
 			continue;
 		}
 
 		FDisguiseListEntry& Entry = OutEntries.AddDefaulted_GetRef();
-		Entry.DisplayName = Asset->DisplayName.IsEmpty() ? FText::FromName(Asset->DisguiseID) : Asset->DisplayName;
-		Entry.MaxScore = PointRow->Point;
-		Entry.EarnedScore = DisguisePoints.FindRef(Asset->DisguiseID);
-		Entry.bIsAnimal = Asset->IsA<UDisguiseAnimalDataAsset>();
-		Entry.bCompleted = DisguisePoints.Contains(Asset->DisguiseID) && Entry.EarnedScore >= Entry.MaxScore;
+		Entry.DisplayName = Row->DisplayName;
+		Entry.MaxScore = Row->Point;
+		Entry.EarnedScore = DisguisePoints.FindRef(RowName);
+		Entry.bIsAnimal = RowName.ToString().StartsWith(TEXT("Animal_"));
+		Entry.bCompleted = Entry.EarnedScore >= Entry.MaxScore;
 	}
 }
