@@ -206,7 +206,11 @@ public:
 	void MulticastPlayHitEffects(const FVector& HitImpactLocation) const;
 
 protected:
-	TObjectPtr<UParticleSystem> HitParticleSystem;
+	// 이 머신에서만 연기 이펙트 재생 (Multicast 안에서 호출)
+	void SpawnSmokeEffect(const FVector& Location) const;
+
+	// 피격, 변신 공용 연기 이펙트
+	TObjectPtr<UParticleSystem> SmokeParticleSystem;
 
 	// 수리검에 맞았을 때 재생하는 사운드. 맞은 위치에서 재생되며, 거리 감쇠는 사운드(SoundCue)에 지정한 Attenuation을 따른다.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NAPlayerCharacter|Cosmetic")

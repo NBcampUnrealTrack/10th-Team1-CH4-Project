@@ -114,7 +114,7 @@ void ANAPlayerCharacter::BeginPlay()
 			DefaultWalkSpeed = GameSettingManager->GetWalkSpeed();
 			DefaultRunSpeed = GameSettingManager->GetRunSpeed();
 			NicknameOffset = GameSettingManager->GetNicknameOffset();
-			HitParticleSystem = GameSettingManager->GetHitParticleSystem();
+			SmokeParticleSystem = GameSettingManager->GetSmokeParticleSystem();
 		}
 	}
 
@@ -678,14 +678,19 @@ void ANAPlayerCharacter::HandleExitInput(const FInputActionValue& InValue)
 
 void ANAPlayerCharacter::MulticastPlayHitEffects_Implementation(const FVector& HitImpactLocation) const
 {
-	if (HitParticleSystem)
-	{
-		UGameplayStatics::SpawnEmitterAtLocation(this, HitParticleSystem, HitImpactLocation, GetActorRotation());
-	}
+	SpawnSmokeEffect(HitImpactLocation);
 
 	if (IsValid(HitSound))
 	{
 		// 감쇠 설정을 넘기지 않으면 사운드가 가진 Attenuation을 쓴다. 각 머신에서 자기 위치 기준으로 들린다.
 		UGameplayStatics::PlaySoundAtLocation(this, HitSound, HitImpactLocation);
+	}
+}
+
+void ANAPlayerCharacter::SpawnSmokeEffect(const FVector& Location) const
+{
+	if (SmokeParticleSystem)
+	{
+		UGameplayStatics::SpawnEmitterAtLocation(this, SmokeParticleSystem, Location, GetActorRotation());
 	}
 }
