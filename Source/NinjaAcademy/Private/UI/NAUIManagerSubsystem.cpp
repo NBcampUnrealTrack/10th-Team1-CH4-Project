@@ -140,8 +140,8 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		HideSpectatorPanel();
 		break;
 	case EGamePhase::Preparation:
-		break;
 	case EGamePhase::Play:
+		// 준비 단계부터 게임 HUD 표시
 		ShowHUD(UIDataAsset->GameHUDClass.LoadSynchronous());
 		break;
 	case EGamePhase::Finished:
@@ -819,13 +819,13 @@ void UNAUIManagerSubsystem::ShowByakuganNotice()
 	CurrentByakuganNotice->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification));
 
 	PC->GetWorldTimerManager().SetTimer(ByakuganNoticeTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-	{
+																							  {
 		if (IsValid(CurrentByakuganNotice))
 		{
 			CurrentByakuganNotice->RemoveFromParent();
 		}
-		CurrentByakuganNotice = nullptr;
-	}), GameSettingManager->GetByakuganNoticeDuration(), false);
+		CurrentByakuganNotice = nullptr; }),
+										GameSettingManager->GetByakuganNoticeDuration(), false);
 }
 
 void UNAUIManagerSubsystem::HandleByakuganUsed(const ANAPlayerState* ProfessorPlayerState)
