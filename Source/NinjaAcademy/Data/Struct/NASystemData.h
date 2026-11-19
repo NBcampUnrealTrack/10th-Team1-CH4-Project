@@ -51,6 +51,11 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
 	float AttackRange = 1000.f;
 
+	// 교수 공격 판정 반지름(cm). 수리검 궤적에서 이 거리 안에 있는 대상(학생, 허수아비)도 맞는다. 0이면 라인 트레이스와 같다.
+	// 벽과 바닥은 이 값과 관계없이 line trace에 닿을 때만 수리검을 막는다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.0"))
+	float AttackHitRadius = 15.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
 	TObjectPtr<UParticleSystem> HitParticleSystem;
 
