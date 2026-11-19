@@ -8,6 +8,7 @@
 
 #include "NAUIDataAsset.generated.h"
 
+class USoundBase;
 class UUserWidget;
 class UNAResultWidget;
 class UNACommandInputWidget;
@@ -61,6 +62,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UUserWidget> ByakuganNoticeClass;
+
+	// 백안 알림이 뜰 때 재생하는 2D 사운드. 비워 두면 소리 없이 알림만 띄운다.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TSoftObjectPtr<USoundBase> ByakuganNoticeSound;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;

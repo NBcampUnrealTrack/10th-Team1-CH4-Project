@@ -13,8 +13,10 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
+#include "Sound/SoundBase.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NAGameSettingWidget.h"
@@ -774,6 +776,12 @@ void UNAUIManagerSubsystem::ShowByakuganNotice()
 	{
 		CurrentByakuganNotice->RemoveFromParent();
 		CurrentByakuganNotice = nullptr;
+	}
+
+	// 알림 소리. 이 머신의 로컬 플레이어에게만 들리는 2D 사운드.
+	if (USoundBase* NoticeSound = UIDataAsset->ByakuganNoticeSound.LoadSynchronous())
+	{
+		UGameplayStatics::PlaySound2D(PC, NoticeSound);
 	}
 
 	UIDataAsset->ByakuganNoticeClass.LoadSynchronous();
