@@ -151,6 +151,20 @@ public:
 
 	void SetPlayEndServerTime(double NewPlayEndServerTime);
 
+	/* Finished - Return To Lobby Timer */
+protected:
+	// 로비로 복귀하는 서버 시각 (0이면 정해지지 않음)
+	UPROPERTY(ReplicatedUsing = OnRep_ReturnToLobbyServerTime)
+	double ReturnToLobbyServerTime = 0.0;
+
+	UFUNCTION()
+	void OnRep_ReturnToLobbyServerTime();
+
+public:
+	FORCEINLINE double GetReturnToLobbyServerTime() const { return ReturnToLobbyServerTime; }
+
+	void SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime);
+
 	/* Preparation & Play - Player Role */
 
 	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
