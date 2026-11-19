@@ -4,30 +4,13 @@
 
 #include "TimerManager.h"
 
-#include "AI/NAAnimalBase.h"
-#include "Character/ProfessorCharacter.h"
-#include "Character/StudentCharacter.h"
-#include "Component/DisguiseComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/NAGameState.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
 #include "UI/Common/NAPanel.h"
-
-void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
-{
-	if (WS_ActionPanels)
-	{
-		// 상태에 맞는 행동 패널을 지정
-		if (UWidget* Panel = GetActionPanel(ActionState))
-		{
-			WS_ActionPanels->SetActiveWidget(Panel);
-		}
-	}
-}
 
 void UNAGameHUDWidget::NativeConstruct()
 {
@@ -44,12 +27,6 @@ void UNAGameHUDWidget::NativeConstruct()
 	}
 
 	RefreshMatchTimer();
-
-	if (APlayerController* PlayerController = GetOwningPlayer())
-	{
-		PlayerController->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-		HandlePossessedPawnChanged(nullptr, PlayerController->GetPawn());
-	}
 
 	// 인원 수 변경 이벤트 구독
 	if (UGameInstance* GameInstance = GetGameInstance())
@@ -72,11 +49,6 @@ void UNAGameHUDWidget::NativeConstruct()
 
 void UNAGameHUDWidget::NativeDestruct()
 {
-	if (APlayerController* PlayerController = GetOwningPlayer())
-	{
-		PlayerController->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-	}
-
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
@@ -93,7 +65,6 @@ void UNAGameHUDWidget::NativeDestruct()
 		}
 	}
 
-	UnbindPlayerForm();
 	Super::NativeDestruct();
 }
 
@@ -235,94 +206,5 @@ void UNAGameHUDWidget::HandleAliveStudentCountUpdated(int32 NewAliveStudentCount
 	if (Txt_AliveStudentCount)
 	{
 		Txt_AliveStudentCount->SetText(FText::AsNumber(NewAliveStudentCount));
-	}
-}
-
-void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
-{
-	UnbindPlayerForm();
-
-	// 관전 등으로 조종하는 Pawn이 없으면 행동 패널을 숨김
-	SetActionPanelsVisible(NewPawn != nullptr);
-
-	if (!NewPawn)
-	{
-		return;
-	}
-
-	if (NewPawn->IsA<AProfessorCharacter>())
-	{
-		SetActionState(EGameHUDActionState::Professor);
-	}
-	else if (const AStudentCharacter* Student = Cast<AStudentCharacter>(NewPawn))
-	{
-		if (UDisguiseComponent* Disguise = Student->GetDisguiseComponent())
-		{
-			ObservedDisguiseComponent = Disguise;
-			Disguise->OnPlayerFormChanged.AddUObject(this, &ThisClass::HandlePlayerFormChanged);
-			HandlePlayerFormChanged(Disguise->GetPlayerForm());
-		}
-		else
-		{
-			SetActionState(EGameHUDActionState::Student);
-		}
-	}
-	else if (NewPawn->IsA<ANAAnimalBase>())
-	{
-		SetActionState(EGameHUDActionState::Animal);
-	}
-}
-
-void UNAGameHUDWidget::HandlePlayerFormChanged(EPlayerFormType Form)
-{
-	switch (Form)
-	{
-	case EPlayerFormType::Animal:
-		SetActionState(EGameHUDActionState::Animal);
-		break;
-	case EPlayerFormType::Object:
-		SetActionState(EGameHUDActionState::Object);
-		break;
-	case EPlayerFormType::Student:
-		SetActionState(EGameHUDActionState::Student);
-		break;
-	default:
-		break;
-	}
-}
-
-void UNAGameHUDWidget::UnbindPlayerForm()
-{
-	if (UDisguiseComponent* Disguise = ObservedDisguiseComponent.Get())
-	{
-		Disguise->OnPlayerFormChanged.RemoveAll(this);
-	}
-	ObservedDisguiseComponent.Reset();
-}
-
-UWidget* UNAGameHUDWidget::GetActionPanel(EGameHUDActionState ActionState) const
-{
-	switch (ActionState)
-	{
-	case EGameHUDActionState::Student:
-		return ActionPanel_Student;
-	case EGameHUDActionState::Professor:
-		return ActionPanel_Professor;
-	case EGameHUDActionState::Animal:
-		return ActionPanel_Animal;
-	case EGameHUDActionState::Object:
-		return ActionPanel_Object;
-	default:
-		return nullptr;
-	}
-}
-
-void UNAGameHUDWidget::SetActionPanelsVisible(bool bVisible)
-{
-	if (WS_ActionPanels)
-	{
-		WS_ActionPanels->SetVisibility(bVisible
-										   ? ESlateVisibility::Visible
-										   : ESlateVisibility::Hidden);
 	}
 }
