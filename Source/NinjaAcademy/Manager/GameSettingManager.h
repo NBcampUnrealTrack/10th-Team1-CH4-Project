@@ -60,6 +60,11 @@ public:
 	// 모든 플레이어 준비 후 시작까지 걸리는 시간
 	FORCEINLINE int32 GetLobbyCountdownDuration() const { return NASystemData.LobbyCountdownDuration; }
 
+	// 맵 로드 후 로딩 화면을 최소한 유지하는 시간(초)
+	FORCEINLINE float GetLoadingScreenMinHoldTime() const { return NASystemData.LoadingScreenMinHoldTime; }
+	// 맵 로드 후 로딩 화면을 유지하는 최대 시간(초)
+	FORCEINLINE float GetLoadingScreenMaxHoldTime() const { return NASystemData.LoadingScreenMaxHoldTime; }
+
 	/**
 	 * Player Count
 	 * 인원 관련 설정
