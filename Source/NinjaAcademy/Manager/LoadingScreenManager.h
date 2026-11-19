@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Containers/Ticker.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 
 #include "LoadingScreenManager.generated.h"
@@ -47,6 +48,15 @@ private:
 	// 떠 있는 로딩 화면을 지금 바로 한 번 그린다. 게임 스레드가 멈추기 직전(하드 이동)에 쓴다.
 	void ForceDrawLoadingScreen();
 
+	// 목적지 맵 로드가 끝나면 준비 조건을 주기적으로 확인한다.
+	// 최소 유지 시간이 지나고 준비 조건이 채워지거나, 최대 유지 시간이 지나면 로딩 화면을 끈다.
+	void StartReadyCheck(UWorld* LoadedWorld);
+	void StopReadyCheck();
+	bool TickReadyCheck(float DeltaTime);
+
+	// 로딩 화면을 걷어도 될 만큼 월드가 준비되었는지 (GameState, 로컬 PlayerController, 텍스처/메시 스트리밍)
+	bool IsWorldReady() const;
+
 	FORCEINLINE bool IsShowingLoadingScreen() const { return LoadingSlateWidget.IsValid(); }
 
 	UPROPERTY(Transient)
@@ -57,4 +67,20 @@ private:
 
 	// 뷰포트에 직접 붙인 다른 위젯보다도 위에 오도록 큰 값을 쓴다.
 	static constexpr int32 LoadingScreenZOrder = 10000;
+
+	// 준비 조건을 확인할 월드 (로드가 끝난 목적지 맵)
+	TWeakObjectPtr<UWorld> ReadyCheckWorld;
+
+	// 목적지 맵 로드가 끝난 실제 시각(FPlatformTime::Seconds). 월드 시간은 일시정지 등에 영향을 받으므로 쓰지 않는다.
+	double MapLoadedTime = 0.0;
+
+	// 맵 로드 후 로딩 화면을 최소한/최대한 유지하는 시간(초). FNASystemData에서 읽는다.
+	float MinHoldTime = 0.f;
+	float MaxHoldTime = 0.f;
+
+	// 월드가 바뀌는 중에도 돌아가도록 월드 타이머 대신 Core Ticker를 쓴다.
+	FTSTicker::FDelegateHandle ReadyCheckTickerHandle;
+
+	// 준비 조건을 확인하는 간격(초)
+	static constexpr float ReadyCheckInterval = 0.1f;
 };
