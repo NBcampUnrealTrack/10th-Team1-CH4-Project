@@ -319,7 +319,7 @@ void ANAPlayerCharacter::SetPlayerCollision(bool InbCanCollide)
 	ServerSetPlayerCollision(InbCanCollide);
 }
 
-void ANAPlayerCharacter::SetCharacterVisibility()
+void ANAPlayerCharacter::ApplyPreparationCollision()
 {
 	UWorld* World = GetWorld();
 	if (!IsValid(World))
@@ -327,22 +327,7 @@ void ANAPlayerCharacter::SetCharacterVisibility()
 		return;
 	}
 
-	bool bIsPreparation = true;
-	EGamePhase GamePhase = EGamePhase::None;
-
-	ANAGameState* NAGameState = World->GetGameState<ANAGameState>();
-	if (!IsValid(NAGameState))
-	{
-		bIsPreparation = false;
-	}
-	else
-	{
-		GamePhase = NAGameState->GetGamePhase();
-		if (GamePhase != EGamePhase::Preparation)
-		{
-			bIsPreparation = false;
-		}
-	}
+	bool bIsPreparation = IsPreparation(World);
 
 	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
 	{
@@ -356,6 +341,19 @@ void ANAPlayerCharacter::SetCharacterVisibility()
 		GetCapsuleComponent()->IgnoreActorWhenMoving(OtherCharacter, bIsPreparation);
 		OtherCharacter->GetCapsuleComponent()->IgnoreActorWhenMoving(this, bIsPreparation);
 	}
+
+	SetPlayerCollision(!bIsPreparation);
+}
+
+void ANAPlayerCharacter::SetCharacterVisibility()
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	ApplyPreparationCollision();
 
 	bool bIsHidden = IsSeparatedFromLocalViewer();
 	if (bIsHidden)
@@ -388,13 +386,18 @@ void ANAPlayerCharacter::SetCharacterVisibility()
 	}
 
 	SetNicknameVisibility();
-	SetPlayerCollision(!bIsPreparation);
 }
 
 bool ANAPlayerCharacter::IsSeparatedFromLocalViewer() const
 {
 	UWorld* World = GetWorld();
 	if (!IsValid(World))
+	{
+		return false;
+	}
+
+	// 전용 서버는 화면이 없어 숨길 이유가 없음
+	if (World->GetNetMode() == NM_DedicatedServer)
 	{
 		return false;
 	}
