@@ -183,6 +183,35 @@ void UNAResultWidget::RefreshMyResult(bool bProfessorWon, int32 MinPassScore, in
 	{
 		NAPanel_Stamp->SetOutlineColor(StampColor);
 	}
+
+	RefreshMyGrade(MyStudent);
+}
+
+void UNAResultWidget::RefreshMyGrade(const FNAStudentResult* MyStudent)
+{
+	// 교수는 성적이 없으므로 성적 상자를 숨긴다.
+	const FNAGradeStyle* Style = MyStudent
+									 ? LetterGradeStyles.Find(MyStudent->Grade)
+									 : nullptr;
+
+	if (!Style)
+	{
+		NAPanel_MyGrade->SetVisibility(ESlateVisibility::Hidden);
+		Txt_MyGrade->SetVisibility(ESlateVisibility::Hidden);
+		return;
+	}
+
+	if (NAPanel_MyGrade)
+	{
+		NAPanel_MyGrade->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+
+	if (Txt_MyGrade)
+	{
+		Txt_MyGrade->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Txt_MyGrade->SetText(Style->Text);
+		Txt_MyGrade->SetColorAndOpacity(FSlateColor(Style->Color));
+	}
 }
 
 void UNAResultWidget::RefreshTeamResult(bool bProfessorWon, int32 PassedCount)
