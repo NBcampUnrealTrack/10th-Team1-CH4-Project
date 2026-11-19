@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "NinjaAcademy.h"
 
 #include "Character/NAPlayerCharacter.h"
 #include "Character/XRay.h"
@@ -56,6 +57,13 @@ public:
 public:
 	// 변신 외형 설정. 서버에서만 호출한다. (클라이언트에서 호출하면 무시되며, 값은 복제로 반영된다)
 	void SetPlayerObjectDisguiseData(const FObjectDisguiseData& ObjectDisguiseData);
+
+	// 입력한 방향의 수인을 즉시 재생하고, 서버를 거쳐 다른 플레이어에게도 보여준다. (미니게임 세션 중에만)
+	void PlayHandSeal(EMiniGameCommand Command);
+	void StopHandSeals();
+	// 재생 중인 수인의 남은 시간(초). 없으면 0.
+	float GetHandSealRemainingTime() const;
+
 	void SetPlayerAnimalComponent(UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 
 	// 변신할 자리/회전으로 옮긴다. 서버에서만 호출한다.
@@ -99,6 +107,19 @@ protected:
 	UFUNCTION(Client, Reliable)
 	void ClientMoveToDisguiseLocation(FVector NewLocation, FRotator NewRotation);
 
+	UFUNCTION(Server, Reliable)
+	void ServerPlayHandSeal(EMiniGameCommand Command);
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPlayHandSeal(EMiniGameCommand Command);
+	UFUNCTION(Server, Reliable)
+	void ServerStopHandSeals();
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastStopHandSeals();
+
+	bool CanPlayHandSeal() const;
+	void PlayHandSealLocal(EMiniGameCommand Command);
+	void StopHandSealsLocal();
+
 	// 이동 고정 모드를 서버에 알린다. (위치 고정 회전은 이동 데이터로 전달되므로, 서버는 이 값으로 회전 고정 설정을 맞춘다)
 	UFUNCTION(Server, Reliable)
 	void ServerSetMovementLockMode(EMovementLockMode NewMode);
@@ -133,6 +154,9 @@ protected:
 	void ApplyMovementLockMode(EMovementLockMode NewMode);
 
 protected:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|HandSeals")
+	TMap<EMiniGameCommand, TObjectPtr<UAnimMontage>> HandSealMontages;
+
 	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
 	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
 
@@ -192,6 +216,11 @@ protected:
 	TObjectPtr<UInputAction> PositionLockAction;
 
 private:
+	TWeakObjectPtr<UAnimInstance> HandSealAnimInstance;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimMontage> ActiveHandSealMontage;
+	bool bHandSealsDisabled = false;
+
 	// 현재 적용 중인 이동 고정 모드. 한 번에 하나만 적용된다.
 	EMovementLockMode MovementLockMode = EMovementLockMode::None;
 

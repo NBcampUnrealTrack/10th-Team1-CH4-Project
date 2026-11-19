@@ -50,6 +50,9 @@ public:
 	// 미니게임이 진행 중인지 여부. 미니게임을 진행하는 로컬 클라이언트에서만 true가 된다.
 	FORCEINLINE bool IsInMiniGame() const { return bInMiniGame; }
 
+	// 서버에 진행 중인 미니게임 세션이 있는지 여부. 서버에서만 의미가 있다. (수인 전달 검증에 쓴다)
+	FORCEINLINE bool IsServerSessionActive() const { return ServerSession.IsActive(); }
+
 	/**
 	 * 판정하지 않고 미니게임을 중단한다. 변신도 하지 않는다. (예: 탈락, 폰 파괴, 플레이어의 Esc 취소, 게임 종료)
 	 * 진행 중이 아니면 아무 동작도 하지 않으므로, 로컬 플레이어 여부와 관계없이 호출해도 된다.
@@ -148,6 +151,9 @@ private:
 	bool bAwaitingResult = false;
 
 	FTimerHandle MiniGameTimerHandle;
+
+	// 모든 커맨드를 입력한 뒤 마지막 수인이 끝날 때 제출하는 타이머. 제한시간 타이머가 먼저 끝나면 그쪽이 제출한다.
+	FTimerHandle HandSealSubmitTimerHandle;
 
 	/* Server */
 private:

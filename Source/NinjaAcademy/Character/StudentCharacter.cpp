@@ -5,6 +5,8 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
 #include "AI/Component/AnimalHiComponent.h"
@@ -171,6 +173,110 @@ void AStudentCharacter::SetPlayerObjectDisguiseData(const FObjectDisguiseData& O
 	OnRep_SetDisguiseStaticMesh();
 }
 
+bool AStudentCharacter::CanPlayHandSeal() const
+{
+	const ANAPlayerState* State = GetPlayerState<ANAPlayerState>();
+	const ANAGameState* GameState = GetWorld()->GetGameState<ANAGameState>();
+	if (bHandSealsDisabled || !IsValid(State) || !State->IsAlive() || State->IsDisguising() || !IsValid(GameState))
+	{
+		return false;
+	}
+	return GameState->IsSkillUsablePhase();
+}
+
+void AStudentCharacter::PlayHandSeal(EMiniGameCommand Command)
+{
+	if (!IsLocallyControlled() || !CanPlayHandSeal() || !HandSealMontages.Contains(Command))
+	{
+		return;
+	}
+	PlayHandSealLocal(Command);
+	ServerPlayHandSeal(Command);
+}
+
+void AStudentCharacter::ServerPlayHandSeal_Implementation(EMiniGameCommand Command)
+{
+	// 서버에 미니게임 세션이 있을 때만 전달한다. (미니게임 밖에서 보낸 요청은 무시)
+	const bool bInServerSession = IsValid(StudentMinigameComponent) && StudentMinigameComponent->IsServerSessionActive();
+	if (bInServerSession && CanPlayHandSeal() && HandSealMontages.Contains(Command))
+	{
+		MulticastPlayHandSeal(Command);
+	}
+}
+
+void AStudentCharacter::MulticastPlayHandSeal_Implementation(EMiniGameCommand Command)
+{
+	// 오너는 입력 시 이미 재생했다. 지연되어 돌아온 RPC로 다시 시작하지 않는다.
+	if (!IsLocallyControlled() && CanPlayHandSeal())
+	{
+		PlayHandSealLocal(Command);
+	}
+}
+
+void AStudentCharacter::PlayHandSealLocal(EMiniGameCommand Command)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const TObjectPtr<UAnimMontage>* Montage = HandSealMontages.Find(Command);
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (!Montage || !IsValid(*Montage) || !IsValid(AnimInstance))
+	{
+		return;
+	}
+	// 같은 방향을 연타해도 0초부터 다시 재생한다. 같은 슬롯 그룹 내에서는 새 수인으로 블렌딩된다.
+	AnimInstance->Montage_StopGroupByName((*Montage)->GetDefaultBlendInTime(), (*Montage)->GetGroupName());
+	if (AnimInstance->Montage_Play(*Montage, 1.f, EMontagePlayReturnType::MontageLength, 0.f, false) > 0.f)
+	{
+		HandSealAnimInstance = AnimInstance;
+		ActiveHandSealMontage = *Montage;
+	}
+}
+
+float AStudentCharacter::GetHandSealRemainingTime() const
+{
+	const UAnimInstance* AnimInstance = HandSealAnimInstance.Get();
+	if (!AnimInstance || !ActiveHandSealMontage || !AnimInstance->Montage_IsActive(ActiveHandSealMontage))
+	{
+		return 0.f;
+	}
+	return FMath::Max(0.f, ActiveHandSealMontage->GetPlayLength() - AnimInstance->Montage_GetPosition(ActiveHandSealMontage));
+}
+
+void AStudentCharacter::StopHandSeals()
+{
+	StopHandSealsLocal();
+	if (IsLocallyControlled() && !IsActorBeingDestroyed())
+	{
+		ServerStopHandSeals();
+	}
+}
+
+void AStudentCharacter::ServerStopHandSeals_Implementation()
+{
+	MulticastStopHandSeals();
+}
+
+void AStudentCharacter::MulticastStopHandSeals_Implementation()
+{
+	// 이전 미니게임의 정리 RPC가 새 미니게임의 로컬 수인을 끊지 않도록 한다.
+	if (!IsLocallyControlled())
+	{
+		StopHandSealsLocal();
+	}
+}
+
+void AStudentCharacter::StopHandSealsLocal()
+{
+	if (UAnimInstance* AnimInstance = HandSealAnimInstance.Get(); AnimInstance && ActiveHandSealMontage)
+	{
+		AnimInstance->Montage_StopGroupByName(0.06f, ActiveHandSealMontage->GetGroupName());
+	}
+	ActiveHandSealMontage = nullptr;
+	HandSealAnimInstance.Reset();
+}
+
 void AStudentCharacter::MoveToDisguiseLocation(const FVector& NewLocation, const FRotator& NewRotation)
 {
 	// 변신 자리는 서버가 찾는다. (UDisguiseManager::Disguise)
@@ -240,6 +346,9 @@ bool AStudentCharacter::IsEliminated() const
 
 void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
+	bHandSealsDisabled = true;
+	StopHandSealsLocal();
+
 	// 미니게임 도중 탈락한 경우, 로컬 플레이어의 미니게임 UI와 타이머를 정리한다.
 	// 서버에서는 진행 중인 미니게임 세션도 판정 없이 정리된다. 그 외 머신(다른 플레이어)에서는 바로 반환한다.
 	if (IsValid(StudentMinigameComponent))
