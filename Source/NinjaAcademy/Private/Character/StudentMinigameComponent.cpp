@@ -25,6 +25,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 namespace
@@ -199,6 +200,12 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 
 	// 맞든 틀리든 입력한 커맨드를 기록하고 다음 커맨드로 넘어간다. 판정은 제출 후 서버가 한다.
 	InputMiniGameCommand.Add(InputCommand);
+
+	// 로컬에서 커맨드 입력 효과음 재생
+	if (IsValid(MiniGameTypeSound))
+	{
+		UGameplayStatics::PlaySound2D(this, MiniGameTypeSound);
+	}
 
 	// 처리한 커맨드를 미니게임 UI에서 제거 (정답/오답 구분 없이 동일)
 	if (UNACommandInputWidget* CommandInput = MiniGameUIInstance.Get())
@@ -570,6 +577,29 @@ void UStudentMinigameComponent::ClientFinishMiniGame_Implementation(EMiniGameRes
 	const FString ResultMessage = FString::Printf(TEXT("MiniGame %s! (%d/%d)"), ResultText, CorrectCount, TotalCount);
 	UKismetSystemLibrary::PrintString(this, ResultMessage, true, true, ResultColor, 2.f);
 #endif
+
+	// 결과 사운드 출력
+	switch (Result)
+	{
+	case EMiniGameResult::Success:
+		if (IsValid(MiniGameSuccessSound))
+		{
+			UGameplayStatics::PlaySound2D(this, MiniGameSuccessSound);
+		}
+		break;
+	case EMiniGameResult::Partial:
+		if (IsValid(MiniGamePartialSound))
+		{
+			UGameplayStatics::PlaySound2D(this, MiniGamePartialSound);
+		}
+		break;
+	default:
+		if (IsValid(MiniGameFailSound))
+		{
+			UGameplayStatics::PlaySound2D(this, MiniGameFailSound);
+		}
+		break;
+	}
 
 	// 변신(외형, 위치, 점수)은 서버가 판정 직후 적용했고, 복제로 반영된다. (FinishServerSession)
 }
