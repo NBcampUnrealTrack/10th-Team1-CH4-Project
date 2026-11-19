@@ -77,8 +77,10 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 		return;
 	}
 
-	double EndServerTime;
-	switch (GameState->GetGamePhase())
+	const EGamePhase GamePhase = GameState->GetGamePhase();
+
+	double EndServerTime = 0.0;
+	switch (GamePhase)
 	{
 	case EGamePhase::Preparation:
 		EndServerTime = GameState->GetPreparationEndServerTime();
@@ -86,22 +88,51 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 	case EGamePhase::Play:
 		EndServerTime = GameState->GetPlayEndServerTime();
 		break;
+	case EGamePhase::Finished:
+		EndServerTime = GameState->GetPlayEndServerTime();
+		break;
 	default:
 		return;
 	}
 
-	const double RemainingTime = EndServerTime > 0.0 ? EndServerTime - GameState->GetServerWorldTimeSeconds() : 0.0;
-	const int32 TotalSeconds = FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
+	// Finished 단계에서는 게임이 끝난 시점의 남은 시간을 한 번만 표시하고 갱신을 멈춘다.
+	if (GamePhase == EGamePhase::Finished)
+	{
+		if (UWorld* TimerWorld = GetWorld())
+		{
+			TimerWorld->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
+		}
+
+		// 플레이 단계 전에 끝났으면 표시 중인 시간을 그대로 둔다.
+		if (EndServerTime <= 0.0)
+		{
+			return;
+		}
+	}
+
+	const double RemainingTime = EndServerTime > 0.0
+									 ? EndServerTime - GameState->GetServerWorldTimeSeconds()
+									 : 0.0;
+
+	// 진행 중에는 올림으로 표시하고, Finished 단계에서는 내림으로 표시
+	// 시간 만료 이벤트가 발생해도 남은 시간은 측정 값이라 0이 아닐 수 있어 0으로 조정
+	const int32 TotalSeconds = GamePhase == EGamePhase::Finished
+								   ? FMath::FloorToInt(FMath::Max(0.0, RemainingTime))
+								   : FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
 
 	// 단계와 남은 시간으로 표시 상태 결정 (준비 / 시험 중 / 마지막)
-	EGameHUDTimerState TimerState = EGameHUDTimerState::Preparation;
-	if (GameState->GetGamePhase() == EGamePhase::Play)
+	// Finished 단계에서는 종료 직전의 표시 상태를 유지
+	if (GamePhase != EGamePhase::Finished)
 	{
-		TimerState = TotalSeconds < LastSecondsThreshold
-						 ? EGameHUDTimerState::LastSeconds
-						 : EGameHUDTimerState::Play;
+		EGameHUDTimerState TimerState = EGameHUDTimerState::Preparation;
+		if (GamePhase == EGamePhase::Play)
+		{
+			TimerState = TotalSeconds < LastSecondsThreshold
+							 ? EGameHUDTimerState::LastSeconds
+							 : EGameHUDTimerState::Play;
+		}
+		ApplyTimerState(TimerState);
 	}
-	ApplyTimerState(TimerState);
 
 	if (TotalSeconds == DisplayedMatchSeconds)
 	{
