@@ -58,6 +58,8 @@ public:
 	void SetNicknameLocation(const FVector& NewNicknameLocation);
 
 	void SetCharacterVisibility();
+	// 준비 시간에서의 충돌 부분 처리하는 함수
+	void ApplyPreparationCollision();
 	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
 	void SetNicknameVisibility();
 	void SetPlayerCollision(bool InbCanCollide);

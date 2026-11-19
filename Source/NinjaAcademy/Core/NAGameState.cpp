@@ -2,6 +2,9 @@
 
 #include "Core/NAGameState.h"
 
+#include "EngineUtils.h"
+
+#include "Character/NAPlayerCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/GameEndReason.h"
 #include "Manager/GameEventManager.h"
@@ -237,6 +240,16 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 	}
 
 	GamePhase = NewGamePhase;
+
+	// 준비 시간 충돌 규칙(교수↔학생 이동 무시)은 서버의 이동 판정에도 필요하다.
+	// PlayerState::HandleGamePhaseUpdated는 로컬 PlayerState에서만 불려서 서버에서는 동작하지 않으므로 서버가 직접 갱신한다.
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+		{
+			It->ApplyPreparationCollision();
+		}
+	}
 
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
