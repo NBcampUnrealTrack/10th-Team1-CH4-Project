@@ -546,6 +546,7 @@ public:
 	FSavedMove_NACharacter()
 		: bWantsPositionLock(false)
 		, PositionLockTurn(0)
+		, bWantsToRun(false)
 	{
 	}
 
@@ -554,6 +555,7 @@ public:
 		Super::Clear();
 		bWantsPositionLock = false;
 		PositionLockTurn = 0;
+		bWantsToRun = false;
 	}
 
 	virtual void SetMoveFor(ACharacter* C, float InDeltaTime, FVector const& NewAccel, FNetworkPredictionData_Client_Character& ClientData) override
@@ -564,6 +566,7 @@ public:
 		{
 			bWantsPositionLock = Movement->bWantsPositionLock;
 			PositionLockTurn = Movement->PositionLockTurn;
+			bWantsToRun = Movement->bWantsToRun;
 		}
 	}
 
@@ -587,11 +590,17 @@ public:
 			}
 		}
 
+		if (bWantsToRun)
+		{
+			Result |= FSavedMove_Character::FLAG_Custom_3;
+		}
+
 		return Result;
 	}
 
 	uint8 bWantsPositionLock : 1;
 	int8 PositionLockTurn;
+	uint8 bWantsToRun : 1;
 };
 
 class FNetworkPredictionData_Client_NACharacter : public FNetworkPredictionData_Client_Character
@@ -669,6 +678,21 @@ void UNACharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 			PositionLockTurn = 1;
 		}
 	}
+
+	// 달리기도 같은 방식으로 서버가 이동 데이터에서 읽는다.
+	bWantsToRun = (Flags & FSavedMove_Character::FLAG_Custom_3) != 0;
+}
+
+float UNACharacterMovementComponent::GetMaxSpeed() const
+{
+	// 달리는 이동은 MaxRunSpeed를 쓴다. (달리는 중 낙하할 때도 달리기 속도를 유지하던 기존 동작과 같게 지상/낙하만 바꾼다)
+	// 달리기를 원하지 않는 캐릭터(AI 동물, 걷는 중)는 부모와 같다.
+	if (bWantsToRun && !IsCrouching() && (MovementMode == MOVE_Walking || MovementMode == MOVE_NavWalking || MovementMode == MOVE_Falling))
+	{
+		return MaxRunSpeed;
+	}
+
+	return Super::GetMaxSpeed();
 }
 
 bool UNACharacterMovementComponent::ShouldCorrectRotation() const
@@ -682,6 +706,7 @@ void UNACharacterMovementComponent::ControlledCharacterMove(const FVector& Input
 	// 이 캐릭터를 조종하는 머신: 로컬 플레이어의 의사를 이번 이동의 상태로 정한다.
 	// bWantsPositionLock은 서버 보정 후 이동을 다시 실행할 때 덮어써지므로, 매 이동마다 의사(bPositionLockIntent)에서 다시 정한다.
 	bWantsPositionLock = bPositionLockIntent;
+	bWantsToRun = bRunIntent; // 달리기도 같은 이유로 매 이동마다 의사에서 다시 정한다.
 
 	// 회전 입력은 -1, 0, 1로 줄인다. (이동 데이터의 플래그로 보내기 때문)
 	constexpr float TurnInputDeadZone = 0.1f;
