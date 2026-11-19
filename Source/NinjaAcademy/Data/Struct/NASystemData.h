@@ -67,6 +67,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "1.0", UIMin = "1.0"))
 	float LobbyCountdownDuration = 5.f; // 로비 대기 시간
 
+	// 맵 로드가 끝난 뒤에도 로딩 화면을 최소한 유지하는 시간(초). 복제 액터(플레이어, 동물, 변신 오브젝트)가 도착하는 동안 가린다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|Loading Screen", meta = (ClampMin = "0.0"))
+	float LoadingScreenMinHoldTime = 1.f;
+
+	// 맵 로드가 끝난 뒤 로딩 화면을 유지하는 최대 시간(초). 준비 조건이 채워지지 않아도 이 시간이 지나면 로딩 화면을 끈다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|Loading Screen", meta = (ClampMin = "0.0"))
+	float LoadingScreenMaxHoldTime = 10.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinMaxPlayerCount = 2; // 최소 최대 인원 수
 

@@ -68,6 +68,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Sound")
 	TSoftObjectPtr<USoundBase> ByakuganNoticeSound;
 
+	// 레벨을 이동하는 동안 화면을 가리는 로딩 화면 (LoadingScreenManager가 뷰포트에 직접 붙인다)
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> LoadingScreenClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;
 
