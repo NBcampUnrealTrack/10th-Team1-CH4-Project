@@ -10,6 +10,7 @@
 #include "Component/SkillCooldownComponent.h"
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
+#include "DrawDebugHelpers.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -18,6 +19,10 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Sound/SoundBase.h"
+
+// 콘솔에 NA.ProfessorAttack.Debug 1 → 교수 공격 판정을 그림 (빨강 = 궤적 라인, 노랑 = 구가 쓸고 간 끝 위치, 초록 = 구에 맞은 대상)
+// 판정은 서버에서만 하므로 리슨 서버 호스트 화면에만 보인다.
+static TAutoConsoleVariable<bool> CVarProfessorAttackDebug(TEXT("NA.ProfessorAttack.Debug"), false, TEXT("교수 공격 판정(라인, 구) 그리기"));
 
 UProfessorAttackComponent::UProfessorAttackComponent()
 {
@@ -202,6 +207,7 @@ void UProfessorAttackComponent::BeginPlay()
 		if (IsValid(GameSettingManager))
 		{
 			AttackRange = GameSettingManager->GetAttackRange();
+			AttackHitRadius = GameSettingManager->GetAttackHitRadius();
 			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
 		}
 	}
@@ -295,40 +301,123 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		CameraHitPoint = CamHitResult.ImpactPoint;
 	}
 
-	// 2. 수리검 trace
+	// 2. 수리검 판정
 	const FVector ShurikenStart = OwnerCharacter->GetActorLocation(); // TODO: 필요하다면 수리검 던지는 위치를 소켓/컴포넌트/액터 등으로 정교하게 수정
 	const FVector ShurikenDirection = (CameraHitPoint - ShurikenStart).GetSafeNormal();
 	const FVector ShurikenEnd = ShurikenStart + (ShurikenDirection * AttackRange);
 
-	FVector TargetPoint = ShurikenEnd;
-	FHitResult ShotResult;
-	if (GetWorld()->LineTraceSingleByChannel(ShotResult, ShurikenStart, ShurikenEnd, ECC_ProfessorAttack, Params))
+	// 2-1. 라인 trace: 수리검이 날아가는 선. 벽, 바닥, 동물 등은 이 선에 닿을 때만 수리검을 막는다.
+	// (구로 막으면 굵기 때문에 대상보다 바닥이나 벽 모서리에 먼저 닿아서, 라인으로는 맞던 샷이 빗나가게 된다.
+	// 그렇다고 벽이나 바닥을 무시하면 벽 뒤의 학생을 맞출 수 있게 되므로 라인이 장애물에 먼저 닿는 경우, sphere를 장애물 위치까지만 쏜다.)
+	FHitResult LineResult;
+	const bool bLineHit = GetWorld()->LineTraceSingleByChannel(LineResult, ShurikenStart, ShurikenEnd, ECC_ProfessorAttack, Params);
+	const float BlockDistance = bLineHit ? LineResult.Distance : AttackRange;
+
+	// 2-2. 구 판정: 막힌 지점까지 같은 선을 구로 쓸어서, 선에서 조금 벗어난 대상도 맞힌다. (공격 판정을 관대하게)
+	FHitResult SweepResult;
+	const bool bSweepHit = FindSweepTarget(ShurikenStart, ShurikenDirection, BlockDistance, Params, SweepResult);
+
+	FVector TrailEnd = bLineHit ? FVector(LineResult.ImpactPoint) : ShurikenEnd;
+	if (bSweepHit)
 	{
-		TargetPoint = ShotResult.ImpactPoint;
+		// 궤적은 구의 중심(선 위의 점)까지 그리고, 피격 이펙트는 대상 표면(ImpactPoint)에서 재생한다.
+		// 시작부터 겹친 경우(대상이 교수에게 붙어 있음)에는 ImpactPoint가 시작점(교수 위치)과 같으므로 대상 위치를 쓴다.
+		TrailEnd = SweepResult.Location;
+		const FVector HitLocation = SweepResult.bStartPenetrating ? SweepResult.GetActor()->GetActorLocation() : FVector(SweepResult.ImpactPoint);
+		ApplyShotHit(SweepResult.GetActor(), HitLocation);
+	}
+	else if (bLineHit)
+	{
+		// 구에 걸린 대상이 없으면 라인에 맞은 것을 처리한다. (라인에 정확히 맞은 대상은 구가 놓쳐도 맞는다)
+		ApplyShotHit(LineResult.GetActor(), LineResult.ImpactPoint);
+	}
 
-		if (ANAPlayerCharacter* HitPlayer = Cast<ANAPlayerCharacter>(ShotResult.GetActor()))
+	if (CVarProfessorAttackDebug.GetValueOnGameThread())
+	{
+		DrawDebugLine(GetWorld(), ShurikenStart, bLineHit ? FVector(LineResult.ImpactPoint) : ShurikenEnd, FColor::Red, false, 3.f, 0, 1.f);
+		if (bSweepHit)
 		{
-			if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitPlayer))
-			{
-				// 이미 탈락한 학생이면 점수를 주지 않는다. (탈락 처리 직후 같은 학생을 다시 맞힌 경우)
-				if (HitStudent->IsEliminated() == false)
-				{
-					// 피격 이펙트는 학생을 비활성화(OnHitByShuriken)하기 전에 보낸다.
-					HitStudent->MulticastPlayHitEffects(TargetPoint);
-					HitStudent->OnHitByShuriken();
-
-					if (IsValid(Professor))
-					{
-						Professor->EliminateStudent();
-					}
-				}
-			}
-		}
-		else if (ATrainingDummy* HitDummy = Cast<ATrainingDummy>(ShotResult.GetActor()))
-		{
-			// 로비 연습용 허수아비
-			HitDummy->OnHitByShuriken();
+			DrawDebugSphere(GetWorld(), SweepResult.Location, AttackHitRadius, 12, FColor::Green, false, 3.f);
 		}
 	}
-	MulticastPlayShotEffect(ShurikenStart, TargetPoint);
+
+	MulticastPlayShotEffect(ShurikenStart, TrailEnd);
+}
+
+bool UProfessorAttackComponent::FindSweepTarget(const FVector& Start, const FVector& Direction, const float BlockDistance, const FCollisionQueryParams& Params, FHitResult& OutHit) const
+{
+	UWorld* World = GetWorld();
+	if (AttackHitRadius <= 0.f || !IsValid(World))
+	{
+		return false;
+	}
+
+	// 벽 바로 뒤에 붙은 대상이 벽 너머로 맞지 않도록, 구의 앞면이 막힌 지점에 닿는 곳까지만 쓴다.
+	const float SweepDistance = BlockDistance - AttackHitRadius;
+	if (SweepDistance <= 0.f)
+	{
+		return false;
+	}
+	const FVector SweepEnd = Start + (Direction * SweepDistance);
+
+	// 이 쿼리가 모든 오브젝트 타입을 Overlap으로 받도록 낮춰서, 막히지 않고 경로 위의 모든 것을 거리순으로 받는다.
+	// 각 컴포넌트의 ECC_ProfessorAttack 응답은 그대로 따르므로, 이 채널을 무시하는 플레이어 캡슐 등은 여전히 맞지 않는다. (메시만 맞음)
+	const FCollisionResponseParams OverlapAll(ECR_Overlap);
+
+	TArray<FHitResult> Hits;
+	World->SweepMultiByChannel(Hits, Start, SweepEnd, FQuat::Identity, ECC_ProfessorAttack, FCollisionShape::MakeSphere(AttackHitRadius), Params, OverlapAll);
+
+	if (CVarProfessorAttackDebug.GetValueOnGameThread())
+	{
+		DrawDebugSphere(World, SweepEnd, AttackHitRadius, 12, FColor::Yellow, false, 3.f);
+	}
+
+	// 결과는 가까운 순서로 정렬되어 있다. 대상이 아닌 것(벽, 동물 등)은 건너뛴다.
+	for (const FHitResult& Hit : Hits)
+	{
+		if (IsSweepTarget(Hit.GetActor()))
+		{
+			OutHit = Hit;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UProfessorAttackComponent::IsSweepTarget(const AActor* Actor)
+{
+	if (const AStudentCharacter* Student = Cast<AStudentCharacter>(Actor))
+	{
+		// 이미 탈락한 학생은 건너뛰고 그 뒤의 대상을 찾는다.
+		return Student->IsEliminated() == false;
+	}
+
+	// 로비 연습용 허수아비
+	return IsValid(Actor) && Actor->IsA<ATrainingDummy>();
+}
+
+void UProfessorAttackComponent::ApplyShotHit(AActor* HitActor, const FVector& HitLocation)
+{
+	if (AStudentCharacter* HitStudent = Cast<AStudentCharacter>(HitActor))
+	{
+		// 이미 탈락한 학생이면 점수를 주지 않는다. (탈락 처리 직후 같은 학생을 다시 맞힌 경우)
+		if (HitStudent->IsEliminated() == false)
+		{
+			// 피격 이펙트는 학생을 비활성화(OnHitByShuriken)하기 전에 보낸다.
+			HitStudent->MulticastPlayHitEffects(HitLocation);
+			HitStudent->OnHitByShuriken();
+
+			AProfessorCharacter* Professor = GetOwner<AProfessorCharacter>();
+			if (IsValid(Professor))
+			{
+				Professor->EliminateStudent();
+			}
+		}
+	}
+	else if (ATrainingDummy* HitDummy = Cast<ATrainingDummy>(HitActor))
+	{
+		// 로비 연습용 허수아비
+		HitDummy->OnHitByShuriken();
+	}
 }
