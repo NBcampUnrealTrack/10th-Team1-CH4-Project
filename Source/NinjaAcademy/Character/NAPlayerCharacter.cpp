@@ -689,6 +689,12 @@ void ANAPlayerCharacter::MulticastPlayHitEffects_Implementation(const FVector& H
 
 void ANAPlayerCharacter::SpawnSmokeEffect(const FVector& Location) const
 {
+	// 준비 시간에 이 캐릭터가 안 보이는 화면(교수 → 학생)에는 연기도 안 보이게
+	if (IsSeparatedFromLocalViewer())
+	{
+		return;
+	}
+
 	if (SmokeParticleSystem)
 	{
 		UGameplayStatics::SpawnEmitterAtLocation(this, SmokeParticleSystem, Location, GetActorRotation());
