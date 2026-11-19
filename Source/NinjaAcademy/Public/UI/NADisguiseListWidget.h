@@ -65,10 +65,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise List")
 	TSubclassOf<UNADisguiseListRowWidget> RowWidgetClass;
 
-	// Entries appear in the same order as this list.
-	UPROPERTY(EditDefaultsOnly, Category = "Disguise List")
-	TArray<TObjectPtr<UDisguiseDataAsset>> DisguiseEntries;
-
 	/* Widgets */
 private:
 	// 내 점수

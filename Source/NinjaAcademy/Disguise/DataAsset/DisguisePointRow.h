@@ -11,4 +11,7 @@ struct NINJAACADEMY_API FDisguisePointRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Point")
 	int32 Point = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Point")
+	FText DisplayName;
 };
