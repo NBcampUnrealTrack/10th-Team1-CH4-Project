@@ -14,6 +14,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NAGameSettingWidget.h"
@@ -46,6 +47,7 @@ void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
+			Events->OnByakuganUsed.AddUObject(this, &ThisClass::HandleByakuganUsed);
 			const auto RefreshOpenResults = [this](const ANAPlayerState*, auto)
 			{
 				if (Cast<UNAResultWidget>(CurrentScreen.Get()))
@@ -67,6 +69,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
 		{
 			Events->OnGamePhaseUpdated.RemoveAll(this);
+			Events->OnByakuganUsed.RemoveAll(this);
 			Events->OnPlayerProfessorScoreUpdated.RemoveAll(this);
 			Events->OnPlayerStudentScoreUpdated.RemoveAll(this);
 			Events->OnPlayerAliveStateUpdated.RemoveAll(this);
@@ -747,6 +750,72 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 		CurrentDisguiseFail->RemoveFromParent();
 		CurrentDisguiseFail = nullptr; }),
 										4.0f, false);
+}
+
+void UNAUIManagerSubsystem::ShowByakuganNotice()
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (PC == nullptr || !IsValid(UIDataAsset))
+	{
+		return;
+	}
+
+	// 표시 시간은 시스템 설정(FNASystemData)을 따른다.
+	UGameInstance* GameInstance = LocalPlayer->GetGameInstance();
+	const UGameSettingManager* GameSettingManager = IsValid(GameInstance) ? GameInstance->GetSubsystem<UGameSettingManager>() : nullptr;
+	if (!IsValid(GameSettingManager))
+	{
+		return;
+	}
+
+	// 이미 떠 있으면 지우고 새로 띄워서 표시 시간을 다시 센다.
+	if (IsValid(CurrentByakuganNotice))
+	{
+		CurrentByakuganNotice->RemoveFromParent();
+		CurrentByakuganNotice = nullptr;
+	}
+
+	UIDataAsset->ByakuganNoticeClass.LoadSynchronous();
+	if (UIDataAsset->ByakuganNoticeClass.Get() == nullptr)
+	{
+		return;
+	}
+
+	CurrentByakuganNotice = CreateWidget<UUserWidget>(PC, UIDataAsset->ByakuganNoticeClass.Get());
+	if (!IsValid(CurrentByakuganNotice))
+	{
+		return;
+	}
+	CurrentByakuganNotice->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification));
+
+	PC->GetWorldTimerManager().SetTimer(ByakuganNoticeTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		if (IsValid(CurrentByakuganNotice))
+		{
+			CurrentByakuganNotice->RemoveFromParent();
+		}
+		CurrentByakuganNotice = nullptr;
+	}), GameSettingManager->GetByakuganNoticeDuration(), false);
+}
+
+void UNAUIManagerSubsystem::HandleByakuganUsed(const ANAPlayerState* ProfessorPlayerState)
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (PC == nullptr)
+	{
+		return;
+	}
+
+	// 백안을 쓴 교수 본인에게는 띄우지 않는다. (본인은 흑백 연출과 하이라이트로 이미 안다)
+	// 컨트롤러의 PlayerState로 비교하므로, 폰 없이 관전 중인 학생도 알림을 받는다.
+	if (ProfessorPlayerState != nullptr && PC->PlayerState == ProfessorPlayerState)
+	{
+		return;
+	}
+
+	ShowByakuganNotice();
 }
 
 void UNAUIManagerSubsystem::ShowGameSetting(bool bEditable)

@@ -60,5 +60,8 @@ public:
 	TSoftClassPtr<UUserWidget> DisguiseFailClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> ByakuganNoticeClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;
 };

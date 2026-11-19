@@ -9,6 +9,7 @@
 
 #include "NAUIManagerSubsystem.generated.h"
 
+class ANAPlayerState;
 class UUserWidget;
 class UNACommandInputWidget;
 class UNADisguiseListWidget;
@@ -117,12 +118,18 @@ public:
 
 	void ShowDisguiseFail();
 
+	// 백안 알림 표시. FNASystemData::ByakuganNoticeDuration이 지나면 사라지고, 떠 있는 중에 다시 오면 시간을 다시 센다.
+	void ShowByakuganNotice();
+
 	// 게임 설정 창 열기/닫기 (bEditable: 방장이면 true → +/- 버튼과 커서 표시)
 	void ShowGameSetting(bool bEditable);
 	void HideGameSetting();
 
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
+
+	// 교수가 백안을 쓰면 그 교수 본인을 뺀 모든 플레이어(학생, 관전자, 다른 교수)에게 알림을 띄운다.
+	void HandleByakuganUsed(const ANAPlayerState* ProfessorPlayerState);
 
 	// 위젯 클래스 목록 (GameInstance의 UIDataAsset, GameInstance::Init에서 유효성 보장)
 	UPROPERTY()
@@ -155,6 +162,11 @@ private:
 	TObjectPtr<UUserWidget> CurrentDisguiseFail;
 
 	FTimerHandle DisguiseFailTimer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> CurrentByakuganNotice;
+
+	FTimerHandle ByakuganNoticeTimer;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNAGameSettingWidget> CurrentGameSetting;
