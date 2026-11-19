@@ -163,6 +163,7 @@ bool UDisguiseComponent::ApplyDisguise(AActor* DisguiseTargetActor, EMiniGameRes
 		return false;
 	}
 
+	Student->ClearDisguiseFailurePart();
 	NAPlayerState->SetDisguising(true);
 
 	return true;

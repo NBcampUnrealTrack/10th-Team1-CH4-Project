@@ -21,17 +21,32 @@
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerController.h"
 #include "Core/NAPlayerState.h"
+#include "Core/NAServerTime.h"
 #include "Data/Enum/PlayerFormType.h"
+#include "Disguise/DataAsset/DisguiseDataAsset.h"
+#include "Engine/CollisionProfile.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
+#include "TimerManager.h"
 #include "UI/NAUIManagerSubsystem.h"
+
+namespace
+{
+constexpr double DisguiseFailurePartDuration = 2.0;
+}
 
 AStudentCharacter::AStudentCharacter()
 {
 	DisguiseStaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Static Mesh"));
 	DisguiseStaticMeshComponent->SetupAttachment(GetRootComponent());
 	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
+
+	DisguiseFailurePartComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disguise Failure Part"));
+	DisguiseFailurePartComponent->SetupAttachment(GetMesh());
+	DisguiseFailurePartComponent->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	DisguiseFailurePartComponent->SetGenerateOverlapEvents(false);
+	DisguiseFailurePartComponent->SetCanEverAffectNavigation(false);
 
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
@@ -96,6 +111,7 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
 	DOREPLIFETIME(ThisClass, DisguiseStaticMeshLocation);
+	DOREPLIFETIME(ThisClass, DisguiseFailurePartState);
 }
 
 void AStudentCharacter::PawnClientRestart()
@@ -171,6 +187,54 @@ void AStudentCharacter::SetPlayerObjectDisguiseData(const FObjectDisguiseData& O
 	DisguiseStaticMesh = ObjectDisguiseData.StaticMesh;
 
 	OnRep_SetDisguiseStaticMesh();
+}
+
+void AStudentCharacter::ShowDisguiseFailurePart(UDisguiseDataAsset* DataAsset)
+{
+	if (!HasAuthority() || IsEliminated())
+	{
+		return;
+	}
+
+	if (!IsValid(DataAsset) || !IsValid(DataAsset->FailurePartMesh) || !GetMesh()->DoesSocketExist(DataAsset->FailurePartSocket))
+	{
+		ClearDisguiseFailurePart();
+		return;
+	}
+
+	DisguiseFailurePartState.DataAsset = DataAsset;
+	DisguiseFailurePartState.EndServerTime = NAServerTime::GetServerWorldTime(this) + DisguiseFailurePartDuration;
+	OnRep_DisguiseFailurePart();
+	ForceNetUpdate();
+}
+
+void AStudentCharacter::ClearDisguiseFailurePart()
+{
+	GetWorldTimerManager().ClearTimer(DisguiseFailurePartTimer);
+	DisguiseFailurePartComponent->SetStaticMesh(nullptr);
+
+	if (HasAuthority() && DisguiseFailurePartState.DataAsset)
+	{
+		DisguiseFailurePartState = {};
+		ForceNetUpdate();
+	}
+}
+
+void AStudentCharacter::OnRep_DisguiseFailurePart()
+{
+	const UDisguiseDataAsset* DataAsset = DisguiseFailurePartState.DataAsset;
+	const double Remaining = DisguiseFailurePartState.EndServerTime - NAServerTime::GetServerWorldTime(this);
+	if (bHandSealsDisabled || Remaining <= 0.0 || !IsValid(DataAsset) || !IsValid(DataAsset->FailurePartMesh) ||
+		!GetMesh()->DoesSocketExist(DataAsset->FailurePartSocket))
+	{
+		ClearDisguiseFailurePart();
+		return;
+	}
+
+	DisguiseFailurePartComponent->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepRelativeTransform, DataAsset->FailurePartSocket);
+	DisguiseFailurePartComponent->SetRelativeTransform(DataAsset->FailurePartRelativeTransform);
+	DisguiseFailurePartComponent->SetStaticMesh(DataAsset->FailurePartMesh);
+	GetWorldTimerManager().SetTimer(DisguiseFailurePartTimer, this, &AStudentCharacter::ClearDisguiseFailurePart, static_cast<float>(Remaining), false);
 }
 
 bool AStudentCharacter::CanPlayHandSeal() const
@@ -348,6 +412,7 @@ void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
 	bHandSealsDisabled = true;
 	StopHandSealsLocal();
+	ClearDisguiseFailurePart();
 
 	// 미니게임 도중 탈락한 경우, 로컬 플레이어의 미니게임 UI와 타이머를 정리한다.
 	// 서버에서는 진행 중인 미니게임 세션도 판정 없이 정리된다. 그 외 머신(다른 플레이어)에서는 바로 반환한다.
