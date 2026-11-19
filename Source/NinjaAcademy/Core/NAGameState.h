@@ -5,8 +5,9 @@
 #include "CoreMinimal.h"
 
 #include "Data/Enum/GamePhase.h"
-#include "GameFramework/GameStateBase.h"
 #include "Data/Struct/NAEditableData.h"
+#include "GameFramework/GameStateBase.h"
+
 #include "NAGameState.generated.h"
 
 class UGameEventManager;
@@ -164,6 +165,12 @@ public:
 	FORCEINLINE double GetReturnToLobbyServerTime() const { return ReturnToLobbyServerTime; }
 
 	void SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime);
+
+	/* Finished - Result Screen */
+public:
+	// 모든 클라이언트에 결과 화면 UI 표시 이벤트 송출
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastShowResultScreen();
 
 	/* Preparation & Play - Player Role */
 

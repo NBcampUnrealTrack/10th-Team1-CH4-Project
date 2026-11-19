@@ -444,6 +444,11 @@ void ANAGameState::SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime)
 	GetGameEventManager()->OnReturnToLobbyServerTimeUpdated.Broadcast(ReturnToLobbyServerTime);
 }
 
+void ANAGameState::MulticastShowResultScreen_Implementation()
+{
+	GetGameEventManager()->OnResultScreenRequested.Broadcast();
+}
+
 void ANAGameState::OnRep_ProfessorCount()
 {
 	GetGameEventManager()->OnPlayerRoleCountUpdated.Broadcast(ERoleType::Professor, ProfessorCount);
