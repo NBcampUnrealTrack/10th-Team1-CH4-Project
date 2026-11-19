@@ -98,6 +98,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	EGameEndReason // GameEndReason
 );
 
+// 교수의 백안 사용 이벤트 (서버가 승인한 백안, 모든 머신에서 발생)
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnByakuganUsed,
+	const ANAPlayerState* // ProfessorPlayerState (백안을 쓴 교수)
+);
+
 /* NAPlayerState */
 
 // PlayerState 준비 완료 이벤트
@@ -209,6 +215,8 @@ public:
 	FOnMinPassScoreUpdated OnMinPassScoreUpdated;
 
 	FOnGameEndRequested OnGameEndRequested;
+
+	FOnByakuganUsed OnByakuganUsed;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerStateReady OnPlayerStateReady;
