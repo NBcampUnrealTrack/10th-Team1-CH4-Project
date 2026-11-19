@@ -201,10 +201,24 @@ void UStudentMinigameComponent::TypeMiniGameCommand(const EMiniGameCommand Input
 	// 맞든 틀리든 입력한 커맨드를 기록하고 다음 커맨드로 넘어간다. 판정은 제출 후 서버가 한다.
 	InputMiniGameCommand.Add(InputCommand);
 
-	// 로컬에서 커맨드 입력 효과음 재생
-	if (IsValid(MiniGameTypeSound))
+	// 로컬에서 커맨드 입력 효과음 재생. 사운드 재생에만 클라에서 커맨드가 정확한지 확인한다.
+	int32 LastTypedCommandIndex = InputMiniGameCommand.Num() - 1;
+	if (TargetMiniGameCommand.IsValidIndex(LastTypedCommandIndex))
 	{
-		UGameplayStatics::PlaySound2D(this, MiniGameTypeSound);
+		if (TargetMiniGameCommand[LastTypedCommandIndex] == InputCommand)
+		{
+			if (IsValid(MiniGameCorrectTypeSound))
+			{
+				UGameplayStatics::PlaySound2D(this, MiniGameCorrectTypeSound);
+			}
+		}
+		else
+		{
+			if (IsValid(MiniGameIncorrectTypeSound))
+			{
+				UGameplayStatics::PlaySound2D(this, MiniGameIncorrectTypeSound);
+			}
+		}
 	}
 
 	// 처리한 커맨드를 미니게임 UI에서 제거 (정답/오답 구분 없이 동일)
