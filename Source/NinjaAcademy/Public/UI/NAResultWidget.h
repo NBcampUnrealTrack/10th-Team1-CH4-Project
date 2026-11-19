@@ -6,6 +6,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Styling/SlateBrush.h"
+#include "UI/NAResultGrade.h"
 
 #include "NAResultWidget.generated.h"
 
@@ -38,6 +39,10 @@ struct FNAStudentResult
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	ENAStudentOutcome Outcome = ENAStudentOutcome::LowScore;
+
+	// 성적
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	ENAStudentGrade Grade = ENAStudentGrade::D;
 
 	// 이 화면을 보는 플레이어 본인인지
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -82,6 +87,9 @@ private:
 	// 왼쪽 위 '나의 결과' 카드 (관전자처럼 결과에 없으면 숨김)
 	void RefreshMyResult(bool bProfessorWon, int32 MinPassScore, int32 PassedCount,
 						 const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors);
+
+	// 나의 결과 카드의 성적 상자 (학생이 아니면 숨김)
+	void RefreshMyGrade(const FNAStudentResult* MyStudent);
 
 	// 오른쪽 위 팀 결과
 	void RefreshTeamResult(bool bProfessorWon, int32 PassedCount);
@@ -141,6 +149,14 @@ private:
 	// 도장 글자 (합격 / 불합격 / 적발 / 승리 / 패배)
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> Txt_Stamp;
+
+	// 성적 상자 (WBP_NAPanel, 학생만 보이고 교수는 숨김)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UNAPanel> NAPanel_MyGrade;
+
+	// 성적 글자 (A+ ~ F)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_MyGrade;
 
 	/* Widgets - Team Result */
 private:
@@ -266,6 +282,12 @@ protected:
 	// 교수 패배 도장 색
 	UPROPERTY(EditAnywhere, Category = "Result|MyResult|Color")
 	FLinearColor ProfessorLostStampColor = FLinearColor::FromSRGBColor(FColor(0x6B, 0x6B, 0x6B));
+
+	/* Settings - My Result Grade */
+protected:
+	// 성적별 글자·색
+	UPROPERTY(EditAnywhere, Category = "Result|MyResult|Grade")
+	TMap<ENAStudentGrade, FNAGradeStyle> LetterGradeStyles = NAResultGrade::DefaultGradeStyles;
 
 	/* Settings - Team Result */
 protected:

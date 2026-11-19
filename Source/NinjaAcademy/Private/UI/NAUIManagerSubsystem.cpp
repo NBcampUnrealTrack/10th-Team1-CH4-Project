@@ -16,6 +16,7 @@
 #include "Manager/GameEventManager.h"
 #include "UI/NACommandInputWidget.h"
 #include "UI/NADisguiseListWidget.h"
+#include "UI/NAResultGrade.h"
 #include "UI/NAGameSettingWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
 
@@ -199,6 +200,9 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 				Student.Outcome = ENAStudentOutcome::LowScore;
 			}
 		}
+
+		// 판정이 모두 정해진 뒤 합격자 순위로 성적을 매긴다.
+		NAResultGrade::AssignStudentGrades(Students);
 
 		if (UNAResultWidget* ExistingResult = Cast<UNAResultWidget>(CurrentScreen.Get()))
 		{
