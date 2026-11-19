@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/GamePhase.h"
 #include "Data/Struct/NAEditableData.h"
 #include "GameFramework/GameStateBase.h"
@@ -151,6 +152,17 @@ public:
 	FORCEINLINE double GetPlayEndServerTime() const { return PlayEndServerTime; }
 
 	void SetPlayEndServerTime(double NewPlayEndServerTime);
+
+	/* Finished - Game End Reason */
+protected:
+	// 게임 종료 사유 (Finished 단계에서만 의미 있음)
+	UPROPERTY(Replicated)
+	EGameEndReason GameEndReason = EGameEndReason::TimerExpired;
+
+public:
+	FORCEINLINE EGameEndReason GetGameEndReason() const { return GameEndReason; }
+
+	void SetGameEndReason(EGameEndReason NewGameEndReason);
 
 	/* Finished - Return To Lobby Timer */
 protected:

@@ -157,6 +157,7 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, LobbyCountdownEndServerTime);
 	DOREPLIFETIME(ThisClass, PreparationEndServerTime);
 	DOREPLIFETIME(ThisClass, PlayEndServerTime);
+	DOREPLIFETIME(ThisClass, GameEndReason);
 	DOREPLIFETIME(ThisClass, ReturnToLobbyServerTime);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
@@ -418,6 +419,17 @@ void ANAGameState::SetPlayEndServerTime(double NewPlayEndServerTime)
 	PlayEndServerTime = FMath::Max(0.0, NewPlayEndServerTime);
 
 	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
+}
+
+void ANAGameState::SetGameEndReason(EGameEndReason NewGameEndReason)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	GameEndReason = NewGameEndReason;
 }
 
 void ANAGameState::OnRep_ReturnToLobbyServerTime()
