@@ -124,6 +124,9 @@ public:
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
+	// 현재 GameState로 결과를 정리해 결과 화면을 표시하거나, 이미 표시되어 있으면 갱신함
+	void RefreshMatchResults();
+
 	// 위젯 클래스 목록 (GameInstance의 UIDataAsset, GameInstance::Init에서 유효성 보장)
 	UPROPERTY()
 	TObjectPtr<const UNAUIDataAsset> UIDataAsset;
