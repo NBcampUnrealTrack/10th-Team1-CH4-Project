@@ -439,11 +439,19 @@ void ANAGameMode::HandleGameFinished()
 										 : EGameResult::Victory);
 	}
 
-	// TODO: 모두 복귀 준비 완료 or 일정 시간 뒤 진행
-	// TEMP: 10초 뒤 로비 복귀
-	constexpr float ResultDisplayDuration = 10.0f;
+	// 로비 복귀 대기 시간
+	float ReturnToLobbyDelay = 10.f;
+
+	// 대기 시간이 지난 후 자동으로 로비 복귀
 	GetWorldTimerManager().SetTimer(
-		ReturnToLobbyTimerHandle, this, &ThisClass::ReturnToLobby, ResultDisplayDuration, false);
+		ReturnToLobbyTimerHandle,
+		this,
+		&ThisClass::ReturnToLobby,
+		ReturnToLobbyDelay,
+		false);
+
+	// 결과 화면에 로비 복귀까지 남은 시간을 표시할 수 있도록 복귀 서버 시각을 알림
+	NAGameState->SetReturnToLobbyServerTime(NAGameState->GetServerWorldTimeSeconds() + ReturnToLobbyDelay);
 }
 
 bool ANAGameMode::IsPassingScore(int32 Score) const
