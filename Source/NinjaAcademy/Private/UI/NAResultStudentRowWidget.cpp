@@ -22,6 +22,7 @@ void UNAResultStudentRowWidget::SetRowData(int32 Rank, const FNAStudentResult& R
 
 	ApplyLocalPlayerStyle(Result.bIsLocalPlayer);
 	ApplyOutcome(Result.Outcome);
+	ApplyLetterGrade(Result.Grade);
 	SetRenderOpacity(Result.Outcome == ENAStudentOutcome::Caught ? CaughtOpacity : 1.0f);
 }
 
@@ -66,4 +67,22 @@ void UNAResultStudentRowWidget::ApplyOutcome(ENAStudentOutcome Outcome)
 	{
 		NAPanel_Grade->SetOutlineColor(GradeColor);
 	}
+}
+
+void UNAResultStudentRowWidget::ApplyLetterGrade(ENAStudentGrade Grade)
+{
+	if (!Txt_LetterGrade)
+	{
+		return;
+	}
+
+	const FNAGradeStyle* Style = LetterGradeStyles.Find(Grade);
+	if (!Style)
+	{
+		Txt_LetterGrade->SetText(FText::GetEmpty());
+		return;
+	}
+
+	Txt_LetterGrade->SetText(Style->Text);
+	Txt_LetterGrade->SetColorAndOpacity(FSlateColor(Style->Color));
 }
