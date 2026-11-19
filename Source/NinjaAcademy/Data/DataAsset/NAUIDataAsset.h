@@ -14,6 +14,7 @@ class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 class UNAGameSettingWidget;
+class UNAGameEndBannerWidget;
 
 // UIManagerSubsystem이 띄우는 위젯 클래스 목록
 // GameInstance BP에서 지정하며, 쿡 시 여기서 참조한 WBP가 함께 패키징된다
@@ -61,4 +62,8 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;
+
+	// 게임 종료 후 결과 화면 전까지 표시하는 "시험 종료!" 배너
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNAGameEndBannerWidget> GameEndBannerClass;
 };
