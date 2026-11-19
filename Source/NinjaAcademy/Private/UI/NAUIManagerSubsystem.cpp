@@ -205,15 +205,13 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 			ExistingResult->SetResults(bProfessorWon, Students, Professors);
 			break;
 		}
-		if (UNAResultWidget* Result = ShowMatchResults(bProfessorWon, Students, Professors))
-		{
-			Result->SetVisibility(ESlateVisibility::HitTestInvisible);
-			if (APlayerController* PC = Result->GetOwningPlayer())
-			{
-				PC->bShowMouseCursor = false;
-			}
-		}
+
+		// 결과 화면 표시
+		ShowMatchResults(bProfessorWon, Students, Professors);
+
+		// 관전자 패널 숨기기
 		HideSpectatorPanel();
+
 		break;
 	}
 	case EGamePhase::Preparation:
@@ -301,8 +299,10 @@ void UNAUIManagerSubsystem::HideDisguiseList()
 	CurrentDisguiseList = nullptr;
 }
 
-UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(bool bProfessorWon,
-														 const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors)
+UNAResultWidget* UNAUIManagerSubsystem::ShowMatchResults(
+	bool bProfessorWon,
+	const TArray<FNAStudentResult>& Students,
+	const TArray<FNAProfessorResult>& Professors)
 {
 	UClass* WidgetClass = UIDataAsset->ResultScreenClass.LoadSynchronous();
 	if (!WidgetClass)
