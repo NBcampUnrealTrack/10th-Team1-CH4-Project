@@ -59,6 +59,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
 	TObjectPtr<UParticleSystem> HitParticleSystem;
 
+	// 교수가 백안을 썼을 때 다른 플레이어에게 띄우는 알림이 화면에 남아 있는 시간(초)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.1"))
+	float ByakuganNoticeDuration = 3.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "1.0", UIMin = "1.0"))
 	float LobbyCountdownDuration = 5.f; // 로비 대기 시간
 

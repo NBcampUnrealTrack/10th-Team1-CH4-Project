@@ -9,6 +9,7 @@
 #include "Data/Struct/NAEditableData.h"
 #include "NAGameState.generated.h"
 
+class ANAPlayerState;
 class UGameEventManager;
 
 UCLASS()
@@ -233,6 +234,14 @@ public:
 	FORCEINLINE int32 GetMinPassScore() const { return MinPassScore; }
 
 	void SetMinPassScore(int32 NewMinPassScore);
+
+	/* Skill - Byakugan */
+public:
+	// 교수의 백안 사용을 모든 플레이어에게 알린다. 서버가 백안을 승인한 뒤 호출한다.
+	// GameState는 always relevant라서 교수와 멀리 떨어진 플레이어에게도 도착한다. (교수 폰의 Multicast는 거리 밖이면 도착하지 않음)
+	// 누구에게 보여 줄지는 받는 쪽(UI)이 정한다.
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastByakuganUsed(ANAPlayerState* ProfessorPlayerState);
 
 public:
 	FORCEINLINE const FNAEditableData& GetEditableData() const { return NAEditableData; }

@@ -658,6 +658,11 @@ void ANAGameState::SetMinPassScore(int32 NewMinPassScore)
 	GetGameEventManager()->OnMinPassScoreUpdated.Broadcast(MinPassScore);
 }
 
+void ANAGameState::MulticastByakuganUsed_Implementation(ANAPlayerState* ProfessorPlayerState)
+{
+	GetGameEventManager()->OnByakuganUsed.Broadcast(ProfessorPlayerState);
+}
+
 void ANAGameState::SetEditableData(const FNAEditableData& NewData)
 {
 	if (HasAuthority() == false)
