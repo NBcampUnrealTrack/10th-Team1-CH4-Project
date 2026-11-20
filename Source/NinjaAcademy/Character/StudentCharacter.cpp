@@ -54,7 +54,6 @@ void AStudentCharacter::BeginPlay()
 	bDefaultOrientRotationToMovement = GetCharacterMovement()->bOrientRotationToMovement;
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
-	DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -PlayerCapsuleHeight));
 
 	SetActorComponentSetting();
 }
