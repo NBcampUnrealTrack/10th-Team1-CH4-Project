@@ -14,6 +14,7 @@ class UTextBlock;
 class UWidget;
 class UNAPanel;
 class UNAProgressBar;
+enum class EGamePhase : uint8;
 
 UCLASS()
 class NINJAACADEMY_API UNASkillSlotWidget : public UUserWidget
@@ -22,6 +23,7 @@ class NINJAACADEMY_API UNASkillSlotWidget : public UUserWidget
 
 public:
 	// 사용 불가(잠금) 표시 전환. 잠겨도 쿨타임 막대·남은 초는 계속 표시
+	// 게임 단계에 따른 잠금(bPhaseBlocked)은 따로 관리되며, 둘 중 하나라도 켜지면 잠금으로 표시한다.
 	UFUNCTION(BlueprintCallable, Category = "SkillSlot")
 	void SetBlocked(bool bInBlocked);
 
@@ -47,8 +49,24 @@ protected:
 	// 쿨타임 조기 종료 이벤트 핸들러
 	void HandleSkillCooldownReset(ESkillType InSkill);
 
+	// 게임 phase 변경 이벤트 핸들러 (단계 잠금 갱신)
+	void HandleGamePhaseUpdated(EGamePhase NewGamePhase);
+
 	/* Helpers */
 protected:
+	// 잠금 표시 여부 (디자이너 잠금 또는 단계 잠금)
+	FORCEINLINE bool IsBlocked() const { return bBlocked || bPhaseBlocked; }
+
+	// 단계 잠금 전환. 바뀌면 표시를 다시 적용
+	void SetPhaseBlocked(bool bInPhaseBlocked);
+
+	// 지금 게임 단계에서 이 스킬을 잠가야 하는지
+	// 스킬을 쓰는 단계(로비, 준비, 플레이) 중에 이 스킬만 쓸 수 없을 때 잠근다. (예: 준비 단계의 교수 스킬)
+	bool ShouldBlockForPhase() const;
+
+	// 현재 상태(준비 / 쿨타임)를 유지한 채 표시만 다시 적용
+	void RefreshAppearance();
+
 	// 준비 완료 상태로 전환
 	void EnterReady();
 
@@ -147,9 +165,16 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Text")
 	FText BlockedText = NSLOCTEXT("NASkillSlotWidget", "Blocked", "해제 후 사용");
 
+	// 게임 단계 때문에 잠겼을 때 문구 (예: 준비 단계의 교수 스킬). 디자이너 잠금(bBlocked)이 함께 켜져 있으면 BlockedText를 쓴다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SkillSlot|Text")
+	FText PhaseBlockedText = NSLOCTEXT("NASkillSlotWidget", "PhaseBlocked", "시험 시작 후 사용");
+
 	/* State */
 protected:
 	bool bIsCooling = false;
+
+	// 지금 게임 단계에서 이 스킬을 쓸 수 없어서 잠겼는지 (GameState의 단계에서 계산)
+	bool bPhaseBlocked = false;
 
 	// 다시 사용 가능해지는 서버 월드 시간
 	double CooldownEndServerTime = 0.0;
