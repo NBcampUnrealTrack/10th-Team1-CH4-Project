@@ -84,14 +84,14 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	// 엔진의 시작 지점 선택(ChoosePlayerStart)이 이 CDO 캡슐로 "이미 서 있는 캐릭터의 메시가 있는지"를 검사하기 때문이다.
 	// 캐릭터끼리 캡슐로 막히지 않게 하는 설정은 스폰된 인스턴스에만 BeginPlay의 ApplyBodyCollision에서 적용한다.
 
-	NAPlayerNameComponent =CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
+	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
 	NAPlayerNameComponent->SetHiddenInGame(false);
 	NAPlayerNameComponent->SetVisibility(true);
 	NAPlayerNameComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArm->TargetArmLength = 300.f;
+	SpringArm->TargetArmLength = 500.f;
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->SetupAttachment(GetRootComponent());
 
