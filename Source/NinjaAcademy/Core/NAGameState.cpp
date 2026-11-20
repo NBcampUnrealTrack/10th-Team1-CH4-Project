@@ -3,6 +3,8 @@
 #include "Core/NAGameState.h"
 
 #include "EngineUtils.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 #include "Character/NAPlayerCharacter.h"
 #include "Core/NAPlayerState.h"
@@ -27,6 +29,9 @@ void ANAGameState::PostInitializeComponents()
 void ANAGameState::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 단계가 BeginPlay보다 먼저 정해졌을 수도 있어서 한 번 더 맞춘다. (같은 곡이면 아무 일도 안 함)
+	UpdateBGM();
 }
 
 void ANAGameState::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -206,6 +211,7 @@ void ANAGameState::BindGameEvents()
 	GameEventManager->OnPlayerReadyStateUpdated.AddUObject(this, &ThisClass::HandlePlayerReadyStateUpdated);
 	GameEventManager->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
 	GameEventManager->OnPlayerAliveStateUpdated.AddUObject(this, &ThisClass::HandlePlayerAliveStateUpdated);
+	GameEventManager->OnPlayerGameResultUpdated.AddUObject(this, &ThisClass::HandlePlayerGameResultUpdated);
 }
 
 void ANAGameState::UnbindGameEvents()
@@ -220,6 +226,7 @@ void ANAGameState::UnbindGameEvents()
 	GameEventManager->OnPlayerReadyStateUpdated.RemoveAll(this);
 	GameEventManager->OnPlayerRoleTypeUpdated.RemoveAll(this);
 	GameEventManager->OnPlayerAliveStateUpdated.RemoveAll(this);
+	GameEventManager->OnPlayerGameResultUpdated.RemoveAll(this);
 }
 
 void ANAGameState::OnRep_GamePhase()
@@ -233,6 +240,8 @@ void ANAGameState::OnRep_GamePhase()
 			It->ApplyPreparationCollision();
 		}
 	}
+
+	UpdateBGM();
 
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
@@ -276,7 +285,104 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 		}
 	}
 
+	// 리슨 서버 호스트는 OnRep이 안 불리므로 직접 BGM을 바꾼다.
+	UpdateBGM();
+
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
+}
+
+void ANAGameState::UpdateBGM()
+{
+	bool bKeepCurrent = false;
+	USoundBase* NewBGM = GetDesiredBGM(bKeepCurrent);
+	if (bKeepCurrent)
+	{
+		return;
+	}
+
+	// 같은 곡이 이미 나오고 있으면 처음부터 다시 틀지 않는다. (준비 → 플레이)
+	if (IsValid(BGMAudioComponent) && BGMAudioComponent->IsPlaying() && BGMAudioComponent->Sound == NewBGM)
+	{
+		return;
+	}
+
+	if (IsValid(BGMAudioComponent))
+	{
+		BGMAudioComponent->Stop();
+		BGMAudioComponent = nullptr;
+	}
+
+	// 2D 사운드라 위치와 상관없이 같은 크기로 들린다. 볼륨은 각 사운드 에셋에서 정한다.
+	if (IsValid(NewBGM))
+	{
+		BGMAudioComponent = UGameplayStatics::SpawnSound2D(this, NewBGM);
+	}
+}
+
+USoundBase* ANAGameState::GetDesiredBGM(bool& bKeepCurrent)
+{
+	switch (GamePhase)
+	{
+	case EGamePhase::MainMenu:
+		return MainMenuBGM;
+
+	case EGamePhase::Lobby:
+		return LobbyBGM;
+
+	case EGamePhase::Preparation:
+		return PlayBGM;
+
+	case EGamePhase::Play:
+	{
+		// 종료 시각이 아직 복제되지 않았으면 일단 PlayBGM (도착하면 다시 불림)
+		if (PlayEndServerTime <= 0.0 || !IsValid(HurryBGM))
+		{
+			return PlayBGM;
+		}
+
+		const double RemainingTime = PlayEndServerTime - GetServerWorldTimeSeconds();
+		if (RemainingTime <= HurryBGMRemainingTime)
+		{
+			return HurryBGM;
+		}
+
+		// 남은 시간이 HurryBGMRemainingTime이 되는 순간 다시 확인
+		GetWorldTimerManager().SetTimer(HurryBGMTimerHandle, this, &ThisClass::UpdateBGM, RemainingTime - HurryBGMRemainingTime, false);
+		return PlayBGM;
+	}
+
+	case EGamePhase::Finished:
+	{
+		GetWorldTimerManager().ClearTimer(HurryBGMTimerHandle);
+
+		// 결과 화면이 뜨기 전까지는 플레이 때 곡을 그대로 둔다.
+		const APlayerController* LocalController = UGameplayStatics::GetPlayerController(this, 0);
+		const ANAPlayerState* LocalPlayerState = IsValid(LocalController) ? LocalController->GetPlayerState<ANAPlayerState>() : nullptr;
+		const EGameResult LocalResult = IsValid(LocalPlayerState) ? LocalPlayerState->GetGameResult() : EGameResult::None;
+		if (bResultScreenShown == false || LocalResult == EGameResult::None)
+		{
+			bKeepCurrent = true;
+			return nullptr;
+		}
+
+		return LocalResult == EGameResult::Victory ? VictoryBGM : DefeatBGM;
+	}
+
+	default:
+		// 아직 단계가 정해지지 않음
+		bKeepCurrent = true;
+		return nullptr;
+	}
+}
+
+void ANAGameState::HandlePlayerGameResultUpdated(const ANAPlayerState* NAPlayerState, EGameResult NewGameResult)
+{
+	// 결과 화면보다 내 결과가 늦게 도착한 경우를 위해 다시 맞춘다. (다른 사람 결과는 무시)
+	const APlayerController* LocalController = UGameplayStatics::GetPlayerController(this, 0);
+	if (IsValid(LocalController) && LocalController->PlayerState == NAPlayerState)
+	{
+		UpdateBGM();
+	}
 }
 
 void ANAGameState::OnRep_MaxPlayerCount()
@@ -436,6 +542,8 @@ void ANAGameState::SetPreparationEndServerTime(double NewPreparationEndServerTim
 
 void ANAGameState::OnRep_PlayEndServerTime()
 {
+	UpdateBGM();
+
 	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
 }
 
@@ -454,6 +562,9 @@ void ANAGameState::SetPlayEndServerTime(double NewPlayEndServerTime)
 	}
 
 	PlayEndServerTime = FMath::Max(0.0, NewPlayEndServerTime);
+
+	// 남은 시간 BGM 타이머를 맞춘다. (리슨 서버 호스트)
+	UpdateBGM();
 
 	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
 }
@@ -495,6 +606,9 @@ void ANAGameState::SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime)
 
 void ANAGameState::MulticastShowResultScreen_Implementation()
 {
+	bResultScreenShown = true;
+	UpdateBGM();
+
 	GetGameEventManager()->OnResultScreenRequested.Broadcast();
 }
 
