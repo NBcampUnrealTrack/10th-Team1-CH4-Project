@@ -10,6 +10,8 @@
 #include "Component/AnimalCryingComponent.h"
 #include "Component/AnimalHiComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Core/NACollision.h"
 #include "Disguise/DataAsset/DisguiseAnimalDataAsset.h"
 #include "Engine/OverlapResult.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -32,6 +34,7 @@ ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 	GetCapsuleComponent()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
 	GetCapsuleComponent()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
+	// 캡슐의 Pawn 응답은 생성자에서 바꾸지 않는다. (CDO 값은 시작 지점 검사 등에 쓰이므로, 캐릭터끼리 캡슐로 막히지 않게 하는 설정은 BeginPlay에서 인스턴스에만 적용)
 
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -69,17 +72,28 @@ void ANAAnimalBase::BeginPlay()
 	//  - 캡슐: Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
 	//  - 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
 	// BP에 저장된 콜리전 값이 생성자 값을 덮어쓸 수 있어서, 플레이어처럼 BeginPlay에서 적용한다.
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
-	GetMesh()->SetCollisionObjectType(ECC_Pawn);
-	GetMesh()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐 (위에는 낙하로 착지)
-	GetMesh()->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
+	// (캡슐의 Visibility 응답은 그대로 둔다. 플레이어가 바라보는 동물을 찾는 상호작용 트레이스가 캡슐에 맞는다.)
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Capsule->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격도 캡슐이 아니라 mesh만 맞는다.
+	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	USkeletalMeshComponent* SkeletalMesh = GetMesh();
+	SkeletalMesh->SetCollisionObjectType(ECC_Pawn);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐
+	SkeletalMesh->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
 }
 
 bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
 {
-	// 항상 위에 올라설 수 있음 (부모는 캡슐의 Can Character Step Up On 값(기본 No)을 따라서, No면 올라서자마자 튕겨냄)
-	return true;
+	// 동물 위에는 아무도 올라설 수 없다. (플레이어든 다른 AI든)
+	// 위로 떨어지면 UNACharacterMovementComponent가 동물 위에 서지 못하게 튕겨 낸다.
+	return false;
 }
 
 void ANAAnimalBase::StartHi()

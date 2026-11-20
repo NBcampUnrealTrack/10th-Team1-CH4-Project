@@ -17,7 +17,9 @@ class UNASpectatorPanelWidget;
 class UNAUIDataAsset;
 class UNAGameSettingWidget;
 class UNAGameEndBannerWidget;
+class UNAPhaseStartBannerWidget;
 enum class EGamePhase : uint8;
+enum class ERoleType : uint8;
 
 // UI 레이어별 ZOrder (값이 클수록 위에 표시)
 enum class ENAUILayer : int32
@@ -130,11 +132,21 @@ public:
 	void ShowGameEndBanner();
 	void HideGameEndBanner();
 
+	// 안내 배너 표시/숨기기
+	void ShowPhaseStartBanner(EGamePhase Phase);
+	void HidePhaseStartBanner();
+
 private:
 	void HandleGamePhaseUpdated(EGamePhase Phase);
 
 	// 교수가 백안을 쓰면 그 교수 본인을 뺀 모든 플레이어(학생, 관전자, 다른 교수)에게 알림을 띄운다.
 	void HandleByakuganUsed(const ANAPlayerState* ProfessorPlayerState);
+
+	// 단계 시작 안내 배너가 내 역할을 기다리는 중이면, 내 역할이 정해질 때 배너를 표시한다.
+	void HandlePlayerRoleTypeUpdated(const ANAPlayerState* PlayerState, ERoleType NewRoleType);
+
+	// 단계와 역할에 맞는 단계 시작 안내 배너를 만들어 표시
+	void CreatePhaseStartBanner(EGamePhase Phase, ERoleType Role);
 
 	// 현재 GameState로 결과를 정리해 결과 화면을 표시하거나, 이미 표시되어 있으면 갱신함
 	void RefreshMatchResults();
@@ -182,4 +194,14 @@ private:
 	// 현재 화면에 표시 중인 "시험 종료!" 배너
 	UPROPERTY(Transient)
 	TObjectPtr<UNAGameEndBannerWidget> CurrentGameEndBanner;
+
+	// 현재 화면에 표시 중인 단계 시작 안내 배너
+	UPROPERTY(Transient)
+	TObjectPtr<UNAPhaseStartBannerWidget> CurrentPhaseStartBanner;
+
+	// 안내 배너를 띄운(또는 띄울) 단계. 같은 단계에서 다시 띄우지 않기 위해 기억한다.
+	EGamePhase PhaseStartBannerPhase{};
+
+	// 내 역할이 아직 정해지지 않아 안내 배너 표시를 기다리는 중
+	bool bPhaseStartBannerWaitingForRole = false;
 };

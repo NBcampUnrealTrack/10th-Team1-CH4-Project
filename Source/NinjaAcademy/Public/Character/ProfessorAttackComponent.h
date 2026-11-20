@@ -64,7 +64,7 @@ private:
 	// 수리검에 맞은 액터를 처리한다. 대상이 아니면(벽, 동물 등) 아무것도 하지 않는다.
 	void ApplyShotHit(AActor* HitActor, const FVector& HitLocation);
 
-	// 공격할 수 있는 게임 단계인지 (로비, 준비, 플레이)
+	// 공격할 수 있는 게임 단계인지 (로비, 플레이)
 	bool IsAttackablePhase() const;
 
 protected:

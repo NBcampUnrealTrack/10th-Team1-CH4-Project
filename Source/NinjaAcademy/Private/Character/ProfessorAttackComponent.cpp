@@ -110,8 +110,8 @@ bool UProfessorAttackComponent::IsAttackablePhase() const
 	const UWorld* World = GetWorld();
 	const ANAGameState* NAGameState = IsValid(World) ? World->GetGameState<ANAGameState>() : nullptr;
 
-	// 로비(연습)와 준비 단계에도 공격할 수 있다. 맞는 대상은 단계마다 다르다. (DoShot 참고)
-	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase();
+	// 로비(연습)와 플레이 단계에만 공격할 수 있다. 맞는 대상은 단계마다 다르다. (DoShot 참고)
+	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase(ESkillType::Attack);
 }
 
 void UProfessorAttackComponent::MulticastPlayShotEffect_Implementation(const FVector& Start, const FVector& End)
@@ -266,6 +266,8 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
 		if (IsValid(NAGameState))
 		{
+			// TODO: 추후 확실하게 필요 없어지면 삭제
+			// 준비 단계에는 공격 요청을 거부하므로(IsAttackablePhase) 지금은 이 분기에 들어오지 않는다.
 			if (NAGameState->GetGamePhase() == EGamePhase::Preparation)
 			{
 				for (TActorIterator<AStudentCharacter> It(GetWorld()); It; ++It)

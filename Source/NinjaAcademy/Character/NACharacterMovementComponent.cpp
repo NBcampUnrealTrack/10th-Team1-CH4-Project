@@ -18,7 +18,8 @@
 namespace
 {
 // 다른 캐릭터에 막혔을 때 맞닿지 않고 이만큼(cm) 떨어져 멈춤 (맞닿은 채로 서면 매 틱 닿음 판정이 흔들림)
-constexpr float PawnBlockGap = 0.1f;
+// 서로 밀 때 걷기 애니메이션으로 팔다리 모양이 매 틱 몇 mm씩 바뀌므로, 그 흔들림에 닿았다 떨어졌다 하며 떨리지 않도록 조금 넉넉히 둔다.
+constexpr float PawnBlockGap = 0.5f;
 } // namespace
 
 // ============================================================
@@ -39,6 +40,7 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 	FVector MoveDelta = Delta;
 	float PawnTime = 1.f; // 요청한 이동 중 어디까지 갈 수 있는가 (0~1)
 	FHitResult PawnHit;
+	const APawn* UnclimbablePawn = nullptr; // 이번 이동이 위에 떨어져 멈춘, 올라설 수 없는 캐릭터
 	if (bCheckBody && Delta.IsNearlyZero() == false)
 	{
 		const UPrimitiveComponent* PawnBody = GetPawnBodyComponent(Body);
@@ -47,15 +49,17 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 			PawnTime = SweepBodyAgainstPawns(PawnBody, Delta, PawnHit);
 		}
 
-		// 낙하 중이면: 캡슐이 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시 위에 닿는지도 본다.
+		// 낙하 중이면: 다른 캐릭터의 메시 위에 닿는지도 본다. (올라설 수 있으면 착지, 올라설 수 없으면 튕겨 냄)
 		if (IsFalling() && Delta.Z < 0.f)
 		{
 			FHitResult LandingHit;
-			const float LandingTime = SweepLanding(Delta, LandingHit);
+			const APawn* LandingUnclimbablePawn = nullptr;
+			const float LandingTime = SweepLanding(Delta, LandingHit, LandingUnclimbablePawn);
 			if (LandingTime < PawnTime)
 			{
 				PawnTime = LandingTime;
 				PawnHit = LandingHit;
+				UnclimbablePawn = LandingUnclimbablePawn;
 			}
 		}
 
@@ -75,6 +79,12 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 		if (OutHit->bBlockingHit)
 		{
 			OutHit->Time *= PawnTime; // 월드가 더 먼저 막음
+		}
+		else if (UnclimbablePawn != nullptr)
+		{
+			// 올라설 수 없는 캐릭터 위: 막혔다고 알리면 CMC가 그 위를 바닥으로 착지시키므로 알리지 않고, 닿은 자리에서 멈추기만 한다.
+			// 이동이 끝난 뒤(UpdateCharacterStateAfterMovement) 그 캐릭터에서 튕겨 낸다.
+			UnclimbablePawnLandedOn = UnclimbablePawn;
 		}
 		else
 		{
@@ -240,9 +250,27 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 
 			// 메시(동물/AI)가 다른 캐릭터에 닿은 것은 여기서 막지 않음 (위 이동 전 검사가 처리)
 			// 여기서 이동을 되돌리면 서로 밀 때 떨리고, 상대 위에 올라서는 것도 방해한다. (물체 변신 상자 검사는 그대로)
-			if (Body->IsA<USkeletalMeshComponent>() && Cast<APawn>(Overlap.GetActor()) != nullptr)
+			const APawn* OverlappedPawn = Cast<APawn>(Overlap.GetActor());
+			if (Body->IsA<USkeletalMeshComponent>() && OverlappedPawn != nullptr)
 			{
 				continue;
+			}
+
+			const ACharacter* OverlappedCharacter = Cast<ACharacter>(OverlappedPawn);
+			if (OverlappedCharacter != nullptr)
+			{
+				// 다른 캐릭터의 캡슐은 충돌 대상이 아님 (캐릭터끼리는 캡슐이 아니라 메시로만 부딪힘)
+				if (Overlap.GetComponent() == OverlappedCharacter->GetCapsuleComponent())
+				{
+					continue;
+				}
+
+				// 이 몸 위에 서 있는 캐릭터는 막지 않음 (물체로 변신했을 때, 위에 올라선 플레이어 때문에 이동/회전이 계속 되돌려져서 덜덜 떨리지 않게)
+				// 몸이 움직이면 올라선 캐릭터는 무브먼트 베이스로 같이 실려 간다.
+				if (OverlappedCharacter->GetMovementBase() == Body)
+				{
+					continue;
+				}
 			}
 
 			// MTD = 겹침을 풀려면 어느 방향(= 닿은 면의 바깥 방향)으로 몇 cm 밀어야 하는지
@@ -255,6 +283,12 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 
 			// 면이 위를 봄(걸을 수 있는 기울기) = 바닥, 경사로, 계단 → 캡슐 담당이라 무시
 			if (MTD.Direction.Z >= GetWalkableFloorZ())
+			{
+				continue;
+			}
+
+			// 캐릭터가 이 몸 위에 있음(몸을 아래로 밀어야 겹침이 풀림) = 천장이 아니라 위에 올라타거나 뛰어오른 것이므로 막지 않음
+			if (OverlappedPawn != nullptr && MTD.Direction.Z <= -GetWalkableFloorZ())
 			{
 				continue;
 			}
@@ -336,7 +370,7 @@ float UNACharacterMovementComponent::SweepBodyAgainstPawns(const UPrimitiveCompo
 	return BlockedTime;
 }
 
-float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResult& OutHit) const
+float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResult& OutHit, const APawn*& OutUnclimbablePawn) const
 {
 	FComponentQueryParams Params(SCENE_QUERY_STAT(NALandingSweep), CharacterOwner);
 	Params.AddIgnoredActors(UpdatedPrimitive->GetMoveIgnoreActors());
@@ -357,11 +391,18 @@ float UNACharacterMovementComponent::SweepLanding(const FVector& Delta, FHitResu
 			continue;
 		}
 
-		// 월드나 올라설 수 없는 캐릭터가 먼저 막으면 착지 없음 (평소 이동이 처리)
+		// 월드가 먼저 막거나, 이미 겹쳐 있거나, 위를 보는 면이 아니면 착지 없음 (평소 이동이 처리)
 		const APawn* HitPawn = Cast<APawn>(Hit.GetActor());
-		if (HitPawn == nullptr || HitPawn->CanBeBaseForCharacter(CharacterOwner) == false || Hit.bStartPenetrating || IsWalkable(Hit) == false)
+		if (HitPawn == nullptr || Hit.bStartPenetrating || IsWalkable(Hit) == false)
 		{
 			return 1.f;
+		}
+
+		// 올라설 수 없는 캐릭터(동물, 학생/교수 모습): 캡슐이 다른 캐릭터를 무시해서 그냥 두면 이 캐릭터를 통과해 버린다.
+		// 닿은 자리에서 멈추고, 호출한 쪽이 그 캐릭터에서 튕겨 내도록 알려 준다.
+		if (HitPawn->CanBeBaseForCharacter(CharacterOwner) == false)
+		{
+			OutUnclimbablePawn = HitPawn;
 		}
 
 		OutHit = Hit;
@@ -447,9 +488,27 @@ bool UNACharacterMovementComponent::GetKnockOffVelocity(FVector& OutLaunchVeloci
 	return true;
 }
 
+FVector UNACharacterMovementComponent::GetKnockOffVelocityFrom(const AActor* FromPawn) const
+{
+	// FromPawn 중심에서 바깥쪽으로 민다. 겹쳐서 방향이 없으면 내 뒤쪽으로 민다. (서버/클라이언트가 같은 값이 나오도록 랜덤을 쓰지 않음)
+	FVector PushDirection = (CharacterOwner->GetActorLocation() - FromPawn->GetActorLocation()).GetSafeNormal2D();
+	if (PushDirection.IsNearlyZero())
+	{
+		PushDirection = -CharacterOwner->GetActorForwardVector().GetSafeNormal2D();
+	}
+
+	// 튕겨 내는 속도는 움직이는 플레이어 위에서 떨어뜨릴 때와 같은 값을 쓴다. (설정을 못 읽었을 때를 위해 최소값을 둠)
+	const float PushSpeed = KnockOffPushSpeed > 0.f ? KnockOffPushSpeed : 350.f;
+	const float HopSpeed = KnockOffHopSpeed > 0.f ? KnockOffHopSpeed : 250.f;
+	return PushDirection * PushSpeed + FVector(0.f, 0.f, HopSpeed);
+}
+
 void UNACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
 {
 	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
+
+	// 지난 이동에서 남은 값이 이번 이동에 섞이지 않게 비운다. (올라설 수 없는 캐릭터 위 착지는 이번 이동 중에 다시 정해진다)
+	UnclimbablePawnLandedOn.Reset();
 
 	// 이동 직전에 확인하므로, Launch는 바로 이어지는 HandlePendingLaunch에서 이번 이동에 적용된다. (낙하 상태가 되고 바닥 정보는 사라짐)
 	// 서버와 이 캐릭터를 조종하는 클라이언트가 각자 같은 검사를 하므로, 다시 올라서도 밑이 움직이는 동안은 또 튕겨 난다.
@@ -458,6 +517,22 @@ void UNACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float Del
 	{
 		Launch(LaunchVelocity);
 	}
+}
+
+void UNACharacterMovementComponent::UpdateCharacterStateAfterMovement(float DeltaSeconds)
+{
+	Super::UpdateCharacterStateAfterMovement(DeltaSeconds);
+
+	// 이번 이동에서 올라설 수 없는 캐릭터(동물, 학생/교수 모습) 위에 떨어졌으면, 그 위에 서지 못하게 튕겨 낸다.
+	// 이동마다 정하고 바로 쓰므로 다음 이동으로 넘어가지 않는다. (서버와 이 캐릭터를 조종하는 클라이언트가 같은 이동에서 같은 검사를 함)
+	const APawn* LandedOnPawn = UnclimbablePawnLandedOn.Get();
+	UnclimbablePawnLandedOn.Reset();
+	if (LandedOnPawn == nullptr || CharacterOwner == nullptr || IsFalling() == false)
+	{
+		return;
+	}
+
+	Velocity = GetKnockOffVelocityFrom(LandedOnPawn);
 }
 
 // ============================================================
