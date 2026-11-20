@@ -342,7 +342,7 @@ void ANAPlayerCharacter::ApplyPreparationCollision()
 		OtherCharacter->GetCapsuleComponent()->IgnoreActorWhenMoving(this, bIsPreparation);
 	}
 
-	SetPlayerCollision(!bIsPreparation);
+	// SetPlayerCollision(!bIsPreparation);
 }
 
 void ANAPlayerCharacter::SetCharacterVisibility()
