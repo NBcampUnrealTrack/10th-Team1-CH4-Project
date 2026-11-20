@@ -139,8 +139,8 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 
 	FObjectDisguiseData ObjectDisguiseData{};
 	ObjectDisguiseData.StaticMesh = MiniGameResult == EMiniGameResult::Partial && IsValid(ObjectDataAsset->PartialMesh)
-		? ObjectDataAsset->PartialMesh
-		: ObjectDataAsset->Mesh;
+										? ObjectDataAsset->PartialMesh
+										: ObjectDataAsset->Mesh;
 	ObjectDisguiseData.StaticMeshHeight = ObjectDataAsset->MeshHeight;
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
@@ -149,7 +149,9 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 	Student->SetPlayerWalkSpeed(ObjectDataAsset->WalkSpeed);
 	Student->SetPlayerRunSpeed(ObjectDataAsset->RunSpeed);
 
-	FVector NicknameLocation = FVector(0.f, 0.f, ObjectDataAsset->MeshHeight);
+	// FVector NicknameLocation = FVector(0.f, 0.f, ObjectDataAsset->MeshHeight);
+	FVector NicknameLocation = Student->GetDisguiseStaticMeshComponent()->GetRelativeLocation();
+	NicknameLocation.Z += ObjectDataAsset->MeshHeight;
 	Student->SetNicknameLocation(NicknameLocation);
 
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Object);
