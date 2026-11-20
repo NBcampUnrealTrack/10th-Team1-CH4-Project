@@ -13,6 +13,7 @@
 
 class ANAPlayerState;
 class UGameEventManager;
+enum class ESkillType : uint8;
 
 UCLASS()
 class NINJAACADEMY_API ANAGameState : public AGameStateBase
@@ -60,8 +61,14 @@ protected:
 public:
 	FORCEINLINE EGamePhase GetGamePhase() const { return GamePhase; }
 
-	// 스킬(공격, 백안, 변신)을 쓸 수 있는 단계(로비, 준비, 플레이)인지 여부. 로비에서는 연습용으로 쓸 수 있다.
+	// 학생 스킬(변신, 손 인 등)을 쓸 수 있는 단계(로비, 준비, 플레이)인지 여부. 로비에서는 연습용으로 쓸 수 있다.
+	// 스킬마다 쓸 수 있는 단계가 다르므로, 특정 스킬은 IsSkillUsablePhase(ESkillType)로 판정한다.
 	FORCEINLINE bool IsSkillUsablePhase() const { return GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Preparation || GamePhase == EGamePhase::Play; }
+
+	// 이 스킬을 지금 단계에서 쓸 수 있는지 여부
+	// - 교수 스킬(공격, 백안): 로비, 플레이. 준비 단계는 학생이 숨는 시간이라 쓸 수 없다.
+	// - 그 밖의 스킬: IsSkillUsablePhase()와 같다.
+	bool IsSkillUsablePhase(ESkillType Skill) const;
 
 	void SetGamePhase(EGamePhase NewGamePhase);
 

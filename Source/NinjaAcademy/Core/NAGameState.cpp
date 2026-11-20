@@ -7,6 +7,7 @@
 #include "Character/NAPlayerCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/GameEndReason.h"
+#include "Data/Enum/SkillType.h"
 #include "Manager/GameEventManager.h"
 #include "Net/UnrealNetwork.h"
 
@@ -224,6 +225,19 @@ void ANAGameState::UnbindGameEvents()
 void ANAGameState::OnRep_GamePhase()
 {
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
+}
+
+bool ANAGameState::IsSkillUsablePhase(ESkillType Skill) const
+{
+	switch (Skill)
+	{
+	case ESkillType::Attack:
+	case ESkillType::XRay:
+		// 교수 스킬은 준비 단계에 쓸 수 없다.
+		return GamePhase == EGamePhase::Lobby || GamePhase == EGamePhase::Play;
+	default:
+		return IsSkillUsablePhase();
+	}
 }
 
 void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
