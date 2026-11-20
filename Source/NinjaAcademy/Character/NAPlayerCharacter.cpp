@@ -94,6 +94,7 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->SetupAttachment(GetRootComponent());
+	SpringArm->CameraLagSpeed = 15.f; // 카메라 랙은 관전 대상(플레이어가 조종하지 않는 캐릭터)에만 켠다.
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->bUsePawnControlRotation = false;
@@ -111,6 +112,9 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 void ANAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 클라이언트의 다른 플레이어 캐릭터는 Controller가 복제되지 않아 NotifyControllerChanged가 오지 않으므로 여기서 정한다.
+	UpdateCameraLag();
 
 	if (IsValid(GetWorld()) && IsValid(GetGameInstance()))
 	{
@@ -201,6 +205,24 @@ void ANAPlayerCharacter::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 
 	SetCharacterVisibility(); // 리슨 서버 호스트용
+}
+
+void ANAPlayerCharacter::NotifyControllerChanged()
+{
+	Super::NotifyControllerChanged();
+
+	UpdateCameraLag();
+}
+
+void ANAPlayerCharacter::UpdateCameraLag()
+{
+	if (!IsValid(SpringArm))
+	{
+		return;
+	}
+
+	// 플레이어가 조종하지 않는 캐릭터의 카메라 랙을 켜서 관전 할 때 부드럽게 보이도록 한다.
+	SpringArm->bEnableCameraLag = !IsLocallyControlled();
 }
 
 void ANAPlayerCharacter::SetActorComponentSetting()
