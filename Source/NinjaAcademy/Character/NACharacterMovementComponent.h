@@ -126,9 +126,10 @@ private:
 	bool GetKnockOffVelocity(FVector& OutLaunchVelocity) const;
 
 	// 캡슐이 CapsuleTransform에 있을 때의 검사 모양들
-	//  - 동물: Physics Asset 캡슐들 (다리 제외)
+	//  - 동물: Physics Asset 캡슐들. bExcludeLowShapes가 true면 발바닥 + IgnoreBodyHeight 보다 아래로 내려오는 캡슐(다리)을 제외 (벽 검사용)
+	//          false면 모든 캡슐 (캐릭터끼리 충돌용. 작은 동물은 몸 전체가 낮아서 제외하면 모양이 남지 않는다)
 	//  - 물체: 메시를 감싸는 상자 하나 (깊이 계산용)
-	void GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, TArray<FBodyShape>& OutShapes) const;
+	void GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, bool bExcludeLowShapes, TArray<FBodyShape>& OutShapes) const;
 
 	// 캡슐이 CapsuleTransform에 있을 때 변신 메시가 벽에 박힌 깊이의 합 (cm, 안 박혔으면 0)
 	float GetPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform) const;
@@ -137,8 +138,8 @@ private:
 	void UpdateSlopeTilt(UPrimitiveComponent* Body, float DeltaTime);
 
 public:
-	// 캡슐 바닥에서 이 높이까지는 메시 검사 안 함 (턱, 계단은 캡슐이 넘어가므로)
-	//  - 동물: 이 높이보다 아래로 내려오는 Physics Asset 캡슐(다리)을 제외
+	// 캡슐 바닥에서 이 높이까지는 메시 "벽 검사" 안 함 (턱, 계단은 캡슐이 넘어가므로). 캐릭터끼리 충돌에는 적용되지 않는다.
+	//  - 동물: 이 높이보다 아래로 내려오는 Physics Asset 캡슐(다리)을 벽 검사에서 제외
 	//  - 물체: 이 높이만큼 들어 올린 위치에서 검사
 	UPROPERTY(EditAnywhere, Category = "Body Collision", meta = (ClampMin = "0"))
 	float IgnoreBodyHeight = 30.f;

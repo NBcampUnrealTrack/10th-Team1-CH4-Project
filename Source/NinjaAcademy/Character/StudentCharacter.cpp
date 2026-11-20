@@ -5,6 +5,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
+#include "TimerManager.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
 #include "AI/Component/AnimalHiComponent.h"
@@ -28,7 +29,6 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
-#include "TimerManager.h"
 #include "UI/NAUIManagerSubsystem.h"
 
 namespace
@@ -52,12 +52,21 @@ AStudentCharacter::AStudentCharacter()
 	DisguiseComponent = CreateDefaultSubobject<UDisguiseComponent>(TEXT("Disguise Component"));
 	StudentMinigameComponent = CreateDefaultSubobject<UStudentMinigameComponent>(TEXT("Student Minigame Component"));
 	AnimalCryingComponent = CreateDefaultSubobject<UAnimalCryingComponent>(TEXT("Animal Crying Component"));
-
 	AnimalHiComponent = CreateDefaultSubobject<UAnimalHiComponent>(TEXT("Animal Hi Component"));
 
 	if (IsValid(GetMesh()))
 	{
 		GetMesh()->SetCollisionObjectType(ECC_Pawn);
+	}
+}
+
+void AStudentCharacter::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	if (IsValid(DisguiseStaticMeshComponent))
+	{
+		DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 	}
 }
 
@@ -109,7 +118,6 @@ void AStudentCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, DisguiseStaticMesh);
-	DOREPLIFETIME(ThisClass, DisguiseStaticMeshLocation);
 	DOREPLIFETIME(ThisClass, DisguiseFailurePartState);
 }
 
