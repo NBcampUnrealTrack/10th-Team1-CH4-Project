@@ -336,8 +336,8 @@ bool UProfessorByakuganComponent::IsUsablePhase() const
 	const UWorld* World = GetWorld();
 	const ANAGameState* NAGameState = IsValid(World) ? World->GetGameState<ANAGameState>() : nullptr;
 
-	// 로비(연습)와 준비 단계에도 쓸 수 있다. (준비 단계의 학생 하이라이트는 ActivateActorXRay에서 막힘)
-	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase();
+	// 로비(연습)와 플레이 단계에만 쓸 수 있다.
+	return IsValid(NAGameState) && NAGameState->IsSkillUsablePhase(ESkillType::XRay);
 }
 
 bool UProfessorByakuganComponent::IsRequestPending() const
