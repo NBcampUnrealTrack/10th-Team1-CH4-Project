@@ -224,6 +224,16 @@ void ANAGameState::UnbindGameEvents()
 
 void ANAGameState::OnRep_GamePhase()
 {
+	// 준비 시간이 시작/끝났을 때 교수↔학생 충돌 무시를 이 클라이언트에서도 바로 맞춘다.
+	// PlayerState::HandleGamePhaseUpdated는 로컬 PlayerState가 준비된 뒤에야 불려서, 그 전에 단계가 바뀌면 충돌 규칙이 어긋난다.
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+		{
+			It->ApplyPreparationCollision();
+		}
+	}
+
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
 

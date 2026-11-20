@@ -58,11 +58,10 @@ public:
 	void SetNicknameLocation(const FVector& NewNicknameLocation);
 
 	void SetCharacterVisibility();
-	// 준비 시간에서의 충돌 부분 처리하는 함수
+	// 준비 시간에서의 충돌 부분 처리하는 함수 (교수↔학생은 서로의 이동을 무시, 같은 역할끼리는 그대로 충돌)
 	void ApplyPreparationCollision();
 	// 로컬 플레이어 시점 기준으로 이 캐릭터의 닉네임 표시 여부를 현재 상태에서 다시 계산
 	void SetNicknameVisibility();
-	void SetPlayerCollision(bool InbCanCollide);
 
 	bool IsSeparatedFromLocalViewer() const;
 
@@ -80,15 +79,19 @@ public:
 	void DisablePawn();
 
 protected:
+	// 캐릭터끼리의 충돌 설정을 지금 상태에 맞게 적용한다. 서버와 모든 클라이언트가 같은 값으로 판정하도록, 복제된 상태(bIsSkeletalMeshVisible 등)만 보고 정한다.
+	//  - 캡슐: 다른 캐릭터와는 절대 충돌하지 않는다. (벽, 바닥 같은 월드만 막는다)
+	//  - 스켈레탈 메시: 캐릭터끼리의 충돌을 맡는다. 단, 물체 변신 중에는 스켈레탈 메시가 숨겨지므로 충돌도 끈다.
+	// 변신 형태가 바뀌어 충돌 모양이 달라질 때마다 다시 호출한다.
+	virtual void ApplyBodyCollision();
+
+protected:
 	/* Capsule Component & Skeletal Mesh Component */
 	UFUNCTION()
 	void OnRep_SetPlayerSkeletalMesh();
 
 	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
-
-	UFUNCTION()
-	void OnRep_SetPlayerCollision();
 
 	/* Nickname */
 	UFUNCTION()
@@ -100,10 +103,6 @@ protected:
 	void OnRep_SetPlayerCurrentSpeed();
 
 protected:
-	/* Capsule Component & Skeletal Mesh Component */
-	UFUNCTION(Server, Reliable)
-	void ServerSetPlayerCollision(bool InbCanCollide);
-
 	// Current 걷기/달리기 속도를 이동 컴포넌트에 적용한다. 달리는지 여부는 이동 데이터(압축 플래그)로 서버에 전달된다.
 	void ApplyCurrentSpeed();
 
@@ -131,9 +130,6 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerSkeletalMesh)
 	TObjectPtr<USkeletalMesh> PlayerSkeletalMesh;
-
-	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCollision)
-	bool bCanCollide;
 
 	UPROPERTY(Replicated)
 	FVector PlayerSkeletalMeshLocation;
