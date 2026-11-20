@@ -437,5 +437,8 @@ void UProfessorAttackComponent::ApplyShotHit(AActor* HitActor, const FVector& Hi
 	{
 		// 로비 연습용 허수아비
 		HitDummy->OnHitByShuriken();
+
+		// 연습 중에도 히트 마커가 뜨도록 교수 화면에 알린다.
+		ClientNotifyStudentHit();
 	}
 }
