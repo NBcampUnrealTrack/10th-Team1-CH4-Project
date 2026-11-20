@@ -172,7 +172,7 @@ bool ADisguiseSpawnerBase::IsOverlappingWorld(const FBox& LocalBounds, const FTr
 		Candidate.TransformPosition(TestBox.GetCenter()),
 		Candidate.GetRotation(),
 		ECC_Pawn,
-		FCollisionShape::MakeBox(TestBox.GetExtent()),
+		FCollisionShape::MakeBox(TestBox.GetExtent() * Candidate.GetScale3D().GetAbs()),
 		Params);
 }
 
