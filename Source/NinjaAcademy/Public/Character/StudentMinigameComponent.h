@@ -1,4 +1,4 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -14,6 +14,7 @@ enum class EMiniGameResult : uint8;
 class ANAPlayerController;
 class UNACommandInputWidget;
 class UNAUIManagerSubsystem;
+class UDisguiseDataAsset;
 class USoundBase;
 
 /**
@@ -163,6 +164,7 @@ private:
 	{
 		// 미니게임을 요청한 변신 대상
 		TWeakObjectPtr<AActor> TargetActor;
+		TWeakObjectPtr<UDisguiseDataAsset> TargetDataAsset;
 
 		// 정답 커맨드
 		TArray<EMiniGameCommand> Commands;
@@ -177,7 +179,7 @@ private:
 	bool CanStartServerSession(AActor* TargetActor, bool& bOutInLobby) const;
 
 	// 세션을 끝내고 결과를 요청한 플레이어에게 알린다.
-	// Partial/Success면 세션의 변신 대상으로 변신을 적용하고, 변신했으면 변신 쿨타임을 시작한다. (로비 제외)
+	// Fail이면 실패 파츠를 표시한다. Partial/Success로 변신했으면 변신 쿨타임을 시작한다. (로비 제외)
 	void FinishServerSession(EMiniGameResult Result, int32 CorrectCount);
 
 	// 제한시간 + SubmitGracePeriod 안에 제출이 없으면 Fail로 판정한다.
@@ -203,6 +205,9 @@ private:
 
 	/* Cosmetic */
 protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameStartSound;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
 	TObjectPtr<USoundBase> MiniGameCorrectTypeSound;
 

@@ -21,5 +21,8 @@ public:
 	TObjectPtr<UStaticMesh> Mesh;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
+	TObjectPtr<UStaticMesh> PartialMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
 	float MeshHeight;
 };

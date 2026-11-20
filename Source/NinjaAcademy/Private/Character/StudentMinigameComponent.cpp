@@ -453,11 +453,12 @@ void UStudentMinigameComponent::ServerRequestMiniGame_Implementation(AActor* Tar
 	}
 
 	// 커맨드 개수는 클라이언트가 아니라 서버가 변신 대상의 데이터 에셋에서 정한다.
-	const UDisguiseDataAsset* DisguiseDataAsset = IDisguisableInterface::Execute_GetDisguiseDataAsset(TargetActor);
+	UDisguiseDataAsset* DisguiseDataAsset = IDisguisableInterface::Execute_GetDisguiseDataAsset(TargetActor);
 	const int32 CommandLength = IsValid(DisguiseDataAsset) ? DisguiseDataAsset->MiniGameCommandCount : DefaultCommandLength;
 	const int32 ClampedLength = FMath::Clamp(CommandLength, 1, MaxCommandLength);
 
 	ServerSession.TargetActor = TargetActor;
+	ServerSession.TargetDataAsset = DisguiseDataAsset;
 	ServerSession.bInLobby = bInLobby;
 	ServerSession.Commands.Reset(ClampedLength);
 
@@ -528,6 +529,11 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 
 	TargetMiniGameCommand = NewCommand;
 	InputMiniGameCommand.Reset();
+
+	if (IsValid(MiniGameStartSound))
+	{
+		UGameplayStatics::PlaySound2D(this, MiniGameStartSound);
+	}
 
 	StartMiniGame(TimeLimit);
 }
@@ -702,15 +708,19 @@ void UStudentMinigameComponent::FinishServerSession(EMiniGameResult Result, int3
 	const int32 TotalCount = ServerSession.Commands.Num();
 	const bool bInLobby = ServerSession.bInLobby;
 	AActor* TargetActor = ServerSession.TargetActor.Get();
+	UDisguiseDataAsset* TargetDataAsset = ServerSession.TargetDataAsset.Get();
 
 	ClearServerSession();
 
-	// Partial, Success면 미니게임을 요청한 대상으로 변신하고 점수를 더한다.
-	const AStudentCharacter* Student = GetOwner<AStudentCharacter>();
+	AStudentCharacter* Student = GetOwner<AStudentCharacter>();
 	bool bDisguised = false;
-	if (Result != EMiniGameResult::Fail && IsValid(Student))
+	if (IsValid(Student))
 	{
-		if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
+		if (Result == EMiniGameResult::Fail)
+		{
+			Student->ShowDisguiseFailurePart(TargetDataAsset);
+		}
+		else if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
 		{
 			bDisguised = DisguiseComponent->ApplyDisguise(TargetActor, Result);
 		}

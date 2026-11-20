@@ -32,7 +32,7 @@ public:
 
 	void ToAnimal(AStudentCharacter* Student, USkeletalMesh* SkeletalMesh, UClass* AnimClass, float CollisionHeight, float CollisionRadius, UAnimMontage* CryMontage, UAnimMontage* HiMontage, USoundBase* CrySound);
 	void ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataAsset* AnimalDataAsset);
-	void ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset);
+	void ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset, EMiniGameResult MiniGameResult);
 
 	// 미니게임 결과에 따라 변신 점수를 더한다. Success는 전부, Partial은 절반.
 	void AddDisguisePoint(AStudentCharacter* Student, UDisguiseDataAsset* DisguiseDataAsset, EMiniGameResult MiniGameResult);

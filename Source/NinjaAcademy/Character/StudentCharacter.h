@@ -62,6 +62,9 @@ public:
 	// 변신 외형 설정. 서버에서만 호출한다. (클라이언트에서 호출하면 무시되며, 값은 복제로 반영된다)
 	void SetPlayerObjectDisguiseData(const FObjectDisguiseData& ObjectDisguiseData);
 
+	void ShowDisguiseFailurePart(UDisguiseDataAsset* DataAsset);
+	void ClearDisguiseFailurePart();
+
 	// 입력한 방향의 수인을 즉시 재생하고, 서버를 거쳐 다른 플레이어에게도 보여준다. (미니게임 세션 중에만)
 	void PlayHandSeal(EMiniGameCommand Command);
 	void StopHandSeals();
@@ -224,6 +227,17 @@ protected:
 	TObjectPtr<UInputAction> PositionLockAction;
 
 private:
+	UFUNCTION()
+	void OnRep_DisguiseFailurePart();
+
+	UPROPERTY(ReplicatedUsing = OnRep_DisguiseFailurePart)
+	FDisguiseFailurePartState DisguiseFailurePartState;
+
+	UPROPERTY(VisibleDefaultsOnly, Category = "StudentCharacter|Component")
+	TObjectPtr<UStaticMeshComponent> DisguiseFailurePartComponent;
+
+	FTimerHandle DisguiseFailurePartTimer;
+
 	TWeakObjectPtr<UAnimInstance> HandSealAnimInstance;
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimMontage> ActiveHandSealMontage;

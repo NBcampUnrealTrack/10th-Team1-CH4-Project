@@ -21,6 +21,7 @@
 #include "UI/NADisguiseListWidget.h"
 #include "UI/NAGameEndBannerWidget.h"
 #include "UI/NAGameSettingWidget.h"
+#include "UI/NAPhaseStartBannerWidget.h"
 #include "UI/NAResultGrade.h"
 #include "UI/NASpectatorPanelWidget.h"
 
@@ -52,6 +53,7 @@ void UNAUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		{
 			Events->OnGamePhaseUpdated.AddUObject(this, &ThisClass::HandleGamePhaseUpdated);
 			Events->OnByakuganUsed.AddUObject(this, &ThisClass::HandleByakuganUsed);
+			Events->OnPlayerRoleTypeUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleTypeUpdated);
 			Events->OnResultScreenRequested.AddUObject(this, &ThisClass::RefreshMatchResults);
 			const auto RefreshOpenResults = [this](const ANAPlayerState*, auto)
 			{
@@ -75,6 +77,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 		{
 			Events->OnGamePhaseUpdated.RemoveAll(this);
 			Events->OnByakuganUsed.RemoveAll(this);
+			Events->OnPlayerRoleTypeUpdated.RemoveAll(this);
 			Events->OnResultScreenRequested.RemoveAll(this);
 			Events->OnPlayerProfessorScoreUpdated.RemoveAll(this);
 			Events->OnPlayerStudentScoreUpdated.RemoveAll(this);
@@ -85,6 +88,7 @@ void UNAUIManagerSubsystem::Deinitialize()
 	HideDisguiseList();
 	HideCommandInput();
 	HideGameEndBanner();
+	HidePhaseStartBanner();
 	Super::Deinitialize();
 }
 
@@ -94,6 +98,7 @@ void UNAUIManagerSubsystem::PlayerControllerChanged(APlayerController* NewPlayer
 	HideDisguiseList();
 	HideCommandInput();
 	HideGameEndBanner();
+	HidePhaseStartBanner();
 
 	if (NewPlayerController)
 	{
@@ -124,6 +129,12 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 		HideGameEndBanner();
 	}
 
+	// 단계 시작 안내 배너는 준비/시험 단계에서만 쓴다.
+	if (Phase != EGamePhase::Preparation && Phase != EGamePhase::Play)
+	{
+		HidePhaseStartBanner();
+	}
+
 	switch (Phase)
 	{
 	case EGamePhase::MainMenu:
@@ -143,6 +154,7 @@ void UNAUIManagerSubsystem::HandleGamePhaseUpdated(EGamePhase Phase)
 	case EGamePhase::Play:
 		// 준비 단계부터 게임 HUD 표시
 		ShowHUD(UIDataAsset->GameHUDClass.LoadSynchronous());
+		ShowPhaseStartBanner(Phase);
 		break;
 	case EGamePhase::Finished:
 		// 결과 화면은 서버의 결과 화면 표시 이벤트(OnResultScreenRequested)를 받을 때만 띄우고,
@@ -945,4 +957,104 @@ void UNAUIManagerSubsystem::HideGameEndBanner()
 	}
 
 	CurrentGameEndBanner = nullptr;
+}
+
+void UNAUIManagerSubsystem::ShowPhaseStartBanner(EGamePhase Phase)
+{
+	// 같은 단계에서는 한 번만 표시함
+	if (PhaseStartBannerPhase == Phase)
+	{
+		return;
+	}
+
+	// 이전 단계 배너 숨기고 새 단계 저장
+	HidePhaseStartBanner();
+	PhaseStartBannerPhase = Phase;
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	const ANAPlayerState* PlayerState = PC ? PC->GetPlayerState<ANAPlayerState>() : nullptr;
+	const ERoleType Role = PlayerState ? PlayerState->GetRoleType() : ERoleType::None;
+
+	// 맵 이동 직후에는 내 역할이 정해질 때 띄운다.
+	if (Role == ERoleType::None)
+	{
+		bPhaseStartBannerWaitingForRole = true;
+		return;
+	}
+
+	CreatePhaseStartBanner(Phase, Role);
+}
+
+void UNAUIManagerSubsystem::HidePhaseStartBanner()
+{
+	if (IsValid(CurrentPhaseStartBanner))
+	{
+		CurrentPhaseStartBanner->RemoveFromParent();
+	}
+
+	CurrentPhaseStartBanner = nullptr;
+	PhaseStartBannerPhase = {};
+	bPhaseStartBannerWaitingForRole = false;
+}
+
+void UNAUIManagerSubsystem::HandlePlayerRoleTypeUpdated(const ANAPlayerState* PlayerState, ERoleType NewRoleType)
+{
+	if (!bPhaseStartBannerWaitingForRole || !PlayerState || NewRoleType == ERoleType::None)
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+
+	// 내 역할인지 확인
+	const bool bIsLocalPlayerState = PC->GetPlayerState<ANAPlayerState>() == PlayerState ||
+									 PlayerState->GetOwner() == PC;
+	if (!bIsLocalPlayerState)
+	{
+		return;
+	}
+
+	bPhaseStartBannerWaitingForRole = false;
+	CreatePhaseStartBanner(PhaseStartBannerPhase, NewRoleType);
+}
+
+void UNAUIManagerSubsystem::CreatePhaseStartBanner(EGamePhase Phase, ERoleType Role)
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	const ANAGameState* GameState = PC ? PC->GetWorld()->GetGameState<ANAGameState>() : nullptr;
+	if (!PC || !GameState || GameState->GetGamePhase() != Phase)
+	{
+		return;
+	}
+
+	UClass* WidgetClass = UIDataAsset->PhaseStartBannerClass.LoadSynchronous();
+	if (!WidgetClass)
+	{
+		return;
+	}
+
+	UNAPhaseStartBannerWidget* Banner = CreateWidget<UNAPhaseStartBannerWidget>(PC, WidgetClass);
+	if (!Banner)
+	{
+		return;
+	}
+
+	// 표시하기 전에 단계 및 역할에 맞는 스타일 적용
+	const int32 PreparationSeconds = FMath::RoundToInt(GameState->GetEditableData().PreparationDuration);
+	if (!Banner->SetPhaseAndRole(Phase, Role, PreparationSeconds, GameState->GetMinPassScore()))
+	{
+		return;
+	}
+
+	if (Banner->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification)))
+	{
+		CurrentPhaseStartBanner = Banner;
+	}
 }

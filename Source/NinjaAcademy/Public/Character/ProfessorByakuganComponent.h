@@ -104,7 +104,7 @@ private:
 	// 서버가 승인한 백안을 이 머신(스킬을 쓴 로컬 플레이어)에서 실행한다: 이펙트, 사운드, 흑백, 하이라이트
 	void PlayByakuganLocally();
 
-	// 백안을 쓸 수 있는 게임 단계인지 (로비, 준비, 플레이)
+	// 백안을 쓸 수 있는 게임 단계인지 (로비, 플레이)
 	bool IsUsablePhase() const;
 
 	// 서버 응답을 기다리는 중인지 여부. 응답이 오지 않아도 ByakuganRequestTimeout이 지나면 다시 요청할 수 있다.
