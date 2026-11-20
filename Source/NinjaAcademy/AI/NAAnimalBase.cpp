@@ -39,8 +39,8 @@ ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 360.f, 0.f);
-	GetCharacterMovement()->bUseRVOAvoidance = true;
-	GetCharacterMovement()->AvoidanceConsiderationRadius = 200.f;
+	// 동물끼리 비켜 가기는 ANAAIController의 Detour Crowd가 맡는다. RVO와 같이 켜면 서로 충돌하므로 끈다.
+	GetCharacterMovement()->bUseRVOAvoidance = false;
 }
 
 void ANAAnimalBase::PostInitializeComponents()
