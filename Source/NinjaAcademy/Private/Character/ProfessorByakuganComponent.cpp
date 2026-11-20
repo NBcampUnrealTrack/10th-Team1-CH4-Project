@@ -125,6 +125,9 @@ void UProfessorByakuganComponent::ActivateActorXRay()
 		return;
 	}
 
+	// TODO: 추후 확실하게 필요 없어지면 삭제
+	// 서버 승인을 거치는 경로(PlayByakuganLocally)는 준비 단계 요청이 거부되어 여기까지 오지 않는다.
+	// 다만 서버를 거치지 않는 디버그 입력(AProfessorCharacter::ActivateXRay)은 지금 이 확인으로만 준비 단계 하이라이트가 막힌다.
 	if (NAGameState->GetGamePhase() == EGamePhase::Preparation)
 	{
 		return;
@@ -289,6 +292,8 @@ void UProfessorByakuganComponent::ServerRequestByakugan_Implementation()
 	MulticastPlayXRayEffect();
 
 	// 다른 플레이어에게 백안 사용을 알린다. 학생 하이라이트가 실제로 동작하는 로비와 플레이 단계에서만 알린다.
+	// TODO: 추후 확실하게 필요 없어지면 단계 확인 삭제
+	// 준비 단계 요청은 위에서 거부하므로(IsUsablePhase) 지금은 항상 로비나 플레이 단계다.
 	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
 	if (IsValid(NAGameState) &&
 		(NAGameState->GetGamePhase() == EGamePhase::Lobby || NAGameState->GetGamePhase() == EGamePhase::Play))

@@ -266,6 +266,8 @@ void UProfessorAttackComponent::DoShot(const FVector& CamLocation, const FVector
 		ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
 		if (IsValid(NAGameState))
 		{
+			// TODO: 추후 확실하게 필요 없어지면 삭제
+			// 준비 단계에는 공격 요청을 거부하므로(IsAttackablePhase) 지금은 이 분기에 들어오지 않는다.
 			if (NAGameState->GetGamePhase() == EGamePhase::Preparation)
 			{
 				for (TActorIterator<AStudentCharacter> It(GetWorld()); It; ++It)
