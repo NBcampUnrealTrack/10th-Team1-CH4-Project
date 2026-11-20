@@ -31,6 +31,7 @@ public:
 	AStudentCharacter();
 
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -99,6 +100,7 @@ public:
 	virtual void ActivateXRay() override;
 	virtual void DeactivateXRay() override;
 
+	FORCEINLINE UStaticMeshComponent* GetDisguiseStaticMeshComponent() const { return DisguiseStaticMeshComponent; };
 	FORCEINLINE UInteractionComponent* GetInteractionComponent() const { return InteractionComponent; };
 	FORCEINLINE UDisguiseComponent* GetDisguiseComponent() const { return DisguiseComponent; };
 	FORCEINLINE UStudentMinigameComponent* GetStudentMinigameComponent() const { return StudentMinigameComponent; };
@@ -170,9 +172,6 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
 	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
-
-	UPROPERTY(Replicated)
-	FVector DisguiseStaticMeshLocation;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")
