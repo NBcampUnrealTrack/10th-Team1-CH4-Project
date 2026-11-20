@@ -12,7 +12,10 @@
 #include "NAGameState.generated.h"
 
 class ANAPlayerState;
+class UAudioComponent;
 class UGameEventManager;
+class USoundBase;
+enum class EGameResult : uint8;
 enum class ESkillType : uint8;
 
 UCLASS()
@@ -71,6 +74,51 @@ public:
 	bool IsSkillUsablePhase(ESkillType Skill) const;
 
 	void SetGamePhase(EGamePhase NewGamePhase);
+
+	/* BGM */
+protected:
+	// 단계별 BGM. BP_NAGameState에서 지정한다. (비워 두면 그 단계는 BGM 없음)
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> MainMenuBGM;
+
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> LobbyBGM;
+
+	// 준비 → 플레이까지 끊기지 않고 이어서 재생
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> PlayBGM;
+
+	// 플레이 남은 시간이 HurryBGMRemainingTime 이하일 때 재생 (비워 두면 PlayBGM 유지)
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> HurryBGM;
+
+	UPROPERTY(EditDefaultsOnly, Category = "BGM", meta = (ClampMin = "0.0"))
+	float HurryBGMRemainingTime = 30.f;
+
+	// 결과 화면에서 내 결과에 따라 재생
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> VictoryBGM;
+
+	UPROPERTY(EditDefaultsOnly, Category = "BGM")
+	TObjectPtr<USoundBase> DefeatBGM;
+
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> BGMAudioComponent;
+
+	// 남은 시간이 HurryBGMRemainingTime이 되는 순간 UpdateBGM을 다시 부르는 타이머
+	FTimerHandle HurryBGMTimerHandle;
+
+	// 결과 화면이 떴는지 여부 (이때부터 승리/패배 BGM)
+	bool bResultScreenShown = false;
+
+	// 현재 상황에 맞는 BGM을 이 컴퓨터에서 재생한다.
+	void UpdateBGM();
+
+	// 지금 틀어야 할 BGM. bKeepCurrent가 true면 지금 곡을 그대로 둔다.
+	USoundBase* GetDesiredBGM(bool& bKeepCurrent);
+
+	// 내 게임 결과가 도착하면 결과 화면 BGM을 맞춘다.
+	void HandlePlayerGameResultUpdated(const ANAPlayerState* NAPlayerState, EGameResult NewGameResult);
 
 	/* Players */
 protected:
