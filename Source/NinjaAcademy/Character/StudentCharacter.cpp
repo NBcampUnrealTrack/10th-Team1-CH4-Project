@@ -408,6 +408,12 @@ bool AStudentCharacter::IsEliminated() const
 	return !IsValid(NAPS) || NAPS->IsAlive() == false;
 }
 
+void AStudentCharacter::MulticastPlayDisguiseEffect_Implementation() const
+{
+	// 변신 자리로 옮긴 뒤 호출되므로 지금 위치가 변신한 자리
+	SpawnSmokeEffect(GetActorLocation());
+}
+
 void AStudentCharacter::MulticastDisableStudent_Implementation()
 {
 	bHandSealsDisabled = true;

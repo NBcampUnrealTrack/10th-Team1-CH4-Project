@@ -10,6 +10,7 @@
 #include "Core/NAGameState.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Core/NAPlayerController.h"
+#include "Core/NAPlayerState.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
@@ -286,6 +287,14 @@ void UProfessorByakuganComponent::ServerRequestByakugan_Implementation()
 
 	// 다른 플레이어에게 이펙트를 보여준다.
 	MulticastPlayXRayEffect();
+
+	// 다른 플레이어에게 백안 사용을 알린다. 학생 하이라이트가 실제로 동작하는 로비와 플레이 단계에서만 알린다.
+	ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (IsValid(NAGameState) &&
+		(NAGameState->GetGamePhase() == EGamePhase::Lobby || NAGameState->GetGamePhase() == EGamePhase::Play))
+	{
+		NAGameState->MulticastByakuganUsed(Professor->GetPlayerState<ANAPlayerState>());
+	}
 
 	// 요청한 플레이어는 승인 응답을 받으면 이펙트와 하이라이트를 실행한다.
 	ClientRespondByakugan(true);

@@ -192,7 +192,8 @@ void UNALobbyHUDWidget::DeactivateCountdown()
 
 FText UNALobbyHUDWidget::ToDisplayCountdownText(float RemainingTime) const
 {
-	return FText::AsNumber(FMath::FloorToInt(RemainingTime));
+	// 올림 처리 - 시작 시 설정한 시간 그대로 표시하고, 0은 표시하지 않음 (0 이하면 UpdateCountdown에서 패널을 숨김)
+	return FText::AsNumber(FMath::CeilToInt(FMath::Max(0.f, RemainingTime)));
 }
 
 void UNALobbyHUDWidget::RefreshReadyProgressBar()

@@ -14,7 +14,7 @@ ATrainingDummy::ATrainingDummy()
 	SetRootComponent(StaticMesh);
 	StaticMesh->SetRelativeScale3D(FVector(0.3f, 0.3f, 0.3f));
 
-	// 플레이어는 못 지나가고, 교수 공격(라인 트레이스)에 맞음, 카메라는 통과
+	// 플레이어는 못 지나가고, 교수 공격(ECC_ProfessorAttack 라인/구 판정)에 맞음, 카메라는 통과
 	StaticMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	StaticMesh->SetCollisionObjectType(ECC_WorldDynamic);
 	StaticMesh->SetCollisionResponseToAllChannels(ECR_Block);

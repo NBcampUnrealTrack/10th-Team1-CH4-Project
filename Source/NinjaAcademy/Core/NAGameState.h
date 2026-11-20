@@ -4,11 +4,14 @@
 
 #include "CoreMinimal.h"
 
+#include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/GamePhase.h"
-#include "GameFramework/GameStateBase.h"
 #include "Data/Struct/NAEditableData.h"
+#include "GameFramework/GameStateBase.h"
+
 #include "NAGameState.generated.h"
 
+class ANAPlayerState;
 class UGameEventManager;
 
 UCLASS()
@@ -151,6 +154,37 @@ public:
 
 	void SetPlayEndServerTime(double NewPlayEndServerTime);
 
+	/* Finished - Game End Reason */
+protected:
+	// 게임 종료 사유 (Finished 단계에서만 의미 있음)
+	UPROPERTY(Replicated)
+	EGameEndReason GameEndReason = EGameEndReason::TimerExpired;
+
+public:
+	FORCEINLINE EGameEndReason GetGameEndReason() const { return GameEndReason; }
+
+	void SetGameEndReason(EGameEndReason NewGameEndReason);
+
+	/* Finished - Return To Lobby Timer */
+protected:
+	// 로비로 복귀하는 서버 시각 (0이면 정해지지 않음)
+	UPROPERTY(ReplicatedUsing = OnRep_ReturnToLobbyServerTime)
+	double ReturnToLobbyServerTime = 0.0;
+
+	UFUNCTION()
+	void OnRep_ReturnToLobbyServerTime();
+
+public:
+	FORCEINLINE double GetReturnToLobbyServerTime() const { return ReturnToLobbyServerTime; }
+
+	void SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime);
+
+	/* Finished - Result Screen */
+public:
+	// 모든 클라이언트에 결과 화면 UI 표시 이벤트 송출
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastShowResultScreen();
+
 	/* Preparation & Play - Player Role */
 
 	// Player Role Map - ANAPlayerState 포인터를 key로 가지는 플레이어 별 RoleType 관리 Map
@@ -219,6 +253,14 @@ public:
 	FORCEINLINE int32 GetMinPassScore() const { return MinPassScore; }
 
 	void SetMinPassScore(int32 NewMinPassScore);
+
+	/* Skill - Byakugan */
+public:
+	// 교수의 백안 사용을 모든 플레이어에게 알린다. 서버가 백안을 승인한 뒤 호출한다.
+	// GameState는 always relevant라서 교수와 멀리 떨어진 플레이어에게도 도착한다. (교수 폰의 Multicast는 거리 밖이면 도착하지 않음)
+	// 누구에게 보여 줄지는 받는 쪽(UI)이 정한다.
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastByakuganUsed(ANAPlayerState* ProfessorPlayerState);
 
 public:
 	FORCEINLINE const FNAEditableData& GetEditableData() const { return NAEditableData; }

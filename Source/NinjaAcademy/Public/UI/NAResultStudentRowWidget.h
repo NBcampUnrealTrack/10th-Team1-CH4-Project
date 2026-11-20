@@ -29,8 +29,11 @@ private:
 	// 내 행 여부에 따라 배경·테두리·닉네임 색과 내 행 표시를 전환
 	void ApplyLocalPlayerStyle(bool bIsLocalPlayer);
 
-	// 결과에 따라 판정 도장 글자·색 전환
+	// 결과에 따라 판정 도장 글자 & 색 전환
 	void ApplyOutcome(ENAStudentOutcome Outcome);
+
+	// 성적 글자 글자 & 색 적용
+	void ApplyLetterGrade(ENAStudentGrade Grade);
 
 	// WBP에서 지정한 닉네임 기본 색 (다른 플레이어 행에 사용)
 	FSlateColor DefaultNicknameColor;
@@ -60,6 +63,10 @@ private:
 	// 판정 도장 글자 (합격 / 불합격 / 적발)
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Txt_Grade;
+
+	// 성적 표시 글자 (A+ ~ F)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_LetterGrade;
 
 	/* Settings - Text */
 protected:
@@ -122,4 +129,10 @@ protected:
 	// 적발된 학생 행 투명도
 	UPROPERTY(EditAnywhere, Category = "Result|OtherPlayer", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float CaughtOpacity = 0.7f;
+
+	/* Settings - Letter Grade */
+protected:
+	// 성적별 글자 색
+	UPROPERTY(EditAnywhere, Category = "Result|LetterGrade")
+	TMap<ENAStudentGrade, FNAGradeStyle> LetterGradeStyles = NAResultGrade::DefaultGradeStyles;
 };

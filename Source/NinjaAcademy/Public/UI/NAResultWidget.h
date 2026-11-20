@@ -6,6 +6,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Styling/SlateBrush.h"
+#include "UI/NAResultGrade.h"
 
 #include "NAResultWidget.generated.h"
 
@@ -39,6 +40,10 @@ struct FNAStudentResult
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	ENAStudentOutcome Outcome = ENAStudentOutcome::LowScore;
 
+	// 성적
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	ENAStudentGrade Grade = ENAStudentGrade::D;
+
 	// 이 화면을 보는 플레이어 본인인지
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	bool bIsLocalPlayer = false;
@@ -71,10 +76,20 @@ public:
 	void SetResults(bool bProfessorWon, const TArray<FNAStudentResult>& Students,
 					const TArray<FNAProfessorResult>& Professors);
 
+protected:
+	// 로비 복귀 시각 이벤트 구독 및 현재 값으로 초기 표시
+	virtual void NativeConstruct() override;
+
+	// 이벤트 구독 해제 및 타이머 정리
+	virtual void NativeDestruct() override;
+
 private:
 	// 왼쪽 위 '나의 결과' 카드 (관전자처럼 결과에 없으면 숨김)
 	void RefreshMyResult(bool bProfessorWon, int32 MinPassScore, int32 PassedCount,
 						 const TArray<FNAStudentResult>& Students, const TArray<FNAProfessorResult>& Professors);
+
+	// 나의 결과 카드의 성적 상자 (학생이 아니면 숨김)
+	void RefreshMyGrade(const FNAStudentResult* MyStudent);
 
 	// 오른쪽 위 팀 결과
 	void RefreshTeamResult(bool bProfessorWon, int32 PassedCount);
@@ -84,6 +99,23 @@ private:
 
 	// 교수진 목록
 	void RefreshProfessorRows(const TArray<FNAProfessorResult>& Professors);
+
+	// 로비 복귀 서버 시각 변경 핸들러
+	void HandleReturnToLobbyServerTimeUpdated(double NewReturnToLobbyServerTime);
+
+	// 로비 복귀까지 남은 초 갱신
+	void UpdateReturnToLobbyCountdown();
+
+	// 로비로 복귀하는 서버 시각
+	double ReturnToLobbyServerTime = 0.0;
+
+	// 마지막으로 표시한 남은 시간 (초)
+	int32 DisplayedReturnToLobbySeconds = INDEX_NONE;
+
+	FTimerHandle ReturnToLobbyCountdownHandle;
+
+	// 남은 시간 갱신 간격 (초)
+	float ReturnToLobbyUpdateInterval = 0.1f;
 
 	/* Widgets - My Result */
 private:
@@ -118,6 +150,14 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> Txt_Stamp;
 
+	// 성적 상자 (WBP_NAPanel, 학생만 보이고 교수는 숨김)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UNAPanel> NAPanel_MyGrade;
+
+	// 성적 글자 (A+ ~ F)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_MyGrade;
+
 	/* Widgets - Team Result */
 private:
 	// 팀 결과 배지 (WBP_NAPanel)
@@ -144,6 +184,12 @@ private:
 	// 교수진 행이 들어갈 곳
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> VB_ProfessorRows;
+
+	/* Widgets - Return To Lobby */
+private:
+	// 로비 복귀까지 남은 시간 (복귀 시각이 정해지지 않으면 숨김)
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_ReturnToLobby;
 
 	/* Settings - Row Classes */
 protected:
@@ -237,6 +283,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Result|MyResult|Color")
 	FLinearColor ProfessorLostStampColor = FLinearColor::FromSRGBColor(FColor(0x6B, 0x6B, 0x6B));
 
+	/* Settings - My Result Grade */
+protected:
+	// 성적별 글자·색
+	UPROPERTY(EditAnywhere, Category = "Result|MyResult|Grade")
+	TMap<ENAStudentGrade, FNAGradeStyle> LetterGradeStyles = NAResultGrade::DefaultGradeStyles;
+
 	/* Settings - Team Result */
 protected:
 	// 학생 팀 승리 문구 ({0}: 합격한 학생 수)
@@ -265,4 +317,10 @@ protected:
 	// 합격선 문구 ({0}: 합격 점수)
 	UPROPERTY(EditAnywhere, Category = "Result|Board")
 	FText PassLineFormat = NSLOCTEXT("NAResult", "PassLine", "합격선 {0}점");
+
+	/* Settings - Return To Lobby */
+protected:
+	// 로비 복귀 안내 문구 ({0}: 남은 초)
+	UPROPERTY(EditAnywhere, Category = "Result|ReturnToLobby")
+	FText ReturnToLobbyFormat = NSLOCTEXT("NAResult", "ReturnToLobby", "{0}초 후 로비로 돌아가요");
 };

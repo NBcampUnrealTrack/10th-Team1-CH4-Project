@@ -2,6 +2,9 @@
 
 #include "Core/NAGameState.h"
 
+#include "EngineUtils.h"
+
+#include "Character/NAPlayerCharacter.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/GameEndReason.h"
 #include "Manager/GameEventManager.h"
@@ -157,6 +160,8 @@ void ANAGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ThisClass, LobbyCountdownEndServerTime);
 	DOREPLIFETIME(ThisClass, PreparationEndServerTime);
 	DOREPLIFETIME(ThisClass, PlayEndServerTime);
+	DOREPLIFETIME(ThisClass, GameEndReason);
+	DOREPLIFETIME(ThisClass, ReturnToLobbyServerTime);
 	DOREPLIFETIME(ThisClass, ProfessorCount);
 	DOREPLIFETIME(ThisClass, StudentCount);
 	DOREPLIFETIME(ThisClass, AliveStudentCount);
@@ -236,6 +241,16 @@ void ANAGameState::SetGamePhase(EGamePhase NewGamePhase)
 	}
 
 	GamePhase = NewGamePhase;
+
+	// 준비 시간 충돌 규칙(교수↔학생 이동 무시)은 서버의 이동 판정에도 필요하다.
+	// PlayerState::HandleGamePhaseUpdated는 로컬 PlayerState에서만 불려서 서버에서는 동작하지 않으므로 서버가 직접 갱신한다.
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+		{
+			It->ApplyPreparationCollision();
+		}
+	}
 
 	GetGameEventManager()->OnGamePhaseUpdated.Broadcast(GamePhase);
 }
@@ -417,6 +432,46 @@ void ANAGameState::SetPlayEndServerTime(double NewPlayEndServerTime)
 	PlayEndServerTime = FMath::Max(0.0, NewPlayEndServerTime);
 
 	GetGameEventManager()->OnPlayEndServerTimeUpdated.Broadcast(PlayEndServerTime);
+}
+
+void ANAGameState::SetGameEndReason(EGameEndReason NewGameEndReason)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	GameEndReason = NewGameEndReason;
+}
+
+void ANAGameState::OnRep_ReturnToLobbyServerTime()
+{
+	GetGameEventManager()->OnReturnToLobbyServerTimeUpdated.Broadcast(ReturnToLobbyServerTime);
+}
+
+void ANAGameState::SetReturnToLobbyServerTime(double NewReturnToLobbyServerTime)
+{
+	// 서버 권한 검증
+	if (HasAuthority() == false)
+	{
+		return;
+	}
+
+	// 동일한 값 변경 방지
+	if (ReturnToLobbyServerTime == NewReturnToLobbyServerTime)
+	{
+		return;
+	}
+
+	ReturnToLobbyServerTime = FMath::Max(0.0, NewReturnToLobbyServerTime);
+
+	GetGameEventManager()->OnReturnToLobbyServerTimeUpdated.Broadcast(ReturnToLobbyServerTime);
+}
+
+void ANAGameState::MulticastShowResultScreen_Implementation()
+{
+	GetGameEventManager()->OnResultScreenRequested.Broadcast();
 }
 
 void ANAGameState::OnRep_ProfessorCount()
@@ -631,6 +686,11 @@ void ANAGameState::SetMinPassScore(int32 NewMinPassScore)
 	MinPassScore = FMath::Max(0, NewMinPassScore);
 
 	GetGameEventManager()->OnMinPassScoreUpdated.Broadcast(MinPassScore);
+}
+
+void ANAGameState::MulticastByakuganUsed_Implementation(ANAPlayerState* ProfessorPlayerState)
+{
+	GetGameEventManager()->OnByakuganUsed.Broadcast(ProfessorPlayerState);
 }
 
 void ANAGameState::SetEditableData(const FNAEditableData& NewData)

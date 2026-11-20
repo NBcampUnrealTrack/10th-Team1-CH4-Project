@@ -51,11 +51,29 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
 	float AttackRange = 1000.f;
 
+	// 교수 공격 판정 반지름(cm). 수리검 궤적에서 이 거리 안에 있는 대상(학생, 허수아비)도 맞는다. 0이면 라인 트레이스와 같다.
+	// 벽과 바닥은 이 값과 관계없이 line trace에 닿을 때만 수리검을 막는다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.0"))
+	float AttackHitRadius = 15.f;
+
+	// 피격, 변신 때 공용으로 재생하는 연기 이펙트
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "System")
-	TObjectPtr<UParticleSystem> HitParticleSystem;
+	TObjectPtr<UParticleSystem> SmokeParticleSystem;
+
+	// 교수가 백안을 썼을 때 다른 플레이어에게 띄우는 알림이 화면에 남아 있는 시간(초)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "0.1"))
+	float ByakuganNoticeDuration = 3.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System", meta = (ClampMin = "1.0", UIMin = "1.0"))
 	float LobbyCountdownDuration = 5.f; // 로비 대기 시간
+
+	// 맵 로드가 끝난 뒤에도 로딩 화면을 최소한 유지하는 시간(초). 복제 액터(플레이어, 동물, 변신 오브젝트)가 도착하는 동안 가린다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|Loading Screen", meta = (ClampMin = "0.0"))
+	float LoadingScreenMinHoldTime = 1.f;
+
+	// 맵 로드가 끝난 뒤 로딩 화면을 유지하는 최대 시간(초). 준비 조건이 채워지지 않아도 이 시간이 지나면 로딩 화면을 끈다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|Loading Screen", meta = (ClampMin = "0.0"))
+	float LoadingScreenMaxHoldTime = 10.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinMaxPlayerCount = 2; // 최소 최대 인원 수

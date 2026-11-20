@@ -1,9 +1,11 @@
-﻿// Copyright OneBee Studios. All rights reserved.
+// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Engine/DataAsset.h"
+
 #include "DisguiseDataAsset.generated.h"
 
 class UStaticMesh;
@@ -21,7 +23,10 @@ public:
 	FText DisplayName;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
-	float DefaultSpeed = 300.0f;
+	float WalkSpeed = 300.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Disguise")
+	float RunSpeed = 450.0f;
 
 	// 변신 미니게임에서 입력해야 하는 커맨드 개수.
 	UPROPERTY(EditDefaultsOnly, Category = "Disguise", meta = (ClampMin = "1", UIMin = "1", ClampMax = "40", UIMax = "40"))

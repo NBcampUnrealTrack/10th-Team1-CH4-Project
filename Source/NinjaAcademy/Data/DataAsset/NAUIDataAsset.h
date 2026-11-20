@@ -8,12 +8,14 @@
 
 #include "NAUIDataAsset.generated.h"
 
+class USoundBase;
 class UUserWidget;
 class UNAResultWidget;
 class UNACommandInputWidget;
 class UNADisguiseListWidget;
 class UNASpectatorPanelWidget;
 class UNAGameSettingWidget;
+class UNAGameEndBannerWidget;
 
 // UIManagerSubsystem이 띄우는 위젯 클래스 목록
 // GameInstance BP에서 지정하며, 쿡 시 여기서 참조한 WBP가 함께 패키징된다
@@ -60,5 +62,20 @@ public:
 	TSoftClassPtr<UUserWidget> DisguiseFailClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> ByakuganNoticeClass;
+
+	// 백안 알림이 뜰 때 재생하는 2D 사운드. 비워 두면 소리 없이 알림만 띄운다.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TSoftObjectPtr<USoundBase> ByakuganNoticeSound;
+
+	// 레벨을 이동하는 동안 화면을 가리는 로딩 화면 (LoadingScreenManager가 뷰포트에 직접 붙인다)
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> LoadingScreenClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAGameSettingWidget> GameSettingClass;
+
+	// 게임 종료 후 결과 화면 전까지 표시하는 "시험 종료!" 배너
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UNAGameEndBannerWidget> GameEndBannerClass;
 };

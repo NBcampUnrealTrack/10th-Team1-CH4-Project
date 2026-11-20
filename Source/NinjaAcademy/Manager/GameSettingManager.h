@@ -50,11 +50,21 @@ public:
 
 	// 공격 사거리
 	FORCEINLINE float GetAttackRange() const { return NASystemData.AttackRange; }
-	// 피격 이펙트
-	FORCEINLINE TObjectPtr<UParticleSystem> GetHitParticleSystem() const { return NASystemData.HitParticleSystem; }
+	// 공격 판정 반지름 (궤적에서 이 거리 안의 대상도 맞음)
+	FORCEINLINE float GetAttackHitRadius() const { return NASystemData.AttackHitRadius; }
+
+	// 백안 알림이 화면에 남아 있는 시간(초)
+	FORCEINLINE float GetByakuganNoticeDuration() const { return NASystemData.ByakuganNoticeDuration; }
+	// 학생 스모크 이펙트
+	FORCEINLINE TObjectPtr<UParticleSystem> GetSmokeParticleSystem() const { return NASystemData.SmokeParticleSystem; }
 
 	// 모든 플레이어 준비 후 시작까지 걸리는 시간
 	FORCEINLINE int32 GetLobbyCountdownDuration() const { return NASystemData.LobbyCountdownDuration; }
+
+	// 맵 로드 후 로딩 화면을 최소한 유지하는 시간(초)
+	FORCEINLINE float GetLoadingScreenMinHoldTime() const { return NASystemData.LoadingScreenMinHoldTime; }
+	// 맵 로드 후 로딩 화면을 유지하는 최대 시간(초)
+	FORCEINLINE float GetLoadingScreenMaxHoldTime() const { return NASystemData.LoadingScreenMaxHoldTime; }
 
 	/**
 	 * Player Count

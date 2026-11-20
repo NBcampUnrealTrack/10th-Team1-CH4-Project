@@ -51,7 +51,10 @@ void ANALobbyGameMode::BeginPlay()
 	}
 
 	// OnJoinInProgressAllowedChanged 이벤트 송출 - 입장 가능
-	GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(true);
+	if (IsValid(GetGameEventManager()))
+	{
+		GetGameEventManager()->OnJoinInProgressAllowedChanged.Broadcast(true);
+	}
 }
 
 void ANALobbyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -69,7 +72,7 @@ void ANALobbyGameMode::InitGameState()
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
 
-	if (IsValid(NAGameState) == true)
+	if (IsValid(NAGameState) == true && IsValid(GetGameInstance()) == true)
 	{
 		if (UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>())
 		{

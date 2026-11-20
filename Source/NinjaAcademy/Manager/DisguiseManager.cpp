@@ -90,6 +90,8 @@ void UDisguiseManager::Undisguise(AStudentCharacter* Student)
 		nullptr,
 		nullptr);
 
+	Student->ResetPlayerSpeed();
+
 	DisguiseComponent->SetPlayerForm(EPlayerFormType::Student);
 }
 
@@ -118,6 +120,9 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataA
 {
 	ToAnimal(Student, AnimalDataAsset->Mesh, AnimalDataAsset->AnimClass, AnimalDataAsset->CollisionHeight, AnimalDataAsset->CollisionRadius, AnimalDataAsset->CryMontage, AnimalDataAsset->HiMontage, AnimalDataAsset->CrySound);
 
+	Student->SetPlayerWalkSpeed(AnimalDataAsset->WalkSpeed);
+	Student->SetPlayerRunSpeed(AnimalDataAsset->RunSpeed);
+
 	if (UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent())
 	{
 		DisguiseComponent->SetPlayerForm(EPlayerFormType::Animal);
@@ -140,6 +145,9 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
+
+	Student->SetPlayerWalkSpeed(ObjectDataAsset->WalkSpeed);
+	Student->SetPlayerRunSpeed(ObjectDataAsset->RunSpeed);
 
 	FVector NicknameLocation = FVector(0.f, 0.f, ObjectDataAsset->MeshHeight);
 	Student->SetNicknameLocation(NicknameLocation);

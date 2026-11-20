@@ -5,8 +5,9 @@
 #include "CoreMinimal.h"
 
 #include "Data/Enum/RoleType.h"
-#include "Subsystems/GameInstanceSubsystem.h"
 #include "Data/Struct/NAEditableData.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+
 #include "GameEventManager.generated.h"
 
 class UNASaveGame;
@@ -67,6 +68,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	double // NewGameEndServerTime
 );
 
+// ReturnToLobbyServerTime 변경 이벤트 (로비로 복귀하는 서버 시각)
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnReturnToLobbyServerTimeUpdated,
+	double // NewReturnToLobbyServerTime
+);
+
 // 각 역할 수 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerRoleCountUpdated,
@@ -91,6 +98,15 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnGameEndRequested,
 	EGameEndReason // GameEndReason
 );
+
+// 교수의 백안 사용 이벤트 (서버가 승인한 백안, 모든 머신에서 발생)
+DECLARE_MULTICAST_DELEGATE_OneParam(
+	FOnByakuganUsed,
+	const ANAPlayerState* // ProfessorPlayerState (백안을 쓴 교수)
+);
+
+// 결과 화면 UI 표시 요청 이벤트
+DECLARE_MULTICAST_DELEGATE(FOnResultScreenRequested);
 
 /* NAPlayerState */
 
@@ -173,8 +189,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 // 게임 셋팅 변경 이벤트
 DECLARE_MULTICAST_DELEGATE_OneParam(
 	FOnEditableDataUpdated,
-	const FNAEditableData&
-);
+	const FNAEditableData&);
 
 UCLASS()
 class NINJAACADEMY_API UGameEventManager : public UGameInstanceSubsystem
@@ -195,6 +210,7 @@ public:
 	FOnLobbyCountdownEndServerTimeUpdated OnLobbyCountdownEndServerTimeUpdated;
 	FOnPreparationEndServerTimeUpdated OnPreparationEndServerTimeUpdated;
 	FOnPlayEndServerTimeUpdated OnPlayEndServerTimeUpdated;
+	FOnReturnToLobbyServerTimeUpdated OnReturnToLobbyServerTimeUpdated;
 
 	FOnPlayerRoleCountUpdated OnPlayerRoleCountUpdated;
 	FOnAliveStudentCountUpdated OnAliveStudentCountUpdated;
@@ -202,6 +218,9 @@ public:
 	FOnMinPassScoreUpdated OnMinPassScoreUpdated;
 
 	FOnGameEndRequested OnGameEndRequested;
+
+	FOnByakuganUsed OnByakuganUsed;
+	FOnResultScreenRequested OnResultScreenRequested;
 
 	/* NAPlayerState 변경 이벤트 */
 	FOnPlayerStateReady OnPlayerStateReady;

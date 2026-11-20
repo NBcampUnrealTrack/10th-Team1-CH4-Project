@@ -11,6 +11,8 @@
 class UNiagaraComponent;
 class UNiagaraSystem;
 class USoundBase;
+struct FCollisionQueryParams;
+struct FHitResult;
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class NINJAACADEMY_API UProfessorAttackComponent : public UActorComponent
@@ -53,6 +55,15 @@ private:
 	// 검증을 통과한 공격을 실제로 처리한다. 서버에서만 호출한다.
 	void DoShot(const FVector& CamLocation, const FVector& CamDirection);
 
+	// 수리검 궤적(Start에서 Direction으로 BlockDistance까지)을 AttackHitRadius 반지름의 구로 쓸어서, 가장 가까운 대상을 찾는다.
+	bool FindSweepTarget(const FVector& Start, const FVector& Direction, float BlockDistance, const FCollisionQueryParams& Params, FHitResult& OutHit) const;
+
+	// 구 판정으로 맞힐 수 있는 대상인지 (탈락하지 않은 학생, 허수아비)
+	static bool IsSweepTarget(const AActor* Actor);
+
+	// 수리검에 맞은 액터를 처리한다. 대상이 아니면(벽, 동물 등) 아무것도 하지 않는다.
+	void ApplyShotHit(AActor* HitActor, const FVector& HitLocation);
+
 	// 공격할 수 있는 게임 단계인지 (로비, 준비, 플레이)
 	bool IsAttackablePhase() const;
 
@@ -89,6 +100,9 @@ private:
 	TArray<FShotEffect> ActiveShotEffects;
 
 	float AttackRange;
+
+	// 공격 판정 반지름(cm). 궤적에서 이 거리 안의 대상도 맞는다. 0 이하면 라인 트레이스만 쓴다. (서버 판정용)
+	float AttackHitRadius = 0.f;
 
 	// 공격 쿨타임(초). 서버는 판정에, 소유 클라이언트는 쿨타임 UI 예측에 쓴다.
 	float AttackCooldown = 0.f;
