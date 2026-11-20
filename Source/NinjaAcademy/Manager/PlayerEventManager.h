@@ -30,6 +30,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(
 	bool // bExpanded
 );
 
+// 교수가 학생 공격 맞춤 이벤트
+DECLARE_MULTICAST_DELEGATE(FOnProfessorHitStudent);
+
 UCLASS()
 class NINJAACADEMY_API UPlayerEventManager : public ULocalPlayerSubsystem
 {
@@ -103,4 +106,14 @@ public:
 protected:
 	// 조작 가이드 확장 여부
 	bool bIsKeyGuideExpanded = true;
+
+	// ==============================
+	// 교수의 학생 공격
+public:
+	// 교수가 학생 공격 맞춤 알림 (Broadcast)
+	void NotifyProfessorHitStudent();
+
+public:
+	// 교수가 학생 공격 맞춤 이벤트
+	FOnProfessorHitStudent OnProfessorHitStudent;
 };

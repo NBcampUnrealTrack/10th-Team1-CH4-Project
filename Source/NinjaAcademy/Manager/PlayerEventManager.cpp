@@ -160,3 +160,8 @@ void UPlayerEventManager::ToggleKeyGuide()
 
 	OnKeyGuideToggled.Broadcast(bIsKeyGuideExpanded);
 }
+
+void UPlayerEventManager::NotifyProfessorHitStudent()
+{
+	OnProfessorHitStudent.Broadcast();
+}
