@@ -152,7 +152,7 @@ UPrimitiveComponent* UNACharacterMovementComponent::GetBodyComponent() const
 // 2. 검사 모양
 // ============================================================
 
-void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, TArray<FBodyShape>& OutShapes) const
+void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, bool bExcludeLowShapes, TArray<FBodyShape>& OutShapes) const
 {
 	// 메시는 캡슐에 붙어 있음 → 메시 상대 Transform × 캡슐 Transform = 메시 월드 Transform
 	// (이동 전/후 위치를 검사해야 해서 지금 메시 위치 대신 직접 계산)
@@ -175,8 +175,11 @@ void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Bod
 		return;
 	}
 
-	// 발바닥 + IgnoreBodyHeight 보다 아래로 내려오는 캡슐(다리)은 제외
-	const float IgnoreBelowZ = CapsuleTransform.GetLocation().Z - CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + IgnoreBodyHeight;
+	// 벽 검사: 발바닥 + IgnoreBodyHeight 보다 아래로 내려오는 캡슐(다리)은 제외 (턱, 계단은 캡슐이 넘으므로)
+	// 캐릭터끼리 충돌: 제외하지 않음 (작은 동물은 몸 전체가 이 높이 안에 있어서, 제외하면 모양이 하나도 안 남아 아무에게도 막히지 않는다)
+	const float IgnoreBelowZ = bExcludeLowShapes
+		? CapsuleTransform.GetLocation().Z - CharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + IgnoreBodyHeight
+		: TNumericLimits<float>::Lowest();
 
 	for (const USkeletalBodySetup* BodySetup : PhysicsAsset->SkeletalBodySetups)
 	{
@@ -220,7 +223,7 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 	const ECollisionChannel Channel = Body->GetCollisionObjectType(); // 무엇에 막히는지는 메시 Collision 설정을 따름
 
 	TArray<FBodyShape> Shapes;
-	GetBodyShapes(Body, CapsuleTransform, Shapes);
+	GetBodyShapes(Body, CapsuleTransform, true, Shapes); // 벽 검사: 다리는 제외
 
 	float Depth = 0.f;
 	for (const FBodyShape& Shape : Shapes)
@@ -326,7 +329,7 @@ float UNACharacterMovementComponent::SweepBodyAgainstPawns(const UPrimitiveCompo
 	const FCollisionResponseParams ResponseParams(Body->GetCollisionResponseToChannels());
 
 	TArray<FBodyShape> Shapes;
-	GetBodyShapes(Body, UpdatedComponent->GetComponentTransform(), Shapes);
+	GetBodyShapes(Body, UpdatedComponent->GetComponentTransform(), false, Shapes); // 캐릭터끼리 충돌: 모든 캡슐을 씀 (낮은 캡슐도 제외하지 않음)
 
 	float BlockedTime = 1.f;
 	for (const FBodyShape& Shape : Shapes)
@@ -591,7 +594,7 @@ void UNACharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	// const FColor Color = GetPenetrationDepth(Body, CapsuleTransform) > DepthTolerance ? FColor::Red : FColor::Green;
 
 	// TArray<FBodyShape> Shapes;
-	// GetBodyShapes(Body, CapsuleTransform, Shapes);
+	// GetBodyShapes(Body, CapsuleTransform, true, Shapes);
 	// for (const FBodyShape& Shape : Shapes)
 	//{
 	//	if (Shape.Shape.IsCapsule())
