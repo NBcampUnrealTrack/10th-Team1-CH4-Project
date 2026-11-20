@@ -6,6 +6,8 @@
 
 #include "DisguiseStruct.generated.h"
 
+class UDisguiseDataAsset;
+
 USTRUCT(BlueprintType)
 struct FAnimalDisguiseData
 {
@@ -40,6 +42,18 @@ public:
 	TObjectPtr<UStaticMesh> StaticMesh;
 	UPROPERTY()
 	float StaticMeshHeight;
+};
+
+USTRUCT()
+struct FDisguiseFailurePartState
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<UDisguiseDataAsset> DataAsset;
+
+	UPROPERTY()
+	double EndServerTime = 0.0;
 };
 
 // 변신 대상별로 획득한 변신 점수. 서버가 기록하고 해당 학생에게만 복제된다. (ANAPlayerState::DisguisePoints)

@@ -59,7 +59,7 @@ bool UDisguiseManager::Disguise(AStudentCharacter* Student, AActor* TargetActor,
 	}
 	else
 	{
-		ToObject(Student, ObjectDataAsset);
+		ToObject(Student, ObjectDataAsset, MiniGameResult);
 		AddDisguisePoint(Student, ObjectDataAsset, MiniGameResult);
 	}
 
@@ -129,7 +129,7 @@ void UDisguiseManager::ToAnimal(AStudentCharacter* Student, UDisguiseAnimalDataA
 	}
 }
 
-void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset)
+void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataAsset* ObjectDataAsset, EMiniGameResult MiniGameResult)
 {
 	UDisguiseComponent* DisguiseComponent = Student->GetDisguiseComponent();
 	if (!IsValid(DisguiseComponent))
@@ -138,7 +138,9 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 	}
 
 	FObjectDisguiseData ObjectDisguiseData{};
-	ObjectDisguiseData.StaticMesh = ObjectDataAsset->Mesh;
+	ObjectDisguiseData.StaticMesh = MiniGameResult == EMiniGameResult::Partial && IsValid(ObjectDataAsset->PartialMesh)
+		? ObjectDataAsset->PartialMesh
+		: ObjectDataAsset->Mesh;
 	ObjectDisguiseData.StaticMeshHeight = ObjectDataAsset->MeshHeight;
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
