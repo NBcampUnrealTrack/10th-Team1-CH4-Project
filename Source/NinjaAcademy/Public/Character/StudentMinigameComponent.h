@@ -204,6 +204,9 @@ private:
 	/* Cosmetic */
 protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
+	TObjectPtr<USoundBase> MiniGameStartSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
 	TObjectPtr<USoundBase> MiniGameCorrectTypeSound;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Cosmetic")
