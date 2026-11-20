@@ -30,7 +30,8 @@ EBTNodeResult::Type UBTTaskFindPatrolLocation::ExecuteTask(UBehaviorTreeComponen
 	FVector Origin = AIController->GetPawn()->GetActorLocation();
 	FNavLocation RandomLocation;
 
-	if (bool bFound = NaviSystem->GetRandomPointInNavigableRadius(Origin, PatrolRadius, RandomLocation))
+	// 지금 자리에서 실제로 걸어갈 수 있는 지점만 고른다. (벽 너머 끊긴 네비 조각을 고르면 길이 없어 제자리에 머문다)
+	if (NaviSystem->GetRandomReachablePointInRadius(Origin, PatrolRadius, RandomLocation))
 	{
 		OwnerComp.GetBlackboardComponent()->SetValueAsVector(TEXT("PatrolLocation"), RandomLocation.Location);
 		return EBTNodeResult::Succeeded;
