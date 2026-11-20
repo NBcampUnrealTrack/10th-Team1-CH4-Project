@@ -13,6 +13,7 @@ enum class ESkillType : uint8
 	Disguise UMETA(DisplayName = "변신술"),
 	Undisguise UMETA(DisplayName = "변신 해제"),
 	Cry UMETA(DisplayName = "울음소리"),
+	Hi UMETA(DisplayName = "인사"),
 
 	// 교수
 	Attack UMETA(DisplayName = "공격"),
