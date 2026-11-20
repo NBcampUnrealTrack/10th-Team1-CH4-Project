@@ -48,7 +48,11 @@ protected:
 	virtual bool CanJumpInternal_Implementation() const override;
 
 	// Pawn A가 Pawn B를 밟으려 할 때 B에서 아래 함수 호출 후 A에 반환, true면 발판 삼아 올라갈 수 있음
+	// 물체로 변신한 동안에만 true. 동물 변신, 학생 모습은 위에 올라설 수 없다.
 	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
+
+	// 물체 변신 중에는 스태틱 메시만 충돌하고, 그 외에는 스켈레탈 메시가 충돌한다. (캡슐은 항상 캐릭터와 충돌하지 않음)
+	virtual void ApplyBodyCollision() override;
 
 public:
 	// 물체 변신이면 DisguiseStaticMeshComponent, 동물 변신이면 스켈레탈 메시

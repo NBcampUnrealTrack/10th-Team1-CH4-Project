@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Pawn.h"
 
 #include "NACharacterMovementComponent.generated.h"
 
@@ -21,8 +22,10 @@
  *  - 이동 전에 메시 모양들을 이동 방향으로 쓸어서, 다른 캐릭터의 메시에 먼저 닿는 곳까지만 이동하고 그 닿음 정보를 CMC에 준다.
  *    → 벽에 막힌 것과 같이 미끄러지거나 제자리에 서서 애니메이션만 재생된다. (되돌리지 않으므로 떨리지 않음)
  *  - 올라서기: 캡슐은 다른 캐릭터를 무시하지만, 바닥 검사와 낙하 착지에서만 "올라설 수 있는 캐릭터"
- *    (CanBeBaseForCharacter: 변신한 플레이어, AI)의 메시를 바닥으로 인정한다.
- *  - 물체 변신(스태틱 메시)은 기존 검사를 그대로 쓴다.
+ *    (CanBeBaseForCharacter: 물체로 변신한 플레이어)의 메시를 바닥으로 인정한다.
+ *  - 올라설 수 없는 캐릭터(동물 AI, 동물로 변신한 플레이어, 학생/교수 모습) 위로 떨어지면 그 위에 서지 못한다.
+ *    닿은 자리에서 멈춘 뒤 그 캐릭터에서 튕겨 낸다. (그냥 두면 캡슐이 다른 캐릭터를 무시해서 그 캐릭터를 통과해 버린다)
+ *  - 물체 변신(스태틱 메시)은 기존 검사를 그대로 쓴다. 위에 올라선 캐릭터는 물체 변신한 쪽의 이동을 막지 않는다.
  *
  * 움직이는 플레이어 위에서 떨어뜨리기
  *  - 밟고 있는 바닥(무브먼트 베이스)이 다른 플레이어이고 그 플레이어가 움직이고 있으면, 이동 직전에 위에 선 캐릭터를 Launch로 튕겨 낸다.
@@ -65,6 +68,7 @@ protected:
 	virtual bool FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
 								const struct FCollisionShape& CollisionShape, const struct FCollisionQueryParams& Params, const struct FCollisionResponseParams& ResponseParam) const override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
+	virtual void UpdateCharacterStateAfterMovement(float DeltaSeconds) override;
 	virtual void ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds) override;
 	virtual void PhysicsRotation(float DeltaTime) override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
@@ -111,8 +115,12 @@ private:
 	// 메시 모양들을 Delta만큼 쓸어서 다른 캐릭터의 메시에 처음 막히는 지점을 구함 (0~1, 안 막히면 1)
 	float SweepBodyAgainstPawns(const UPrimitiveComponent* Body, const FVector& Delta, FHitResult& OutHit) const;
 
-	// 낙하 중 캡슐이 올라설 수 있는 캐릭터(변신한 플레이어, AI)의 메시 위에 닿는 지점을 구함 (0~1, 안 닿으면 1)
-	float SweepLanding(const FVector& Delta, FHitResult& OutHit) const;
+	// 낙하 중 캡슐이 다른 캐릭터의 메시 위에 닿는 지점을 구함 (0~1, 안 닿으면 1)
+	// 닿은 캐릭터가 올라설 수 없는 캐릭터면 OutUnclimbablePawn에 그 캐릭터를 돌려줌 (올라설 수 있는 캐릭터면 nullptr 그대로)
+	float SweepLanding(const FVector& Delta, FHitResult& OutHit, const APawn*& OutUnclimbablePawn) const;
+
+	// 올라설 수 없는 캐릭터 위에서 튕겨 낼 속도 (FromPawn 반대쪽으로 밀고 위로 띄움)
+	FVector GetKnockOffVelocityFrom(const AActor* FromPawn) const;
 
 	// 움직이는 플레이어 위에 서 있어서 떨어져야 하면, 튕겨 낼 속도를 구함 (아니면 false)
 	bool GetKnockOffVelocity(FVector& OutLaunchVelocity) const;
@@ -180,4 +188,7 @@ private:
 
 	// 지금 메시가 캡슐 기준으로 기울어져 있는 정도
 	FQuat SlopeTilt = FQuat::Identity;
+
+	// 이번 이동에서 위로 떨어진, 올라설 수 없는 캐릭터. 이동이 끝나면 그 캐릭터에서 튕겨 내고 비운다. (이동마다 새로 정하므로 서버/클라이언트 재실행에도 남지 않음)
+	TWeakObjectPtr<const APawn> UnclimbablePawnLandedOn;
 };

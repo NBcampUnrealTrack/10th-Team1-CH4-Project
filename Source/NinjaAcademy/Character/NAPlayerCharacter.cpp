@@ -13,6 +13,7 @@
 #include "Component/NAPlayerNameComponent.h"
 #include "Component/SkillCooldownComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
@@ -79,10 +80,15 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	PlayerCapsuleHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	PlayerCapsuleRadius = GetCapsuleComponent()->GetScaledCapsuleRadius();
 
-	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
+	// 캡슐의 Pawn 응답은 여기(생성자)서 바꾸지 않는다. 생성자 값은 클래스 기본 객체(CDO)에도 적용되는데,
+	// 엔진의 시작 지점 선택(ChoosePlayerStart)이 이 CDO 캡슐로 "이미 서 있는 캐릭터의 메시가 있는지"를 검사하기 때문이다.
+	// 캐릭터끼리 캡슐로 막히지 않게 하는 설정은 스폰된 인스턴스에만 BeginPlay의 ApplyBodyCollision에서 적용한다.
+
+	NAPlayerNameComponent =CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
 	NAPlayerNameComponent->SetHiddenInGame(false);
 	NAPlayerNameComponent->SetVisibility(true);
+	NAPlayerNameComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
@@ -124,18 +130,8 @@ void ANAPlayerCharacter::BeginPlay()
 		NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
 	}
 
-	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
-	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
-
-	// 캐릭터끼리의 충돌은 캡슐이 아니라 메시가 맡는다. (학생, 교수 공통 / AI도 같은 방식)
-	//  - 캡슐: Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
-	//  - 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
-	GetMesh()->SetCollisionObjectType(ECC_Pawn);
-	GetMesh()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐 (위에는 낙하로 착지)
-	GetMesh()->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
+	// BP에 저장된 콜리전 값이 생성자 값을 덮어쓸 수 있으므로, 실제 충돌 설정은 BeginPlay에서 다시 적용한다.
+	ApplyBodyCollision();
 
 	StartLocation = GetActorLocation();
 
@@ -186,8 +182,6 @@ void ANAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ThisClass, PlayerAnimInstance);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleHeight);
 	DOREPLIFETIME(ThisClass, PlayerCapsuleRadius);
-
-	DOREPLIFETIME(ThisClass, bCanCollide);
 
 	DOREPLIFETIME(ThisClass, CurrentWalkSpeed);
 	DOREPLIFETIME(ThisClass, CurrentRunSpeed);
@@ -314,9 +308,38 @@ void ANAPlayerCharacter::SetNicknameVisibility()
 	}
 }
 
-void ANAPlayerCharacter::SetPlayerCollision(bool InbCanCollide)
+void ANAPlayerCharacter::ApplyBodyCollision()
 {
-	ServerSetPlayerCollision(InbCanCollide);
+	// 캡슐: 다른 캐릭터와는 절대 충돌하지 않는다. 캐릭터끼리는 아래 스켈레탈 메시(물체 변신이면 스태틱 메시)가 부딪힌다.
+	//  - Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
+	//  - ProfessorAttack 무시 → 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
+	//  - Camera 무시 → 카메라가 캡슐에 걸리지 않음
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Capsule->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore);
+	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	USkeletalMeshComponent* SkeletalMesh = GetMesh();
+	SkeletalMesh->SetCollisionObjectType(ECC_Pawn);
+
+	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐
+	SkeletalMesh->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
+
+	// 물체 변신 중에는 스켈레탈 메시가 보이지 않으므로 충돌도 없어야 한다. (충돌은 스태틱 메시에서만)
+	// 이 값은 복제되는 bIsSkeletalMeshVisible로 정하므로 서버와 클라이언트가 같은 상태가 된다.
+	if (bIsSkeletalMeshVisible == false)
+	{
+		SkeletalMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return;
+	}
+
+	// 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
+	SkeletalMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 }
 
 void ANAPlayerCharacter::ApplyPreparationCollision()
@@ -341,8 +364,6 @@ void ANAPlayerCharacter::ApplyPreparationCollision()
 		GetCapsuleComponent()->IgnoreActorWhenMoving(OtherCharacter, bIsPreparation);
 		OtherCharacter->GetCapsuleComponent()->IgnoreActorWhenMoving(this, bIsPreparation);
 	}
-
-	// SetPlayerCollision(!bIsPreparation);
 }
 
 void ANAPlayerCharacter::SetCharacterVisibility()
@@ -538,23 +559,8 @@ void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()
 {
 	GetMesh()->SetVisibility(bIsSkeletalMeshVisible, true);
 
-	bCanCollide = bIsSkeletalMeshVisible ? true : false;
-	SetPlayerCollision(bCanCollide);
-}
-
-void ANAPlayerCharacter::OnRep_SetPlayerCollision()
-{
-	if (bCanCollide == false)
-	{
-		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
-		return;
-	}
-
-	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetMesh()->SetCollisionObjectType(ECC_Pawn);
-	GetMesh()->SetCollisionResponseToAllChannels(ECR_Block);
-	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	// 서버와 모든 클라이언트가 같은 충돌 상태가 되도록, 복제된 값이 바뀔 때마다 각 머신에서 직접 적용한다.
+	ApplyBodyCollision();
 }
 
 void ANAPlayerCharacter::OnRep_SetNicknameLocation()
@@ -565,12 +571,6 @@ void ANAPlayerCharacter::OnRep_SetNicknameLocation()
 	}
 
 	NAPlayerNameComponent->SetRelativeLocation(NicknameLocation);
-}
-
-void ANAPlayerCharacter::ServerSetPlayerCollision_Implementation(bool InbCanCollide)
-{
-	bCanCollide = InbCanCollide;
-	OnRep_SetPlayerCollision();
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerCurrentSpeed()

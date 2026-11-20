@@ -28,7 +28,9 @@ bool IDisguisableInterface::FindFreeLocation(const AActor* Player, const FBox& M
 	const FVector Start = Character->GetActorLocation();
 	const FVector Feet(Start.X, Start.Y, Start.Z - Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + FloorGap);
 	const FCollisionShape Box = FCollisionShape::MakeBox(MeshBox.GetExtent());
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DisguiseLocation), false, Player);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DisguiseLocation), false, Player);
+	// 준비 시간에 서로 무시하는 캐릭터(교수↔학생)는 겹침으로 보지 않는다.
+	Params.AddIgnoredActors(Character->GetCapsuleComponent()->GetMoveIgnoreActors());
 	const bool bDebug = CVarDisguiseDebug.GetValueOnGameThread();
 
 	// 회전마다: 제자리 → 10 → 20 → … → 100cm, 거리마다 16방향 (지금 회전으로 어디든 들어가면 안 돌림)

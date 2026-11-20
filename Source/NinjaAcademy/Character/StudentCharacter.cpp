@@ -5,11 +5,11 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "NinjaAcademy.h"
-#include "Animation/AnimInstance.h"
-#include "Animation/AnimMontage.h"
 
 #include "AI/Component/AnimalCryingComponent.h"
 #include "AI/Component/AnimalHiComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Character/NACharacterMovementComponent.h"
 #include "Character/StudentMinigameComponent.h"
 #include "Component/DisguiseComponent.h"
@@ -129,23 +129,9 @@ void AStudentCharacter::Tick(float DeltaTime)
 
 bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 {
-	if (!IsValid(GetPlayerState()))
-	{
-		return false;
-	}
-
-	ANAPlayerState* NAPlayerState = Cast<ANAPlayerState>(GetPlayerState());
-	if (!IsValid(NAPlayerState))
-	{
-		return false;
-	}
-
-	if (NAPlayerState->IsDisguising())
-	{
-		return true;
-	}
-
-	return Super::CanBeBaseForCharacter(Pawn);
+	// 물체로 변신한 동안에만 올라설 수 있다. (동물 변신, 학생 모습은 올라설 수 없음)
+	// 이 캐릭터에 복제되는 DisguiseStaticMesh만 보고 정한다. PlayerState는 복제 시점이 달라서, 올라선 뒤에 잠깐 false가 되면 올라선 플레이어가 튕겨 난다.
+	return IsValid(DisguiseStaticMesh);
 }
 
 UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
@@ -402,6 +388,31 @@ void AStudentCharacter::DeactivateXRay()
 	GetMesh()->SetRenderCustomDepth(false);
 }
 
+void AStudentCharacter::ApplyBodyCollision()
+{
+	// 캡슐과 스켈레탈 메시 (물체 변신 중에는 스켈레탈 메시 충돌이 꺼진다)
+	Super::ApplyBodyCollision();
+
+	if (!IsValid(DisguiseStaticMeshComponent))
+	{
+		return;
+	}
+
+	// 물체 변신 중에만 스태틱 메시가 충돌한다. 변신하지 않았으면 모양이 없더라도 충돌을 확실히 끈다.
+	if (!IsValid(DisguiseStaticMesh))
+	{
+		DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return;
+	}
+
+	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
+	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
+	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	// 플레이어가 위에 올라설 수 있다. (올라선 플레이어가 튕겨 나지 않도록 CanBeBaseForCharacter도 물체 변신 중에는 true)
+	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
+}
+
 void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 {
 	if (!IsValid(DisguiseStaticMeshComponent) || !IsValid(NAPlayerNameComponent))
@@ -410,11 +421,7 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	}
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
-	DisguiseStaticMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	DisguiseStaticMeshComponent->SetCollisionObjectType(ECC_WorldDynamic);
-	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
-	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
-	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
+	ApplyBodyCollision();
 }
 
 void AStudentCharacter::HandleDisguiseInput(const FInputActionValue& InValue)
