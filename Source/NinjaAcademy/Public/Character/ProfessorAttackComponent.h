@@ -36,6 +36,10 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastPlayShotEffect(const FVector& Start, const FVector& End);
 
+	// 교수의 공격이 학생을 맞춤 이벤트를 교수 클라이언트에 알린다.
+	UFUNCTION(Client, Reliable)
+	void ClientNotifyStudentHit();
+
 	// 로컬 플레이어의 카메라 시점으로 서버에 공격을 요청한다. 쿨타임 예측과 몽타주는 호출하는 쪽(ProfessorCharacter)에서 처리한다.
 	void Fire();
 

@@ -2,7 +2,11 @@
 
 #include "Character/ProfessorAttackComponent.h"
 
+#include "DrawDebugHelpers.h"
 #include "EngineUtils.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 #include "Actor/TrainingDummy.h"
 #include "Character/ProfessorCharacter.h"
@@ -10,14 +14,11 @@
 #include "Component/SkillCooldownComponent.h"
 #include "Core/NACollision.h"
 #include "Core/NAGameState.h"
-#include "DrawDebugHelpers.h"
 #include "GameFramework/Character.h" // TODO: 교수 캐릭터로 교체
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Manager/GameSettingManager.h"
-#include "NiagaraComponent.h"
-#include "NiagaraFunctionLibrary.h"
-#include "NiagaraSystem.h"
+#include "Manager/PlayerEventManager.h"
 #include "Sound/SoundBase.h"
 
 // 콘솔에 NA.ProfessorAttack.Debug 1 → 교수 공격 판정을 그림 (빨강 = 궤적 라인, 노랑 = 구가 쓸고 간 끝 위치, 초록 = 구에 맞은 대상)
@@ -211,6 +212,18 @@ void UProfessorAttackComponent::BeginPlay()
 			AttackCooldown = GameSettingManager->GetProfessorAttackCooldown();
 		}
 	}
+}
+
+void UProfessorAttackComponent::ClientNotifyStudentHit_Implementation()
+{
+	UPlayerEventManager* PlayerEventManager = UPlayerEventManager::Get(GetOwner());
+
+	if (!PlayerEventManager)
+	{
+		return;
+	}
+
+	PlayerEventManager->NotifyProfessorHitStudent();
 }
 
 void UProfessorAttackComponent::Fire()
@@ -409,6 +422,9 @@ void UProfessorAttackComponent::ApplyShotHit(AActor* HitActor, const FVector& Hi
 			// 피격 이펙트는 학생을 비활성화(OnHitByShuriken)하기 전에 보낸다.
 			HitStudent->MulticastPlayHitEffects(HitLocation);
 			HitStudent->OnHitByShuriken();
+
+			// 교수 화면에 히트 마커 표시용
+			ClientNotifyStudentHit();
 
 			AProfessorCharacter* Professor = GetOwner<AProfessorCharacter>();
 			if (IsValid(Professor))
