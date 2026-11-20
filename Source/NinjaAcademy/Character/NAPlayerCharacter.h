@@ -38,6 +38,12 @@ protected:
 	virtual void OnRep_PlayerState() override;
 	virtual void PossessedBy(AController* NewController) override;
 
+	// 조종하는 컨트롤러가 바뀌면(빙의, 빙의 해제, 클라이언트의 Controller 복제) 카메라 랙을 다시 정한다.
+	virtual void NotifyControllerChanged() override;
+
+	// 내가 조종하지 않는 캐릭터(관전 대상)만 카메라 랙을 켠다. 네트워크 보정 때 캡슐은 순간이동하고 메시만 부드럽게 따라와서, 관전 화면에 지터링이 생긴다.
+	void UpdateCameraLag();
+
 public:
 	// 이동 시 캡슐과 함께 충돌 검사할 변신 메시 (변신 안 했으면 nullptr)
 	// 서버/클라 모두 같은 값이 나오도록 리플리케이트되는 값만 보고 판단
