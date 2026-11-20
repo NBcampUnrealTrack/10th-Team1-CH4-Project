@@ -407,7 +407,8 @@ void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
 	int32 PointChange{};
 
 	FDisguisePointEntry* Entry = DisguisePoints.FindByPredicate(
-		[ObjectName](const FDisguisePointEntry& Point) { return Point.DisguiseID == ObjectName; });
+		[ObjectName](const FDisguisePointEntry& Point)
+		{ return Point.DisguiseID == ObjectName; });
 	if (Entry != nullptr)
 	{
 		// 같은 대상은 더 높은 점수를 얻었을 때만 차이만큼 더한다.
@@ -432,9 +433,6 @@ void ANAPlayerState::SetDisguisePoint(FName ObjectName, int32 DisguisePoint)
 		OnRep_DisguisePoints();
 		AddStudentScore(PointChange);
 	}
-
-	FString Message = FString::Printf(TEXT("Earn Point : %d, Total Score : %d"), PointChange, StudentScore);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Magenta, Message);
 }
 
 TMap<FName, int32> ANAPlayerState::GetDisguisePoints() const
@@ -493,9 +491,6 @@ void ANAPlayerState::AddProfessorScore(int32 ScoreChange)
 	}
 
 	ProfessorScore += ScoreChange;
-
-	FString Message = FString::Printf(TEXT("Professor Score : %d, Score Change : %d"), ProfessorScore, ScoreChange);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, Message);
 
 	// 서버는 OnRep이 불리지 않으므로 직접 호출
 	OnRep_SetProfessorScore();
