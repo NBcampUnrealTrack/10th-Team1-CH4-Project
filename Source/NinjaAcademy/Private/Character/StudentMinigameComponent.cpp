@@ -530,6 +530,11 @@ void UStudentMinigameComponent::ClientStartMiniGame_Implementation(const TArray<
 	TargetMiniGameCommand = NewCommand;
 	InputMiniGameCommand.Reset();
 
+	if (IsValid(MiniGameStartSound))
+	{
+		UGameplayStatics::PlaySound2D(this, MiniGameStartSound);
+	}
+
 	StartMiniGame(TimeLimit);
 }
 
