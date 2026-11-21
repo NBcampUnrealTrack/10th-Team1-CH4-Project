@@ -13,9 +13,9 @@ ADisguiseAnimalSpawner::ADisguiseAnimalSpawner()
 
 }
 
-bool ADisguiseAnimalSpawner::IsValidSpawnClass(UClass* SpawnClass)
+UClass* ADisguiseAnimalSpawner::GetSpawnBaseClass() const
 {
-	return SpawnClass != nullptr && SpawnClass->IsChildOf(ANAAnimalBase::StaticClass());
+	return ANAAnimalBase::StaticClass();
 }
 
 FBox ADisguiseAnimalSpawner::GetLocalBounds(UClass* SpawnClass) const

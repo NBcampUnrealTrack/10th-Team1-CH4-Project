@@ -14,7 +14,6 @@
 #include "Data/Enum/GameEndReason.h"
 #include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
-#include "Disguise/Spawn/DisguiseObjectSpawner.h"
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
 #include "Engine/PlayerStartPIE.h"
 #include "GameFramework/PlayerStart.h"
@@ -538,28 +537,9 @@ void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 void ANAGameMode::StartSpawnDisguiseActors()
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("SpawnStart !")));
-	TArray<ADisguiseSpawnerBase*> AreaSpawners;
 	for (TActorIterator<ADisguiseSpawnerBase> It(GetWorld()); It; ++It)
 	{
-		ADisguiseSpawnerBase* Spawner = *It;
-		const ADisguiseObjectSpawner* ObjectSpawner = Cast<ADisguiseObjectSpawner>(Spawner);
-		if (ObjectSpawner && ObjectSpawner->HasObjectLayouts())
-		{
-			Spawner->StartSpawn();
-		}
-		else
-		{
-			AreaSpawners.Add(Spawner);
-		}
-	}
-
-	// Let random-area spawns work around objects placed in authored slots.
-	for (ADisguiseSpawnerBase* Spawner : AreaSpawners)
-	{
-		if (IsValid(Spawner))
-		{
-			Spawner->StartSpawn();
-		}
+		It->StartSpawn();
 	}
 }
 

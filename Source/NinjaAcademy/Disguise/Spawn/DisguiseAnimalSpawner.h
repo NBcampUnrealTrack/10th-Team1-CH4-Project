@@ -14,10 +14,10 @@ class NINJAACADEMY_API ADisguiseAnimalSpawner : public ADisguiseSpawnerBase
 public:
 	ADisguiseAnimalSpawner();
 
-public:
-	virtual bool IsValidSpawnClass(UClass* SpawnClass) override;
-
 protected:
+	// ANAAnimalBase를 상속한 동물만 스폰한다.
+	virtual UClass* GetSpawnBaseClass() const override;
+
 	// SkeletalMesh Bounds로 크기 박스 생성 (바닥 높이는 캡슐 아랫면 기준)
 	virtual FBox GetLocalBounds(UClass* SpawnClass) const override;
 
