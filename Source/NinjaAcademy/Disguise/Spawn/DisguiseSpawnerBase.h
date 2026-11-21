@@ -8,7 +8,24 @@
 
 class UBillboardComponent;
 class UBoxComponent;
-struct FDisguiseSpawnRow;
+
+// 이 스포너(구역)에서 무엇을 몇 개 스폰할지
+USTRUCT()
+struct FDisguiseSpawnEntry
+{
+	GENERATED_BODY()
+
+	// 스폰할 변신 대상 BP (동물 스포너는 동물, 오브젝트 스포너는 변신 오브젝트만 스폰됨)
+	UPROPERTY(EditAnywhere, Category = "Spawn", meta = (MustImplement = "/Script/NinjaAcademy.DisguisableInterface"))
+	TSoftClassPtr<AActor> ActorClass;
+
+	// 이 구역에 스폰할 개수 (Min~Max 사이 랜덤, 같으면 정확히 그 개수)
+	UPROPERTY(EditAnywhere, Category = "Spawn", meta = (ClampMin = "0"))
+	int32 MinCount = 1;
+
+	UPROPERTY(EditAnywhere, Category = "Spawn", meta = (ClampMin = "0"))
+	int32 MaxCount = 1;
+};
 
 UCLASS()
 class NINJAACADEMY_API ADisguiseSpawnerBase : public AActor
@@ -22,17 +39,17 @@ protected:
 	virtual void BeginPlay() override;
 
 public:
-	UFUNCTION()
-	TArray<FString> GetAvailableSpawnRowName() const;
-
 	void StartSpawn();
 
 public:
-	virtual void SpawnDisguiseActor();
-
-	virtual bool IsValidSpawnClass(UClass* SpawnClass);
+	void SpawnDisguiseActor();
 
 protected:
+	// 이 스포너가 스폰할 수 있는 클래스의 부모 (동물: ANAAnimalBase, 오브젝트: ANADisguiseObject)
+	virtual UClass* GetSpawnBaseClass() const;
+
+	bool IsValidSpawnClass(const UClass* SpawnClass) const;
+
 	// 스폰할 클래스의 크기 박스 (액터 피벗 기준, 회전 0)
 	virtual FBox GetLocalBounds(UClass* SpawnClass) const;
 
@@ -56,11 +73,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Handle")
 	TObjectPtr<UBoxComponent> SpawnArea;
 
+	// 이 구역에 스폰할 대상과 개수
 	UPROPERTY(EditAnywhere, Category = "Handle")
-	TObjectPtr<UDataTable> SpawnDataTable;
-
-	UPROPERTY(EditAnywhere, Category = "Handle", meta = (GetOptions = "GetAvailableSpawnRowName"))
-	TArray<FName> SelectedSpawnRowNames;
+	TArray<FDisguiseSpawnEntry> SpawnEntries;
 
 	// 액터 하나당 위치 찾기 시도 횟수 (전부 겹치면 그 액터는 스폰 안 함)
 	UPROPERTY(EditAnywhere, Category = "Handle", meta = (ClampMin = "1"))
