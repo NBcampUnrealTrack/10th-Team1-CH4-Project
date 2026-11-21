@@ -2,10 +2,10 @@
 
 #include "Character/ProfessorCharacter.h"
 
-#include "Animation/AnimMontage.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 
+#include "Animation/AnimMontage.h"
 #include "Character/ProfessorAttackComponent.h"
 #include "Character/ProfessorByakuganComponent.h"
 #include "Component/SkillCooldownComponent.h"
@@ -100,22 +100,15 @@ void AProfessorCharacter::HandleXRaySightInput(const FInputActionValue& InValue)
 
 void AProfessorCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
-
 	ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>();
 	if (!IsValid(NAPlayerState))
 	{
 		return;
 	}
-
-	int32 Score = NAPlayerState->GetProfessorScore();
-	FString Message = FString::Printf(TEXT("Current Professor Score : %d"), Score);
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, Message);
 }
 
 void AProfessorCharacter::HandleStopViewingInfoInput(const FInputActionValue& InValue)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Stop Viewing"));
 }
 
 void AProfessorCharacter::ActivateXRay(const FInputActionValue& InValue)

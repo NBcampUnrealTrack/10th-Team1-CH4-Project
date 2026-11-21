@@ -684,8 +684,6 @@ void AStudentCharacter::HandleViewInfoInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("View"));
-
 	UIManager->ShowDisguiseList();
 }
 
@@ -714,8 +712,6 @@ void AStudentCharacter::HandleStopViewingInfoInput(const FInputActionValue& InVa
 		return;
 	}
 
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Stop Viewing"));
-
 	UIManager->HideDisguiseList();
 }
 
@@ -726,9 +722,6 @@ void AStudentCharacter::HandleCryInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Cry Cry"));
-
-	// crying action
 	AnimalCryingComponent->StartCrying();
 }
 
@@ -739,9 +732,6 @@ void AStudentCharacter::HandleHiInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Blue, TEXT("Yummy"));
-
-	// hi action
 	AnimalHiComponent->StartHi();
 }
 

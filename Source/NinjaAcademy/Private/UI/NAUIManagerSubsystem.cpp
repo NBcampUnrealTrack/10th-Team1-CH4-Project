@@ -296,7 +296,6 @@ UUserWidget* UNAUIManagerSubsystem::ShowJoinMenu()
 
 UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
 	return ShowPopup(UIDataAsset->EscMenuClass.LoadSynchronous());
 }
 
