@@ -9,6 +9,7 @@
 #include "Character/NAPlayerCharacter.h"
 #include "Character/ProfessorCharacter.h"
 #include "Character/StudentCharacter.h"
+#include "Component/CameraOcclusionComponent.h"
 #include "Core/NAPlayerState.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerState.h"
@@ -20,6 +21,7 @@
 
 ANAPlayerController::ANAPlayerController()
 {
+	CameraOcclusionComponent = CreateDefaultSubobject<UCameraOcclusionComponent>(TEXT("Camera Occlusion Component"));
 }
 
 void ANAPlayerController::PawnPendingDestroy(APawn* InPawn)
@@ -48,6 +50,8 @@ void ANAPlayerController::BeginPlay()
 
 	if (IsLocalController())
 	{
+		CameraOcclusionComponent->SetComponentTickEnabled(true); // 내 화면에서만 벽 페이드를 처리한다.
+
 		// 호스트: PS가 이미 존재하므로 여기서 전체 재계산 (클라이언트는 OnRep_PlayerState에서 처리)
 		if (const ANAPlayerState* NAPlayerState = GetPlayerState<ANAPlayerState>())
 		{

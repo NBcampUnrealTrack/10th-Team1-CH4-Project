@@ -19,16 +19,16 @@
 #include "Core/NAPlayerState.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
+#include "Manager/SessionManager.h"
 #include "Manager/UserSettingsManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
-#include "Manager/SessionManager.h"
-#include "HAL/PlatformApplicationMisc.h"
 
 namespace
 {
@@ -424,8 +424,7 @@ void ANAPlayerCharacter::EjectOverlappingCharacters()
 		{
 			const UCapsuleComponent* OtherCapsule = Other->GetCapsuleComponent();
 			const UPrimitiveComponent* OtherBody = Other->GetDisguiseBodyComponent();
-			bEject = (OtherCapsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && OtherCapsule->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape))
-				|| (OtherBody != nullptr && OtherBody->IsCollisionEnabled() && OtherBody->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape));
+			bEject = (OtherCapsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && OtherCapsule->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape)) || (OtherBody != nullptr && OtherBody->IsCollisionEnabled() && OtherBody->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape));
 		}
 
 		// 진단 로그 (콘솔 NA.Collision.Log 0으로 끈다)
