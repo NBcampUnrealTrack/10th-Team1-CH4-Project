@@ -160,10 +160,16 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 	// 2) 메시가 벽(과 올라설 수 있는 물체 변신 캐릭터)에 박혔나? 박혔으면 이동 전과 비교
 	//    안 박힘 / 살짝 닿음 / 전보다 덜 박힘(빠져나오는 중) → 통과
 	bool bBlocked = false;
+	FVector BlockPush = FVector::ZeroVector; // 벽에 막힌 이동에서, 겹침을 풀려고 몸을 밀어야 하는 방향 (아래 3번에서 벽을 따라 미끄러질 방향이 된다)
 	if (bCheckWalls)
 	{
-		const float NewDepth = GetPenetrationDepth(Body, UpdatedComponent->GetComponentTransform());
+		FVector NewPush = FVector::ZeroVector;
+		const float NewDepth = GetPenetrationDepth(Body, UpdatedComponent->GetComponentTransform(), &NewPush);
 		bBlocked = NewDepth > DepthTolerance && NewDepth > GetPenetrationDepth(Body, OldTransform) + 0.01f;
+		if (bBlocked)
+		{
+			BlockPush = NewPush;
+		}
 	}
 
 	// 올라설 수 없는 캐릭터와 새로 겹쳤나? (위 이동 전 검사가 못 막는 제자리 회전 등)
@@ -217,12 +223,25 @@ bool UNACharacterMovementComponent::MoveUpdatedComponentImpl(const FVector& Delt
 		return Super::MoveUpdatedComponentImpl(FVector(0.f, 0.f, Delta.Z), OldTransform.GetRotation(), bSweep, OutHit, Teleport);
 	}
 
-	// CMC에 "이동 방향으로 막혔다"고 알려줌 → 그 방향으로 더 밀지 않음
+	// CMC에 "막혔다"고 알려줌 → 그 방향으로 더 밀지 않음
+	// 벽에 막혔으면 그 벽 면의 방향을 알려 준다. CMC가 그 면을 따라 미끄러진다. (이동 방향의 반대를 알려 주면 미끄러질 방향이 없어서 벽에 닿는 순간 제자리에 선다)
+	// 메시가 캡슐보다 넓은 물체는 캡슐이 벽에 닿기 전에 메시가 먼저 벽에 닿으므로, 이 처리가 벽을 따라 움직이는 것을 좌우한다.
 	if (OutHit != nullptr && Delta.IsNearlyZero() == false)
 	{
+		FVector BlockNormal = -Delta.GetSafeNormal();
+		if (IsMovingOnGround())
+		{
+			BlockPush.Z = 0.f; // 걸을 때 위로 밀려 올라가지 않게 수평으로
+		}
+		BlockPush = BlockPush.GetSafeNormal();
+		if (BlockPush.IsNearlyZero() == false && FVector::DotProduct(Delta, BlockPush) < 0.f)
+		{
+			BlockNormal = BlockPush;
+		}
+
 		*OutHit = FHitResult(0.f);
 		OutHit->bBlockingHit = true;
-		OutHit->Normal = OutHit->ImpactNormal = -Delta.GetSafeNormal();
+		OutHit->Normal = OutHit->ImpactNormal = BlockNormal;
 		OutHit->Location = OutHit->ImpactPoint = OutHit->TraceStart = OldTransform.GetLocation();
 		OutHit->TraceEnd = OldTransform.GetLocation() + Delta;
 	}
@@ -396,7 +415,7 @@ void UNACharacterMovementComponent::UpdateOverlappedPawnIgnores()
 
 	// 캡슐이 이미 겹쳐 있는 캐릭터를, 겹침이 풀릴 때까지 이동에서 무시한다. (서로 밀지 않고는 풀 수 없는 겹침이기 때문)
 	//  - 탑의 밑 플레이어가 변신을 풀면 사람 크기 캡슐이 생겨서, 위에 있던 플레이어가 그 캡슐 안에 들어온다.
-	//  - 물체로 변신해도 캡슐은 사람 크기 그대로라서, 위에 선 플레이어의 메시가 밑 플레이어의 캡슐 안에 들어온다.
+	//  - 물체 모습의 캡슐은 낮은 물체일수록 메시보다 높아서(턱을 오르려고 키운다), 위에 선 플레이어의 메시가 밑 플레이어의 캡슐 안에 들어온다.
 	// 엔진은 겹침을 밀어서 풀지만(GetPenetrationAdjustment로 끔), 그러면 겹친 채로 서로 막혀서 영영 못 빠져나온다.
 	// 무시하는 동안은 서로 자유롭게 움직여서 걸어 나올 수 있고, 겹침이 풀리면 다시 서로 막는다.
 	// 이미 무시 중인 캐릭터도 겹쳐 있는지 계속 봐야 하므로, 겹침 검사에서는 우리가 무시시킨 캐릭터를 빼지 않는다.
@@ -420,7 +439,7 @@ void UNACharacterMovementComponent::UpdateOverlappedPawnIgnores()
 	const bool bSimulatedProxy = CharacterOwner->GetLocalRole() == ROLE_SimulatedProxy;
 	const UPrimitiveComponent* ReplicatedBase = CharacterOwner->GetReplicatedBasedMovement().MovementBase;
 
-	// 물체 몸: 캡슐은 Pawn을 무시하고 몸은 스태틱 메시라서, 캡슐에 다른 물체 변신 플레이어의 메시가 겹쳐도 실제로 겹친 것이 아니다. (캡슐은 사람 크기라 반지름이 50이나 된다)
+	// 물체 몸: 캡슐은 Pawn을 무시하고 몸은 스태틱 메시라서, 캡슐에 다른 물체 변신 플레이어의 메시가 겹쳐도 실제로 겹친 것이 아니다.
 	// 이것을 겹침으로 보고 서로 무시하면 두 물체의 메시가 서로 통과해서 겹친다. 물체 몸은 몸 위에 서 있는 캐릭터만 무시한다.
 	const UPrimitiveComponent* OwnerBody = GetBodyComponent();
 	const bool bObjectOwner = OwnerBody != nullptr && OwnerBody->IsA<USkeletalMeshComponent>() == false;
@@ -624,7 +643,7 @@ void UNACharacterMovementComponent::GetBodyShapes(const UPrimitiveComponent* Bod
 // 3. 박힌 깊이 (벽 검사)
 // ============================================================
 
-float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform) const
+float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, FVector* OutPushDirection) const
 {
 	// 무시: 자기 자신 / 캡슐이 무시 중인 액터
 	FComponentQueryParams Params(SCENE_QUERY_STAT(NABodyCollision), CharacterOwner);
@@ -635,6 +654,7 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 	GetBodyShapes(Body, CapsuleTransform, true, Shapes); // 벽 검사: 다리는 제외
 
 	float Depth = 0.f;
+	FVector Push = FVector::ZeroVector; // 겹침을 풀려는 방향들을 깊이로 가중해서 더한 것
 	for (const FBodyShape& Shape : Shapes)
 	{
 		// 닿은 것 찾기
@@ -712,7 +732,13 @@ float UNACharacterMovementComponent::GetPenetrationDepth(const UPrimitiveCompone
 			}
 
 			Depth += MTD.Distance;
+			Push += MTD.Direction * MTD.Distance;
 		}
+	}
+
+	if (OutPushDirection != nullptr)
+	{
+		*OutPushDirection = Push.GetSafeNormal();
 	}
 
 	return Depth;

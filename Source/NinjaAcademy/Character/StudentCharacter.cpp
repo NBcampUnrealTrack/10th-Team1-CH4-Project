@@ -26,6 +26,7 @@
 #include "Data/Enum/PlayerFormType.h"
 #include "Disguise/DataAsset/DisguiseDataAsset.h"
 #include "Engine/CollisionProfile.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
@@ -156,6 +157,32 @@ bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 	// 이 캐릭터에 복제되는 DisguiseStaticMesh만 보고 정한다. PlayerState는 복제 시점이 달라서, 올라선 뒤에 잠깐 false가 되면 올라선 플레이어가 튕겨 난다.
 	// 올라선 플레이어는 이 캐릭터가 움직여도 떨어지지 않고 무브먼트 베이스로 같이 실려 간다.
 	return IsValid(DisguiseStaticMesh);
+}
+
+bool AStudentCharacter::GetObjectBodyCapsuleSize(float& OutRadius, float& OutHalfHeight) const
+{
+	// 물체 모습: 스켈레탈 메시가 숨겨지고 스태틱 메시가 있음. (ApplyBodyCollision의 bObjectForm과 같은 기준)
+	// 변신을 풀 때는 스켈레탈 메시가 먼저 보이게 되므로(ToAnimal → 가시성), 그 순간부터 사람 캡슐로 돌아가 튕겨내기가 새 캡슐로 겹침을 본다.
+	if (bIsSkeletalMeshVisible || IsValid(DisguiseStaticMesh) == false || IsValid(DisguiseStaticMeshComponent) == false)
+	{
+		return false;
+	}
+
+	// 메시를 캡슐 기준으로 옮긴 상자 (발바닥 중심이 원점, 똑바로 선 상태)
+	// 경사에 맞춰 기운 것은 보이는 메시뿐이므로, 컴포넌트의 현재 회전 대신 블루프린트에 설정된 원래 회전을 쓴다.
+	const USceneComponent* DefaultMesh = CastChecked<USceneComponent>(DisguiseStaticMeshComponent->GetArchetype());
+	const FTransform MeshToCapsule(DefaultMesh->GetRelativeRotation(), FVector::ZeroVector, DisguiseStaticMeshComponent->GetRelativeScale3D());
+	const FBox Box = DisguiseStaticMesh->GetBoundingBox().TransformBy(MeshToCapsule);
+
+	// 피벗에서 가장 가까운 옆면까지의 거리. 피벗이 메시 밖에 있으면 음수가 되므로 아래에서 최소 반지름으로 자른다.
+	const float NearestSide = FMath::Min(FMath::Min(-Box.Min.X, Box.Max.X), FMath::Min(-Box.Min.Y, Box.Max.Y));
+	OutRadius = FMath::Clamp(NearestSide, ObjectCapsuleMinRadius, FMath::Max(ObjectCapsuleMinRadius, ObjectCapsuleMaxRadius));
+
+	const float MeshTop = FMath::Max(Box.Max.Z, 0.f);
+	const float StepHeight = GetCharacterMovement()->MaxStepHeight;
+	OutHalfHeight = FMath::Max3(OutRadius, MeshTop * 0.5f, (StepHeight + OutRadius) * 0.5f);
+
+	return true;
 }
 
 UPrimitiveComponent* AStudentCharacter::GetDisguiseBodyComponent() const
@@ -463,13 +490,17 @@ void AStudentCharacter::DeactivateXRay()
 
 void AStudentCharacter::ApplyBodyCollision()
 {
-	// 캡슐과 스켈레탈 메시 (물체 변신 중에는 캡슐이 Pawn을 무시하고 스켈레탈 메시 충돌이 꺼진다)
+	// 캡슐 크기와 스켈레탈 메시 (물체 변신 중에는 캡슐이 Pawn을 무시하고 스켈레탈 메시 충돌이 꺼진다)
 	Super::ApplyBodyCollision();
 
 	if (!IsValid(DisguiseStaticMeshComponent))
 	{
 		return;
 	}
+
+	// 물체 메시는 지금 캡슐의 발바닥에 둔다. 캡슐 크기는 변신 모습마다 달라서(물체는 메시에 맞춘 크기), 사람 크기 기준의 위치로는 땅에 파묻히거나 뜬다.
+	// (이 값으로 닉네임 위치를 정하는 UDisguiseManager::ToObject보다 먼저 정해진다. 캡슐 크기는 위 Super에서 이미 바뀌었다)
+	DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 
 	// 물체 변신 중에만 스태틱 메시가 충돌한다. 변신하지 않았으면 모양이 없더라도 충돌을 확실히 끈다.
 	if (!IsValid(DisguiseStaticMesh))
@@ -496,10 +527,7 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
 
-	// 물체 메시는 지금 캡슐의 발바닥에 둔다. 캡슐 크기는 변신 모습마다 달라서, 동물 모습에서 물체로 변신하면 사람 크기 기준의 위치로는 땅에 파묻힌다.
-	// (이 값으로 닉네임 위치를 정하는 UDisguiseManager::ToObject보다 먼저 정해진다)
-	DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
-
+	// 캡슐을 메시에 맞추고 메시를 그 발바닥에 둔다. (ApplyBodyCollision)
 	ApplyBodyCollision();
 }
 

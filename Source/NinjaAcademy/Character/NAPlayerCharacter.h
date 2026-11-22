@@ -100,6 +100,17 @@ protected:
 	// 변신 형태가 바뀌어 충돌 모양이 달라질 때마다 다시 호출한다.
 	virtual void ApplyBodyCollision();
 
+	// 물체 모습이면 캡슐 크기를 메시에 맞춰 정하고 true를 돌려준다. (AStudentCharacter) 그 외에는 false: 캡슐은 PlayerCapsuleRadius/Height를 따른다.
+	// 복제되는 값(bIsSkeletalMeshVisible, DisguiseStaticMesh)만 보고 정하므로 서버와 모든 클라이언트가 같은 크기가 된다.
+	virtual bool GetObjectBodyCapsuleSize(float& OutRadius, float& OutHalfHeight) const;
+
+	// 지금 모습에 맞는 캡슐 크기로 맞춘다. 물체 모습으로 바뀔 때 메시에 맞춘 크기로 줄이고, 물체 모습을 벗으면 원래 크기(PlayerCapsule*)로 되돌린다.
+	// ApplyBodyCollision이 가장 먼저 부른다. 캡슐 크기에 따라 충돌 검사가 달라지므로, 튕겨내기(EjectOverlappingCharacters)가 새 캡슐로 겹침을 보도록 그보다 앞서야 한다.
+	void UpdateCapsuleSize();
+
+	// 캡슐 크기를 바꾼다. 발바닥 높이가 그대로이도록 중심을 옮긴다.
+	void ApplyCapsuleSize(float Radius, float HalfHeight);
+
 	// 새 캡슐에 몸이 겹쳤거나 이 캐릭터 위에 서 있던 다른 플레이어를 바깥쪽으로 튕겨 낸다. 물체 변신을 풀어서 캡슐이 다시 생길 때 부른다. (서버만)
 	// 탑의 밑 플레이어가 변신을 풀면 위 플레이어가 새 캡슐 안에 들어오는데, 겹친 채로 남지 않게 한다. (준비 시간에 서로 부딪히지 않는 교수↔학생은 제외)
 	void EjectOverlappingCharacters();
@@ -210,6 +221,9 @@ protected:
 	float DefaultWalkSpeed;
 	float DefaultRunSpeed;
 	float NicknameOffset;
+
+	// 캡슐을 물체 크기에 맞춘 상태인가. (UpdateCapsuleSize) 맞춘 적이 있어야 물체 모습을 벗을 때 원래 크기로 되돌린다.
+	bool bObjectCapsuleApplied = false;
 
 	FVector StartLocation;
 	TSet<TWeakObjectPtr<UPrimitiveComponent>> ComponentsHiddenByPreparation;

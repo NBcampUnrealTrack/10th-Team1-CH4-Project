@@ -330,8 +330,91 @@ void ANAPlayerCharacter::SetNicknameVisibility()
 	}
 }
 
+bool ANAPlayerCharacter::GetObjectBodyCapsuleSize(float& OutRadius, float& OutHalfHeight) const
+{
+	// 물체 변신은 학생만 한다. (AStudentCharacter가 정한다)
+	return false;
+}
+
+void ANAPlayerCharacter::UpdateCapsuleSize()
+{
+	float Radius = 0.f;
+	float HalfHeight = 0.f;
+	const bool bObjectCapsule = GetObjectBodyCapsuleSize(Radius, HalfHeight);
+
+	if (bObjectCapsule == false)
+	{
+		// 사람, 동물 모습의 캡슐은 PlayerCapsule*를 따르는 OnRep_SetPlayerSkeletalMesh가 정한다. 물체 크기로 맞춘 적이 있을 때만 여기서 되돌린다.
+		if (bObjectCapsuleApplied == false)
+		{
+			return;
+		}
+
+		bObjectCapsuleApplied = false;
+		Radius = PlayerCapsuleRadius;
+		HalfHeight = PlayerCapsuleHeight;
+	}
+	else
+	{
+		bObjectCapsuleApplied = true;
+	}
+
+	const UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (FMath::IsNearlyEqual(Capsule->GetScaledCapsuleRadius(), Radius, 0.01f) == false || FMath::IsNearlyEqual(Capsule->GetScaledCapsuleHalfHeight(), HalfHeight, 0.01f) == false)
+	{
+		const IConsoleVariable* LogVariable = IConsoleManager::Get().FindConsoleVariable(TEXT("NA.Collision.Log"));
+		if (LogVariable != nullptr && LogVariable->GetBool())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[NACol] %s capsule %.1f/%.1f -> %.1f/%.1f (radius/halfHeight, objectForm=%d)"), *GetNameSafe(this), Capsule->GetScaledCapsuleRadius(),
+				   Capsule->GetScaledCapsuleHalfHeight(), Radius, HalfHeight, bObjectCapsule);
+		}
+
+		ApplyCapsuleSize(Radius, HalfHeight);
+	}
+
+	// 카메라는 사람 모습일 때와 같은 높이를 본다. 스프링암이 캡슐 중심에 붙어 있어서, 캡슐이 작아지면 중심이 내려가 카메라가 바닥에 붙는다.
+	// 동물 모습은 지금까지 캡슐을 따라 낮아졌으므로 건드리지 않는다.
+	if (IsValid(SpringArm))
+	{
+		const ANAPlayerCharacter* Default = GetClass()->GetDefaultObject<ANAPlayerCharacter>();
+		FVector ArmLocation = Default->SpringArm->GetRelativeLocation();
+		if (bObjectCapsule)
+		{
+			ArmLocation.Z += Default->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Capsule->GetScaledCapsuleHalfHeight();
+		}
+		SpringArm->SetRelativeLocation(ArmLocation);
+	}
+}
+
+void ANAPlayerCharacter::ApplyCapsuleSize(float Radius, float HalfHeight)
+{
+	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
+	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
+	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
+	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const float OldHalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	Capsule->SetCapsuleSize(Radius, HalfHeight);
+
+	// 캡슐은 중심을 기준으로 커지고 줄어서 발바닥이 움직인다. 커지면 발이 땅에 파묻히고, 줄면 공중에서 떨어진다.
+	// (파묻힌 캡슐은 엔진이 위로 밀어 올리는데, 근처에 다른 캐릭터가 있으면 막혀서 못 올라온다)
+	// 발바닥 높이가 그대로이도록 중심을 옮긴다. 다른 사람 화면의 캐릭터는 서버가 보내는 위치를 따르고,
+	// 게임 시작 전의 초기 복제도 이미 맞는 위치로 오므로 옮기지 않는다.
+	const float HalfHeightDelta = Capsule->GetScaledCapsuleHalfHeight() - OldHalfHeight;
+	if (HasActorBegunPlay() && GetLocalRole() != ROLE_SimulatedProxy && FMath::IsNearlyZero(HalfHeightDelta) == false)
+	{
+		AddActorWorldOffset(FVector(0.f, 0.f, HalfHeightDelta), false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
+	// 캡슐이 바뀌었으니 바닥을 다시 찾는다. (이전 크기로 찾은 바닥을 그대로 쓰지 않는다)
+	GetCharacterMovement()->bForceNextFloorCheck = true;
+}
+
 void ANAPlayerCharacter::ApplyBodyCollision()
 {
+	// 캡슐 크기를 먼저 정한다. 아래 튕겨내기가 새 모습의 캡슐로 겹침을 봐야 한다.
+	UpdateCapsuleSize();
+
 	// 모습별로 캐릭터끼리 무엇이 부딪히는가
 	//  - 사람 모습 (학생, 교수): 캡슐이 막는다. 메시는 Pawn을 무시한다. (팔다리 애니메이션 때문에 닿는 곳이 매 틱 바뀌어 떨리는 것을 막음)
 	//  - 동물 모습 (동물로 변신): 캡슐과 메시(Physics Asset)가 모두 막는다. 캡슐 바깥의 몸은 NACharacterMovementComponent가 이동 전에 따로 검사한다.
@@ -641,22 +724,12 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 {
 	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
 
-	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
-	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
-	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
-	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
-	UCapsuleComponent* Capsule = GetCapsuleComponent();
-	const float OldHalfHeight = Capsule->GetScaledCapsuleHalfHeight();
-	Capsule->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
-
-	// 캡슐은 중심을 기준으로 커지고 줄어서 발바닥이 움직인다. 커지면 발이 땅에 파묻히고, 줄면 공중에서 떨어진다.
-	// (파묻힌 캡슐은 엔진이 위로 밀어 올리는데, 근처에 다른 캐릭터가 있으면 막혀서 못 올라온다)
-	// 발바닥 높이가 그대로이도록 중심을 옮긴다. 다른 사람 화면의 캐릭터는 서버가 보내는 위치를 따르고,
-	// 게임 시작 전의 초기 복제도 이미 맞는 위치로 오므로 옮기지 않는다.
-	const float HalfHeightDelta = Capsule->GetScaledCapsuleHalfHeight() - OldHalfHeight;
-	if (HasActorBegunPlay() && GetLocalRole() != ROLE_SimulatedProxy && FMath::IsNearlyZero(HalfHeightDelta) == false)
+	// 사람, 동물 모습의 캡슐 크기를 정한다. 물체 모습이면 메시에 맞춘 캡슐을 그대로 둔다. (ApplyBodyCollision의 UpdateCapsuleSize가 정함)
+	float ObjectRadius = 0.f;
+	float ObjectHalfHeight = 0.f;
+	if (GetObjectBodyCapsuleSize(ObjectRadius, ObjectHalfHeight) == false)
 	{
-		AddActorWorldOffset(FVector(0.f, 0.f, HalfHeightDelta), false, nullptr, ETeleportType::TeleportPhysics);
+		ApplyCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
 	}
 
 	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));

@@ -55,6 +55,12 @@ protected:
 	// 물체 변신 중에는 스태틱 메시만 충돌한다. (캡슐과 스켈레탈 메시는 다른 캐릭터와 충돌하지 않음) 그 외에는 부모의 모습별 충돌 설정을 따른다.
 	virtual void ApplyBodyCollision() override;
 
+	// 물체 모습: 캡슐을 메시 안쪽에 들어가는 크기로 맞춘다. (사람 크기 캡슐이 눈에 보이지 않는 채로 벽, 다른 물체와 부딪히지 않게)
+	//  - 반지름: 피벗(발바닥 중심)에서 메시 옆면까지의 거리 중 가장 가까운 것. ObjectCapsuleMinRadius ~ ObjectCapsuleMaxRadius로 자른다.
+	//  - 반높이: 메시 높이를 덮고, 최대 턱 높이(MaxStepHeight)까지 걸어서 오를 수 있는 크기. 엔진의 턱 오르기는 부딪힌 곳이 캡슐 중심 + (반높이 - 반지름)보다
+	//    높으면 거부하므로, 2 × 반높이 - 반지름이 MaxStepHeight 이상이어야 한다.
+	virtual bool GetObjectBodyCapsuleSize(float& OutRadius, float& OutHalfHeight) const override;
+
 public:
 	// 물체 변신이면 DisguiseStaticMeshComponent, 동물 변신이면 스켈레탈 메시
 	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const override;
@@ -172,6 +178,14 @@ protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_SetDisguiseStaticMesh)
 	TObjectPtr<UStaticMesh> DisguiseStaticMesh;
+
+	// 물체로 변신했을 때 캡슐 반지름의 범위(cm). (GetObjectBodyCapsuleSize)
+	// 반지름이 크면 둥근 아랫부분이 낮은 물체의 윗면 가장자리에 걸려서, 올라서려다 떨어지기를 반복하며 떨린다. 최대는 올라설 물체의 높이(MaxStepHeight 근처)보다 작게 둔다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|ObjectCapsule", meta = (ClampMin = "1"))
+	float ObjectCapsuleMinRadius = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|ObjectCapsule", meta = (ClampMin = "1"))
+	float ObjectCapsuleMaxRadius = 30.f;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StudentCharacter|Component")

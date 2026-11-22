@@ -25,7 +25,10 @@ class USkeletalMesh;
  *      올라설 수 없는 캐릭터(사람, 동물 모습)는 동물 몸과 같이, 이동 전에 상자를 쓸어서 닿기 직전에 멈춘다. 겹치지 않으므로 상대가 밀려나거나 떨리지 않는다.
  *      이 상자는 메시 바닥 면적 그대로 발바닥부터 PawnGuardHeight까지 올라가는 기둥이다. 메시만 쓰면 작은 물체가 상대 캡슐의 둥근 아랫부분 밑으로 파고들 수 있고,
  *      낮게 점프한 캐릭터 밑으로도 지나갈 수 있다. 기둥은 어떤 높이에서든 상대의 발 밑으로 들어갈 수 없게 한다. (상대 위에 올라서 있는 것은 제외)
- *      캡슐은 사람 크기 그대로라서 다른 물체 변신 플레이어의 메시가 캡슐 안에 들어올 수 있다. (탑을 쌓은 경우)
+ *      물체 모습의 캡슐은 메시 안쪽에 들어가는 크기로 줄어든다. (ANAPlayerCharacter::UpdateCapsuleSize, AStudentCharacter::GetObjectBodyCapsuleSize)
+ *      사람 크기의 투명한 캡슐이 벽, 다른 물체와 먼저 부딪히지 않고, 낮은 물체는 캡슐의 수직 벽 부분에 닿아 엔진의 턱 오르기로 올라선다. (캡슐이 크면 낮은 물체의 윗면 가장자리에 걸려 떨린다)
+ *      캡슐이 메시보다 좁으므로 벽에는 메시가 먼저 닿을 수 있다. 위의 벽 검사가 막고, 막힌 이동은 그 벽 면을 따라 미끄러진다.
+ *      캡슐이 메시보다 높은 물체(작은 물체는 턱을 오르려고 캡슐을 키운다)에서는 그 위에 올라선 다른 물체의 메시가 캡슐 안에 들어올 수 있다. (탑을 쌓은 경우)
  *
  * 부딪혔을 때
  *  - 서로 밀지 않는다. 다른 캐릭터는 월드의 벽과 같이 막기만 하고, 막힌 쪽이 벽을 따라 미끄러지거나 제자리에 선다.
@@ -126,11 +129,11 @@ private:
 	};
 
 	// 캡슐이 이미 겹쳐 있는 다른 캐릭터를, 겹침이 풀릴 때까지 캡슐 이동에서 무시한다.
-	// 변신으로 갑자기 겹친 경우(탑의 밑 플레이어가 변신을 풀면 위 플레이어가 새 캡슐 안에 들어온다, 물체 변신의 캡슐은 사람 크기 그대로라 위에 선 플레이어의 메시가 캡슐 안에 들어온다)
+	// 변신으로 갑자기 겹친 경우(탑의 밑 플레이어가 변신을 풀면 위 플레이어가 새 캡슐 안에 들어온다, 낮은 물체는 캡슐이 메시보다 높아서 위에 선 플레이어의 메시가 캡슐 안에 들어온다)
 	// 엔진은 겹침을 밀어서 풀지만 우리는 밀지 않으므로(GetPenetrationAdjustment), 겹친 채로 서로 막혀 못 빠져나오거나 바닥 검사가 흔들린다.
 	// 무시하는 동안은 서로 자유롭게 움직여 걸어 나올 수 있고, 겹침이 풀리면 다시 서로 막는다. 위에 올라서 있는 것(밀어서 풀 방향이 위쪽)은 겹침으로 보지 않는다.
 	// 엔진이 풀어 주는 2cm 이하의 겹침(PawnDepenetrationLimit)도 무시하지 않는다.
-	// 물체 몸은 몸 위에 서 있는 캐릭터만 무시한다. 캡슐이 사람 크기(반지름 50)라서 다른 물체의 메시가 캡슐에 겹치는 일이 흔한데, 이것까지 무시하면 두 물체의 메시가 서로 통과한다.
+	// 물체 몸은 몸 위에 서 있는 캐릭터만 무시한다. 다른 물체의 메시가 캡슐에 겹치는 일이 있는데, 이것까지 무시하면 두 물체의 메시가 서로 통과한다.
 	void UpdateOverlappedPawnIgnores();
 
 	// 캡슐과 함께 검사할 몸 (플레이어: 변신 상태에 따라 / AI 동물: SkeletalMesh / 사람 모습이거나 없으면 nullptr)
@@ -161,7 +164,8 @@ private:
 	void GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, bool bExcludeLowShapes, TArray<FBodyShape>& OutShapes) const;
 
 	// 캡슐이 CapsuleTransform에 있을 때 변신 메시가 벽에 박힌 깊이의 합 (cm, 안 박혔으면 0)
-	float GetPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform) const;
+	// OutPushDirection: 박힘을 풀려면 몸을 밀어야 하는 방향(벽 면의 바깥 방향). 막힌 이동이 그 벽을 따라 미끄러질 방향을 정하는 데 쓴다. (박히지 않았으면 0)
+	float GetPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, FVector* OutPushDirection = nullptr) const;
 
 	// 밟은 바닥 기울기에 맞춰 메시를 천천히 기울임 (캡슐은 세워 둠)
 	void UpdateSlopeTilt(UPrimitiveComponent* Body, float DeltaTime);
