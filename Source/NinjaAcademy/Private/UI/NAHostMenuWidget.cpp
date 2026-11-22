@@ -2,8 +2,10 @@
 
 #include "UI/NAHostMenuWidget.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Core/NAAdvancedFriendsGameInstance.h"
+#include "Data/DataAsset/MapDataAsset.h"
 #include "Engine/LocalPlayer.h"
 #include "Manager/GameSettingManager.h"
 #include "UI/Common/NAButton.h"
@@ -26,6 +28,18 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 		Btn_Private->SetLookDisabledWhenDeselected(true);
 		Btn_Private->OnClicked.AddDynamic(
 			this, &UNAHostMenuWidget::HandlePrivateClicked);
+	}
+
+	if (Btn_PrevMap)
+	{
+		Btn_PrevMap->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandlePrevMapClicked);
+	}
+
+	if (Btn_NextMap)
+	{
+		Btn_NextMap->OnClicked.AddDynamic(
+			this, &UNAHostMenuWidget::HandleNextMapClicked);
 	}
 
 	if (Btn_IncreaseMaxPlayers)
@@ -65,6 +79,8 @@ void UNAHostMenuWidget::NativeOnInitialized() // UI 초기화 및 버튼 바인�
 	}
 
 	UpdateVisibilityButtons();
+
+	InitializeMapSelection();
 
 	RefreshPlayerCountSettings();
 }
@@ -106,6 +122,140 @@ void UNAHostMenuWidget::UpdateVisibilityButtons() // 선택된 버튼만 눌린 
 	if (Btn_Private)
 	{
 		Btn_Private->SetSelected(!bIsPublic);
+	}
+}
+
+void UNAHostMenuWidget::HandlePrevMapClicked()
+{
+	SelectMap(SelectedMapIndex - 1);
+}
+
+void UNAHostMenuWidget::HandleNextMapClicked()
+{
+	SelectMap(SelectedMapIndex + 1);
+}
+
+void UNAHostMenuWidget::InitializeMapSelection()
+{
+	// 미리보기 이미지가 있을 때 되돌릴 WBP에 지정된 Visibility
+	if (Img_MapThumbnail)
+	{
+		MapThumbnailVisibility = Img_MapThumbnail->GetVisibility();
+	}
+
+	SelectableMapTypes.Reset();
+	SelectedMapIndex = INDEX_NONE;
+
+	const UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
+	const UMapDataAsset* MapDataAsset = IsValid(NAAdvancedFriendsGameInstance)
+		? NAAdvancedFriendsGameInstance->GetMapDataAsset()
+		: nullptr;
+
+	if (IsValid(MapDataAsset))
+	{
+		for (const TPair<EGameMapType, FGameMapData>& GameMap : MapDataAsset->GameMaps)
+		{
+			// 미선택 키이거나 맵 에셋이 비어 있으면 선택할 수 없다.
+			if (GameMap.Key == EGameMapType::None || GameMap.Value.Map.IsNull())
+			{
+				continue;
+			}
+
+			SelectableMapTypes.Add(GameMap.Key);
+		}
+
+		// 데이터 에셋에 추가한 순서와 관계없이 enum 순서로 표시
+		SelectableMapTypes.Sort();
+	}
+
+	if (SelectableMapTypes.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Host Menu] No selectable game map in MapDataAsset."));
+
+		UpdateMapInfo();
+		return;
+	}
+
+	// 이전에 선택했던 맵이 있으면 유지, 없으면 첫 번째 맵
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	const int32 PreviousIndex = SelectableMapTypes.IndexOfByKey(GameSettingManager->GetGameMapType());
+
+	SelectMap(PreviousIndex != INDEX_NONE ? PreviousIndex : 0);
+}
+
+void UNAHostMenuWidget::SelectMap(int32 NewIndex)
+{
+	const int32 MapCount = SelectableMapTypes.Num();
+
+	if (MapCount == 0)
+	{
+		return;
+	}
+
+	// 첫 번째 맵에서 이전을 누르면 마지막 맵, 마지막 맵에서 다음을 누르면 첫 번째 맵
+	SelectedMapIndex = (NewIndex % MapCount + MapCount) % MapCount;
+
+	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
+
+	GameSettingManager->SetGameMapType(SelectableMapTypes[SelectedMapIndex]);
+
+	UpdateMapInfo();
+}
+
+void UNAHostMenuWidget::UpdateMapInfo()
+{
+	const FGameMapData* MapData = nullptr;
+
+	if (SelectableMapTypes.IsValidIndex(SelectedMapIndex))
+	{
+		const UNAAdvancedFriendsGameInstance* NAAdvancedFriendsGameInstance = GetGameInstance<UNAAdvancedFriendsGameInstance>();
+		const UMapDataAsset* MapDataAsset = IsValid(NAAdvancedFriendsGameInstance)
+			? NAAdvancedFriendsGameInstance->GetMapDataAsset()
+			: nullptr;
+
+		if (IsValid(MapDataAsset))
+		{
+			MapData = MapDataAsset->GameMaps.Find(SelectableMapTypes[SelectedMapIndex]);
+		}
+	}
+
+	if (Txt_MapName)
+	{
+		Txt_MapName->SetText(MapData ? MapData->MapName : FText::GetEmpty());
+	}
+
+	if (Txt_MapDescription)
+	{
+		Txt_MapDescription->SetText(MapData ? MapData->Description : FText::GetEmpty());
+	}
+
+	if (Img_MapThumbnail)
+	{
+		if (MapData && MapData->Thumbnail.IsNull() == false)
+		{
+			// 미리보기 이미지는 비동기로 로드해서 표시 (크기는 WBP에 지정된 값 유지)
+			Img_MapThumbnail->SetBrushFromSoftTexture(MapData->Thumbnail);
+			Img_MapThumbnail->SetVisibility(MapThumbnailVisibility);
+		}
+		else
+		{
+			// 미리보기 이미지가 없으면 자리만 남기고 숨김
+			Img_MapThumbnail->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
+
+	// 넘겨볼 다른 맵이 없으면 이전 / 다음 버튼 비활성화
+	const bool bCanChangeMap = SelectableMapTypes.Num() > 1;
+
+	if (Btn_PrevMap)
+	{
+		Btn_PrevMap->SetIsEnabled(bCanChangeMap);
+	}
+
+	if (Btn_NextMap)
+	{
+		Btn_NextMap->SetIsEnabled(bCanChangeMap);
 	}
 }
 
