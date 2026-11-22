@@ -11,6 +11,7 @@
 class UNASaveGame;
 class ANAPlayerState;
 struct FPlayerData;
+struct FSettingsData;
 
 UCLASS()
 class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
@@ -19,6 +20,9 @@ class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
 
 public:
 	FORCEINLINE const UNASaveGame* GetSaveGame() const { return LoadedSaveGame; };
+
+	// 환경 설정을 세이브에 반영하고 바로 디스크에 저장 (종료 전에 크래시가 나도 설정은 남도록)
+	bool SaveSettingsData(const FSettingsData& NewSettingsData);
 
 	/* USubsystem Interface */
 protected:
