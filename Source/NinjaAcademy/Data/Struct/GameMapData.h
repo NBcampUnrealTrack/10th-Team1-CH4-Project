@@ -33,12 +33,4 @@ public:
 	// 맵 미리보기 이미지
 	UPROPERTY(EditDefaultsOnly)
 	TSoftObjectPtr<UTexture2D> Thumbnail;
-
-	// 최소 플레이어 수
-	UPROPERTY(EditDefaultsOnly, meta = (ClampMin = "1", UIMin = "1"))
-	int32 MinPlayers = 2;
-
-	// 최대 플레이어 수
-	UPROPERTY(EditDefaultsOnly, meta = (ClampMin = "1", UIMin = "1"))
-	int32 MaxPlayers = 12;
 };
