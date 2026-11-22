@@ -17,6 +17,7 @@ class UNASpectatorPanelWidget;
 class UNAGameSettingWidget;
 class UNAGameEndBannerWidget;
 class UNAPhaseStartBannerWidget;
+class UNASettingsMenuWidget;
 
 // UIManagerSubsystem이 띄우는 위젯 클래스 목록
 // GameInstance BP에서 지정하며, 쿡 시 여기서 참조한 WBP가 함께 패키징된다
@@ -40,6 +41,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UUserWidget> EscMenuClass;
+
+	// 설정 메뉴 팝업 (메인 메뉴, ESC 메뉴에서 연다)
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Menu")
+	TSoftClassPtr<UNASettingsMenuWidget> SettingsMenuClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAResultWidget> ResultScreenClass;
@@ -83,4 +88,8 @@ public:
 	// 각 단계(준비/시험)가 시작될 때 내 역할 및 목적을 알려주는 안내 배너
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAPhaseStartBannerWidget> PhaseStartBannerClass;
+
+	// 코드 복사 알림
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> SuccessCopyRoomCodeClass;
 };

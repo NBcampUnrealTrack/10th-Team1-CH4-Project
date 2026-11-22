@@ -69,6 +69,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	UUserWidget* ShowEscMenu();
 
+	// 설정 메뉴 팝업 표시. 다른 팝업(ESC 메뉴 등) 위에서 열면 닫을 때 그 팝업으로 돌아간다
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	UUserWidget* ShowSettingsMenu();
+
+	// 설정 메뉴 닫기. 열기 전에 떠 있던 팝업이 있으면 다시 띄운다
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	void CloseSettingsMenu();
+
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	void ShowDisguiseList();
 
@@ -120,6 +128,8 @@ public:
 	void ClosePopup();
 
 	void ShowDisguiseFail();
+
+	void ShowSuccessCopyRoomCode();
 
 	// 백안 알림 표시. FNASystemData::ByakuganNoticeDuration이 지나면 사라지고, 떠 있는 중에 다시 오면 시간을 다시 센다.
 	void ShowByakuganNotice();
@@ -178,10 +188,19 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentPopup = nullptr;
 
+	// 설정 메뉴를 열기 직전에 떠 있던 팝업 클래스 (설정 메뉴를 닫으면 다시 띄운다)
+	UPROPERTY(Transient)
+	TSubclassOf<UUserWidget> PopupClassBeforeSettings;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentDisguiseFail;
 
 	FTimerHandle DisguiseFailTimer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> CurrentSuccessCopyRoomCode;
+
+	FTimerHandle SuccessCopyRoomCodeTimer;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentByakuganNotice;

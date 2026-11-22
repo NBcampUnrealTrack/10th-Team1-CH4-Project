@@ -121,6 +121,17 @@ bool USaveManager::SaveGame()
 	return bSaveSucceeded;
 }
 
+bool USaveManager::SaveSettingsData(const FSettingsData& NewSettingsData)
+{
+	if (IsValid(LoadedSaveGame) == false)
+	{
+		return false;
+	}
+
+	LoadedSaveGame->SettingsData = NewSettingsData;
+	return SaveGame();
+}
+
 void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerState, const FString& NewNickname)
 {
 	if (IsValid(LoadedSaveGame) == false ||

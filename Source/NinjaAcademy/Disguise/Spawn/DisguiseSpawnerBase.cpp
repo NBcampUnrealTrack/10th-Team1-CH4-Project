@@ -4,7 +4,6 @@
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
 #include "Components/BillboardComponent.h"
 #include "Components/BoxComponent.h"
-#include "Disguise/DataAsset/DisguiseSpawnRow.h"
 #include "Disguise/Interface/DisguisableInterface.h"
 #include "GameFramework/Pawn.h"
 
@@ -37,30 +36,19 @@ void ADisguiseSpawnerBase::StartSpawn()
 
 void ADisguiseSpawnerBase::SpawnDisguiseActor()
 {
-	if (IsValid(SpawnDataTable) == false)
-	{
-		return;
-	}
-
 	SpawnedBoxes.Reset();
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	for (int32 i = 0; i < SelectedSpawnRowNames.Num(); ++i)
+	for (const FDisguiseSpawnEntry& Entry : SpawnEntries)
 	{
-		const FDisguiseSpawnRow* SpawnRow = SpawnDataTable->FindRow<FDisguiseSpawnRow>(SelectedSpawnRowNames[i], TEXT("SpawnDisguisable"));
-
-		if (SpawnRow == nullptr || SpawnRow->ActorClass.IsNull())
+		if (Entry.ActorClass.IsNull())
 		{
 			continue;
 		}
 
-		// 비동기로드 구현후 아래코드로 변경
-		// UClass* SpawnClass = SpawnRow->ActorClass.Get();
-
-		// 지금은 테스트용 LoadSync
-		UClass* SpawnClass = SpawnRow->ActorClass.LoadSynchronous();
+		UClass* SpawnClass = Entry.ActorClass.LoadSynchronous();
 
 		if (IsValidSpawnClass(SpawnClass) == false)
 		{
@@ -70,18 +58,16 @@ void ADisguiseSpawnerBase::SpawnDisguiseActor()
 		const FBox LocalBounds = GetLocalBounds(SpawnClass);
 		if (LocalBounds.IsValid == false)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[%s] %s 의 Mesh Bounds를 가져올 수 없음"), *GetName(), *SpawnClass->GetName());
 			continue;
 		}
 
-		const int32 SpawnCount = FMath::RandRange(SpawnRow->MinSpawnCount, FMath::Max(SpawnRow->MinSpawnCount, SpawnRow->MaxSpawnCount));
+		const int32 SpawnCount = FMath::RandRange(Entry.MinCount, FMath::Max(Entry.MinCount, Entry.MaxCount));
 
 		for (int32 j = 0; j < SpawnCount; ++j)
 		{
 			FTransform SpawnTransform;
 			if (FindSpawnTransform(LocalBounds, SpawnTransform) == false)
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[%s] %s 스폰 위치를 찾지 못함"), *GetName(), *SpawnClass->GetName());
 				continue;
 			}
 
@@ -189,9 +175,15 @@ bool ADisguiseSpawnerBase::IsOverlappingSpawned(const FBox& WorldBox) const
 	return false;
 }
 
-bool ADisguiseSpawnerBase::IsValidSpawnClass(UClass* SpawnClass)
+UClass* ADisguiseSpawnerBase::GetSpawnBaseClass() const
 {
-	return false;
+	return nullptr;
+}
+
+bool ADisguiseSpawnerBase::IsValidSpawnClass(const UClass* SpawnClass) const
+{
+	const UClass* BaseClass = GetSpawnBaseClass();
+	return SpawnClass != nullptr && BaseClass != nullptr && SpawnClass->IsChildOf(BaseClass);
 }
 
 FBox ADisguiseSpawnerBase::GetLocalBounds(UClass* SpawnClass) const
@@ -202,23 +194,4 @@ FBox ADisguiseSpawnerBase::GetLocalBounds(UClass* SpawnClass) const
 bool ADisguiseSpawnerBase::IsValidGroundLocation(const FVector& GroundLocation) const
 {
 	return true;
-}
-
-TArray<FString> ADisguiseSpawnerBase::GetAvailableSpawnRowName() const
-{
-	TArray<FString> Options;
-
-	if (IsValid(SpawnDataTable) == false)
-	{
-		return Options;
-	}
-
-	const TArray<FName> RowNames = SpawnDataTable->GetRowNames();
-
-	for (const FName& Row : RowNames)
-	{
-		Options.Add(Row.ToString());
-	}
-
-	return Options;
 }

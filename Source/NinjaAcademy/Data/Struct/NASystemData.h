@@ -70,4 +70,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System")
 	int32 MinMinPassScore = 0; // 최소 합격 점수
+
+	// 설정 메뉴에서 고를 수 있는 마우스 감도 배율 최솟값 (슬라이더 범위로도 쓰인다)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|User Settings", meta = (ClampMin = "0.01"))
+	float MinMouseSensitivity = 0.01f;
+
+	// 설정 메뉴에서 고를 수 있는 마우스 감도 배율 최댓값 (슬라이더 범위로도 쓰인다)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "System|User Settings", meta = (ClampMin = "0.01"))
+	float MaxMouseSensitivity = 5.f;
 };
