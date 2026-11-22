@@ -23,6 +23,7 @@
 #include "UI/NAGameSettingWidget.h"
 #include "UI/NAPhaseStartBannerWidget.h"
 #include "UI/NAResultGrade.h"
+#include "UI/NASettingsMenuWidget.h"
 #include "UI/NASpectatorPanelWidget.h"
 
 namespace
@@ -298,6 +299,44 @@ UUserWidget* UNAUIManagerSubsystem::ShowEscMenu()
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("ShowEscMenu"));
 	return ShowPopup(UIDataAsset->EscMenuClass.LoadSynchronous());
+}
+
+UUserWidget* UNAUIManagerSubsystem::ShowSettingsMenu()
+{
+	// 이미 설정 메뉴가 떠 있으면 그대로 둔다
+	if (IsValid(CurrentPopup) && CurrentPopup->IsA<UNASettingsMenuWidget>())
+	{
+		return CurrentPopup.Get();
+	}
+
+	// ShowPopup이 기존 팝업을 지우기 전에 클래스를 받아 둔다
+	const TSubclassOf<UUserWidget> PreviousPopupClass = IsValid(CurrentPopup) ? CurrentPopup->GetClass() : nullptr;
+
+	UUserWidget* SettingsMenu = ShowPopup(UIDataAsset->SettingsMenuClass.LoadSynchronous());
+
+	// 설정 메뉴가 실제로 떴을 때만 이전 팝업을 기억한다 (실패하면 기존 팝업이 그대로 남아 있음)
+	if (IsValid(SettingsMenu))
+	{
+		PopupClassBeforeSettings = PreviousPopupClass;
+	}
+
+	return SettingsMenu;
+}
+
+void UNAUIManagerSubsystem::CloseSettingsMenu()
+{
+	const TSubclassOf<UUserWidget> PreviousPopupClass = PopupClassBeforeSettings;
+	PopupClassBeforeSettings = nullptr;
+
+	// ESC 메뉴 등에서 열었으면 그 팝업으로 돌아가고, 아니면(메인 메뉴) 팝업만 닫는다
+	if (PreviousPopupClass)
+	{
+		ShowPopup(PreviousPopupClass);
+	}
+	else
+	{
+		ClosePopup();
+	}
 }
 
 void UNAUIManagerSubsystem::ShowDisguiseList()
