@@ -96,7 +96,6 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
-	SpringArm->bDoCollisionTest = false; // 벽 뒤로 카메라가 넘어갈 수 있게 한다. 시야를 가리는 벽은 UCameraOcclusionComponent가 반투명 처리.
 	SpringArm->SetupAttachment(GetRootComponent());
 	SpringArm->CameraLagSpeed = 15.f; // 카메라 랙은 관전 대상(플레이어가 조종하지 않는 캐릭터)에만 켠다.
 
