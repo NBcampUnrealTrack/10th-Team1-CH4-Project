@@ -41,6 +41,8 @@ public:
 
 	FORCEINLINE const UNAUIDataAsset* GetUIDataAsset() const { return UIDataAsset; }
 
+	FORCEINLINE const UMapDataAsset* GetMapDataAsset() const { return MapDataAsset; }
+
 protected:
 	virtual void Init() override;
 	virtual void Shutdown() override;
