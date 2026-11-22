@@ -245,8 +245,13 @@ void ANALobbyGameMode::HandleLobbyCountdownTimerExpired()
 	// 게임 설정 매니저
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
+	// 방 만들기 메뉴에서 맵이 선택되지 않았으면 기본 맵으로 진행
+	if (GameSettingManager->GetGameMapType() == EGameMapType::None)
+	{
+		GameSettingManager->SetGameMapType(EGameMapType::OpenCourtyard);
+	}
+
 	// TEMP: 임시 게임 설정
-	GameSettingManager->SetGameMapType(EGameMapType::Default);
 	/*GameSettingManager->SetPreparationDuration(10.f);
 	GameSettingManager->SetPlayDuration(30.f);*/
 	// ...
