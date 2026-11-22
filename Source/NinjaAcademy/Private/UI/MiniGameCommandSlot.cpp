@@ -14,6 +14,9 @@ void UMiniGameCommandSlot::NativePreConstruct()
 
 void UMiniGameCommandSlot::SetCommand(EMiniGameCommand InCommand)
 {
+	Command = InCommand;
+	ApplyState();
+
 	if (!Img_Command)
 	{
 		return;
@@ -39,8 +42,23 @@ void UMiniGameCommandSlot::SetState(EMiniGameCommandSlotState InState)
 
 void UMiniGameCommandSlot::ApplyState()
 {
-	if (NAPanel_Slot)
+	const bool bIsCurrent = State == EMiniGameCommandSlotState::Current;
+
+	// 바탕은 방향 색을 쓰고, 대기 중이면 채도와 밝기를 낮춰 비활성화된 느낌을 준다.
+	const FLinearColor* CommandColor = CommandColors.Find(Command);
+	if (NAPanel_Slot && CommandColor)
 	{
-		NAPanel_Slot->SetFillColor(State == EMiniGameCommandSlotState::Current ? CurrentColor : WaitingColor);
+		FLinearColor FillColor = *CommandColor;
+		if (!bIsCurrent)
+		{
+			FillColor = CommandColor->Desaturate(WaitingDesaturation) * WaitingBrightness;
+			FillColor.A = CommandColor->A;
+		}
+		NAPanel_Slot->SetFillColor(FillColor);
+	}
+
+	if (Img_Command)
+	{
+		Img_Command->SetColorAndOpacity(bIsCurrent ? CurrentIconColor : WaitingIconColor);
 	}
 }

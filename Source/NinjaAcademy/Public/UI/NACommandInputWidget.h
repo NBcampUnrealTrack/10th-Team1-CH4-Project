@@ -50,6 +50,12 @@ protected:
 	UPROPERTY()
 	TArray<TObjectPtr<UMiniGameCommandSlot>> CommandSlots;
 
+	/* Settings - Command Slot */
+protected:
+	// 커맨드 슬롯 사이 간격
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "CommandInput|Slot", meta = (ClampMin = "0.0"))
+	float CommandSlotSpacing = 16.f;
+
 	/* Settings - Time Bar */
 protected:
 	// 남은 시간 비율이 이 값 이하면 위험 색

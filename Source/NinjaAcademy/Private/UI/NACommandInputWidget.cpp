@@ -56,7 +56,7 @@ void UNACommandInputWidget::InitializeCommandContainer(int32 CommandLength, floa
 	{
 		UMiniGameCommandSlot* CommandSlot = CreateWidget<UMiniGameCommandSlot>(GetOwningPlayer(), MiniGameCommandSlotClass);
 		UHorizontalBoxSlot* NewSlot = HorizontalBox_CommandContainer->AddChildToHorizontalBox(CommandSlot);
-		NewSlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+		NewSlot->SetPadding(FMargin(0.f, 0.f, CommandSlotSpacing, 0.f));
 		NewSlot->SetHorizontalAlignment(HAlign_Fill);
 		NewSlot->SetVerticalAlignment(VAlign_Center);
 		CommandSlots.Add(CommandSlot);
