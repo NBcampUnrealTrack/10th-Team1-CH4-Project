@@ -66,6 +66,10 @@ public:
 	// 맵 로드 후 로딩 화면을 유지하는 최대 시간(초)
 	FORCEINLINE float GetLoadingScreenMaxHoldTime() const { return NASystemData.LoadingScreenMaxHoldTime; }
 
+	// 설정 메뉴 마우스 감도 배율 범위
+	FORCEINLINE float GetMinMouseSensitivity() const { return NASystemData.MinMouseSensitivity; }
+	FORCEINLINE float GetMaxMouseSensitivity() const { return NASystemData.MaxMouseSensitivity; }
+
 	/**
 	 * Player Count
 	 * 인원 관련 설정

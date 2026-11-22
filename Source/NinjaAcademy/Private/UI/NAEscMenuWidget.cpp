@@ -50,6 +50,13 @@ void UNAEscMenuWidget::HandleResumeClicked()
 
 void UNAEscMenuWidget::HandleSettingsClicked()
 {
+	if (ULocalPlayer* LocalPlayer = GetOwningLocalPlayer())
+	{
+		if (UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>())
+		{
+			UIManager->ShowSettingsMenu();
+		}
+	}
 }
 
 void UNAEscMenuWidget::HandleMainMenuClicked()
