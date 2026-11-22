@@ -129,6 +129,8 @@ public:
 
 	void ShowDisguiseFail();
 
+	void ShowSuccessCopyRoomCode();
+
 	// 백안 알림 표시. FNASystemData::ByakuganNoticeDuration이 지나면 사라지고, 떠 있는 중에 다시 오면 시간을 다시 센다.
 	void ShowByakuganNotice();
 
@@ -194,6 +196,11 @@ private:
 	TObjectPtr<UUserWidget> CurrentDisguiseFail;
 
 	FTimerHandle DisguiseFailTimer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> CurrentSuccessCopyRoomCode;
+
+	FTimerHandle SuccessCopyRoomCodeTimer;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> CurrentByakuganNotice;
