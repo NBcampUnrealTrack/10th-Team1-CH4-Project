@@ -23,6 +23,7 @@
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
+#include "Manager/UserSettingsManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
@@ -637,7 +638,16 @@ void ANAPlayerCharacter::HandleLookInput(const FInputActionValue& InValue)
 		return;
 	}
 
-	const FVector2D LookInput = InValue.Get<FVector2D>();
+	FVector2D LookInput = InValue.Get<FVector2D>();
+
+	// 설정 메뉴의 마우스 감도 배율 (X, Y 공통)
+	if (const UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (const UUserSettingsManager* UserSettingsManager = GameInstance->GetSubsystem<UUserSettingsManager>())
+		{
+			LookInput *= UserSettingsManager->GetMouseSensitivity();
+		}
+	}
 
 	AddControllerYawInput(LookInput.X);
 	AddControllerPitchInput(LookInput.Y);
