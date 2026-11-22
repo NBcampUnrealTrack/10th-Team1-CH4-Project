@@ -641,15 +641,41 @@ UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
 	return IsAnimalForm() ? GetMesh() : nullptr;
 }
 
-void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
+void ANAPlayerCharacter::SetPlayerCapsuleRadius(float NewRadius)
 {
-	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
+	// 변신 외형은 서버만 정한다.
+	if (HasAuthority() == false || FMath::IsNearlyEqual(PlayerCapsuleRadius, NewRadius))
+	{
+		return;
+	}
 
+	PlayerCapsuleRadius = NewRadius;
+	ApplyPlayerCapsuleSize();
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerCapsuleSize()
+{
+	ApplyPlayerCapsuleSize();
+}
+
+void ANAPlayerCharacter::ApplyPlayerCapsuleSize()
+{
 	// Capsule Component의 Height와 Radius는 각각 재설정 시 자체적으로 값 보정이 들어감
 	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
 	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
 	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
 	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (!IsValid(Capsule))
+	{
+		return;
+	}
+
+	// 반지름과 높이가 같은 묶음으로 복제되면 OnRep이 두 번 불리므로, 이미 적용된 크기면 넘어간다.
+	if (FMath::IsNearlyEqual(Capsule->GetUnscaledCapsuleRadius(), PlayerCapsuleRadius) && FMath::IsNearlyEqual(Capsule->GetUnscaledCapsuleHalfHeight(), PlayerCapsuleHeight))
+	{
+		return;
+	}
+
 	const float OldHalfHeight = Capsule->GetScaledCapsuleHalfHeight();
 	Capsule->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
 
@@ -662,6 +688,13 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 	{
 		AddActorWorldOffset(FVector(0.f, 0.f, HalfHeightDelta), false, nullptr, ETeleportType::TeleportPhysics);
 	}
+}
+
+void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
+{
+	GetMesh()->SetSkeletalMesh(PlayerSkeletalMesh);
+
+	ApplyPlayerCapsuleSize();
 
 	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 

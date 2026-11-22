@@ -7,6 +7,7 @@
 #include "AI/NAAnimalBase.h"
 #include "Character/StudentCharacter.h"
 #include "Component/DisguiseComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Core/NAGameState.h"
 #include "Core/NAPlayerState.h"
 #include "Data/Enum/MiniGameResult.h"
@@ -145,6 +146,20 @@ void UDisguiseManager::ToObject(AStudentCharacter* Student, UDisguiseObjectDataA
 
 	Student->SetPlayerSkeletalMeshVisibility(false);
 	Student->SetPlayerObjectDisguiseData(ObjectDisguiseData);
+
+	// 물체 모습에서도 이동 충돌(벽, 바닥)은 캡슐이 맡는다. 캡슐이 메시보다 굵으면 창처럼 가는 물체가 벽에 붙지 못하고 떠 있으므로,
+	// 메시의 가로 폭(피벗에서 가장 먼 X/Y 거리)에 맞춰 줄인다. 원래 반지름보다 키우지는 않는다. (큰 물체는 지금처럼)
+	if (IsValid(ObjectDisguiseData.StaticMesh))
+	{
+		const FBox MeshBox = ObjectDisguiseData.StaticMesh->GetBoundingBox();
+		const float MeshRadius = FMath::Max(
+			FMath::Max(FMath::Abs(MeshBox.Min.X), FMath::Abs(MeshBox.Max.X)),
+			FMath::Max(FMath::Abs(MeshBox.Min.Y), FMath::Abs(MeshBox.Max.Y)));
+
+		constexpr float MinObjectCapsuleRadius = 5.f;
+		const float MaxRadius = FMath::Min(DisguiseComponent->GetDefaultCapsuleRadius(), Student->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight());
+		Student->SetPlayerCapsuleRadius(FMath::Clamp(MeshRadius, MinObjectCapsuleRadius, MaxRadius));
+	}
 
 	Student->SetPlayerWalkSpeed(ObjectDataAsset->WalkSpeed);
 	Student->SetPlayerRunSpeed(ObjectDataAsset->RunSpeed);

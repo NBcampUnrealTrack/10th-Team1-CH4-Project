@@ -70,6 +70,8 @@ public:
 	void SetPlayerSkeletalMeshVisibility(bool bIsVisible);
 	void SetPlayerAnimalDisguiseData(const FAnimalDisguiseData& AnimalDisguiseData);
 	void SetNicknameLocation(const FVector& NewNicknameLocation);
+	// 물체 변신처럼 메시 없이 캡슐 반지름만 바꿀 때 쓴다. (높이와 발바닥 위치는 그대로)
+	void SetPlayerCapsuleRadius(float NewRadius);
 
 	void SetCharacterVisibility();
 	// 준비 시간에서의 충돌 부분 처리하는 함수 (교수↔학생은 서로의 이동을 무시, 같은 역할끼리는 그대로 충돌)
@@ -111,6 +113,13 @@ protected:
 
 	UFUNCTION()
 	void OnRep_SetSkeletalMeshVisibility();
+
+	// 캡슐 크기만 바뀌어 복제됐을 때 (물체 변신, 같은 스켈레탈 메시로의 변신 해제 등)
+	UFUNCTION()
+	void OnRep_SetPlayerCapsuleSize();
+
+	// 복제된 PlayerCapsuleRadius/Height를 캡슐에 적용하고, 발바닥 높이가 그대로이도록 중심을 옮긴다.
+	void ApplyPlayerCapsuleSize();
 
 	/* Nickname */
 	UFUNCTION()
@@ -158,10 +167,10 @@ protected:
 	UPROPERTY(Replicated)
 	TObjectPtr<UClass> PlayerAnimInstance;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleSize)
 	float PlayerCapsuleHeight;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_SetPlayerCapsuleSize)
 	float PlayerCapsuleRadius;
 
 	/* Speed */
