@@ -154,6 +154,7 @@ bool AStudentCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 {
 	// 물체로 변신한 동안에만 올라설 수 있다. (동물 변신, 학생 모습은 올라설 수 없음)
 	// 이 캐릭터에 복제되는 DisguiseStaticMesh만 보고 정한다. PlayerState는 복제 시점이 달라서, 올라선 뒤에 잠깐 false가 되면 올라선 플레이어가 튕겨 난다.
+	// 올라선 플레이어는 이 캐릭터가 움직여도 떨어지지 않고 무브먼트 베이스로 같이 실려 간다.
 	return IsValid(DisguiseStaticMesh);
 }
 
@@ -462,7 +463,7 @@ void AStudentCharacter::DeactivateXRay()
 
 void AStudentCharacter::ApplyBodyCollision()
 {
-	// 캡슐과 스켈레탈 메시 (물체 변신 중에는 스켈레탈 메시 충돌이 꺼진다)
+	// 캡슐과 스켈레탈 메시 (물체 변신 중에는 캡슐이 Pawn을 무시하고 스켈레탈 메시 충돌이 꺼진다)
 	Super::ApplyBodyCollision();
 
 	if (!IsValid(DisguiseStaticMeshComponent))
@@ -482,6 +483,7 @@ void AStudentCharacter::ApplyBodyCollision()
 	DisguiseStaticMeshComponent->SetCollisionResponseToAllChannels(ECR_Block);
 	DisguiseStaticMeshComponent->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	// 플레이어가 위에 올라설 수 있다. (올라선 플레이어가 튕겨 나지 않도록 CanBeBaseForCharacter도 물체 변신 중에는 true)
+	// 걸어서 부딪혀도 턱처럼 올라서고, 점프해서 위에 떨어져도 선다. (물체가 다른 캐릭터 밑으로 파고드는 것은 NACharacterMovementComponent가 이동 전에 막는다)
 	DisguiseStaticMeshComponent->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_Yes;
 }
 
@@ -493,6 +495,11 @@ void AStudentCharacter::OnRep_SetDisguiseStaticMesh()
 	}
 
 	DisguiseStaticMeshComponent->SetStaticMesh(DisguiseStaticMesh);
+
+	// 물체 메시는 지금 캡슐의 발바닥에 둔다. 캡슐 크기는 변신 모습마다 달라서, 동물 모습에서 물체로 변신하면 사람 크기 기준의 위치로는 땅에 파묻힌다.
+	// (이 값으로 닉네임 위치를 정하는 UDisguiseManager::ToObject보다 먼저 정해진다)
+	DisguiseStaticMeshComponent->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+
 	ApplyBodyCollision();
 }
 

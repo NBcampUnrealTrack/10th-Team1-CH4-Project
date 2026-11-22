@@ -34,7 +34,7 @@ ANAAnimalBase::ANAAnimalBase(const FObjectInitializer& ObjectInitializer)
 	GetCapsuleComponent()->SetCollisionObjectType(ECollisionChannel::ECC_Pawn);
 	GetCapsuleComponent()->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Ignore);
-	// 캡슐의 Pawn 응답은 생성자에서 바꾸지 않는다. (CDO 값은 시작 지점 검사 등에 쓰이므로, 캐릭터끼리 캡슐로 막히지 않게 하는 설정은 BeginPlay에서 인스턴스에만 적용)
+	// 캡슐의 충돌 응답은 생성자에서 더 바꾸지 않는다. (CDO 값은 시작 지점 검사 등에 쓰이므로, 캐릭터끼리의 충돌 설정은 BeginPlay에서 인스턴스에만 적용)
 
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -68,13 +68,13 @@ void ANAAnimalBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 캐릭터끼리의 충돌은 캡슐이 아니라 메시가 맡는다. (플레이어와 같은 방식)
-	//  - 캡슐: Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
-	//  - 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
+	// 캐릭터끼리의 충돌은 캡슐과 메시(Physics Asset)가 모두 맡는다. (동물 모습의 플레이어와 같은 방식)
+	//  - 캡슐: Pawn Block → 엔진 기본 동작으로 서로 막힌다. 밀지 않고, 위에 올라서면 CanBeBaseForCharacter(false)에 따라 튕겨 난다.
+	//  - 메시: Pawn 타입 + Pawn Block → 사족 보행처럼 캡슐로 다 못 감싸는 몸(머리, 꼬리)을 NACharacterMovementComponent가 이동 전에 따로 검사한다.
 	// BP에 저장된 콜리전 값이 생성자 값을 덮어쓸 수 있어서, 플레이어처럼 BeginPlay에서 적용한다.
 	// (캡슐의 Visibility 응답은 그대로 둔다. 플레이어가 바라보는 동물을 찾는 상호작용 트레이스가 캡슐에 맞는다.)
 	UCapsuleComponent* Capsule = GetCapsuleComponent();
-	Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	Capsule->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore); // 교수의 공격도 캡슐이 아니라 mesh만 맞는다.
 	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 
@@ -92,7 +92,7 @@ void ANAAnimalBase::BeginPlay()
 bool ANAAnimalBase::CanBeBaseForCharacter(APawn* Pawn) const
 {
 	// 동물 위에는 아무도 올라설 수 없다. (플레이어든 다른 AI든)
-	// 위로 떨어지면 UNACharacterMovementComponent가 동물 위에 서지 못하게 튕겨 낸다.
+	// 위에 올라서면 엔진이 튕겨 내서 미끄러지게 한다. (ACharacter::BaseChange → JumpOff)
 	return false;
 }
 

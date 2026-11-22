@@ -32,15 +32,6 @@ public:
 	// 학생이 위치 고정 중 A/D로 제자리에서 회전하는 속도 (초당 도)
 	FORCEINLINE float GetPositionLockTurnRate() const { return NASystemData.PositionLockTurnRate; }
 
-	// 밟고 있는 플레이어가 움직이면 떨어질지 여부
-	FORCEINLINE bool IsKnockOffFromMovingPlayer() const { return NASystemData.bKnockOffFromMovingPlayer; }
-	// 밑 플레이어가 이 속도(cm/s)보다 빠르게 움직이면 "움직인다"고 본다. (정지 직전의 미세한 속도로 떨어지지 않게)
-	FORCEINLINE float GetKnockOffBaseSpeed() const { return NASystemData.KnockOffBaseSpeed; }
-	// 튕겨 낼 때 밑 플레이어가 움직이는 반대 방향으로 미는 속도(cm/s). 밑 플레이어 위를 벗어날 만큼 커야 다시 올라서지 않는다.
-	FORCEINLINE float GetKnockOffPushSpeed() const { return NASystemData.KnockOffPushSpeed; }
-	// 튕겨 낼 때 위로 띄우는 속도(cm/s). 0이면 바로 다시 밑 플레이어 위에 착지하므로 0보다 커야 한다.
-	FORCEINLINE float GetKnockOffHopSpeed() const { return NASystemData.KnockOffHopSpeed; }
-
 	// 플레이어 닉네임 최대 길이 (한글 2, 영문/숫자 1로 계산한 가중치 합)
 	FORCEINLINE int32 GetNicknameMaxWeight() const { return NASystemData.NicknameMaxWeight; }
 	// 플레이어 닉네임 머리 기준 위치
