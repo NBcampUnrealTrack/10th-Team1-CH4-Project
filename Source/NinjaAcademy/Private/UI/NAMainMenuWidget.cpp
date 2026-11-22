@@ -206,7 +206,20 @@ void UNAMainMenuWidget::HandleQuitClicked()
 // SETTINGS 버튼
 void UNAMainMenuWidget::HandleSettingsClicked()
 {
-	UE_LOG(LogTemp, Warning, TEXT("SETTINGS Clicked"));
+	ULocalPlayer* LocalPlayer = GetOwningLocalPlayer();
+
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager =
+		LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+
+	if (IsValid(UIManager))
+	{
+		UIManager->ShowSettingsMenu();
+	}
 }
 
 // CREDITS 버튼
