@@ -83,9 +83,9 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	PlayerCapsuleHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	PlayerCapsuleRadius = GetCapsuleComponent()->GetScaledCapsuleRadius();
 
-	// 캡슐의 Pawn 응답은 여기(생성자)서 바꾸지 않는다. 생성자 값은 클래스 기본 객체(CDO)에도 적용되는데,
-	// 엔진의 시작 지점 선택(ChoosePlayerStart)이 이 CDO 캡슐로 "이미 서 있는 캐릭터의 메시가 있는지"를 검사하기 때문이다.
-	// 캐릭터끼리 캡슐로 막히지 않게 하는 설정은 스폰된 인스턴스에만 BeginPlay의 ApplyBodyCollision에서 적용한다.
+	// 캡슐/메시의 충돌 응답은 여기(생성자)서 바꾸지 않는다. 생성자 값은 클래스 기본 객체(CDO)에도 적용되는데,
+	// 엔진의 시작 지점 선택(ChoosePlayerStart)이 이 CDO 캡슐로 "이미 서 있는 캐릭터가 있는지"를 검사하기 때문이다.
+	// 모습(사람, 동물, 물체)에 따른 충돌 설정은 스폰된 인스턴스에만 BeginPlay의 ApplyBodyCollision에서 적용한다.
 
 	NAPlayerNameComponent = CreateDefaultSubobject<UNAPlayerNameComponent>(TEXT("NAPlayer Name Component"));
 	NAPlayerNameComponent->SetupAttachment(GetRootComponent());
@@ -337,36 +337,110 @@ void ANAPlayerCharacter::SetNicknameVisibility()
 
 void ANAPlayerCharacter::ApplyBodyCollision()
 {
-	// 캡슐: 다른 캐릭터와는 절대 충돌하지 않는다. 캐릭터끼리는 아래 스켈레탈 메시(물체 변신이면 스태틱 메시)가 부딪힌다.
-	//  - Pawn 무시 → 다른 캐릭터의 캡슐과도 메시와도 캡슐로는 막히지 않음
+	// 모습별로 캐릭터끼리 무엇이 부딪히는가
+	//  - 사람 모습 (학생, 교수): 캡슐이 막는다. 메시는 Pawn을 무시한다. (팔다리 애니메이션 때문에 닿는 곳이 매 틱 바뀌어 떨리는 것을 막음)
+	//  - 동물 모습 (동물로 변신): 캡슐과 메시(Physics Asset)가 모두 막는다. 캡슐 바깥의 몸은 NACharacterMovementComponent가 이동 전에 따로 검사한다.
+	//  - 물체 모습: 스태틱 메시만 막는다. (AStudentCharacter::ApplyBodyCollision)
+	// 모습은 복제되는 값(bIsSkeletalMeshVisible, PlayerSkeletalMesh)으로 정하므로 서버와 클라이언트가 같은 상태가 된다.
+	const bool bObjectForm = bIsSkeletalMeshVisible == false;
+	const bool bAnimalForm = IsAnimalForm();
+
+	// 캡슐
+	//  - Pawn: 물체 변신 중에만 무시 → 그 외에는 다른 캐릭터와 부딪힌다. (엔진 기본 동작. 밀지 않고 막히기만 하고, 위에 올라서면 CanBeBaseForCharacter를 따른다)
 	//  - ProfessorAttack 무시 → 교수의 공격은 캡슐이 아니라 mesh만 맞는다.
 	//  - Camera 무시 → 카메라가 캡슐에 걸리지 않음
 	UCapsuleComponent* Capsule = GetCapsuleComponent();
-	Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	const bool bWasObjectForm = Capsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Ignore;
+	Capsule->SetCollisionResponseToChannel(ECC_Pawn, bObjectForm ? ECR_Ignore : ECR_Block);
 	Capsule->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Ignore);
 	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	// 물체 변신을 풀어 캡슐이 다시 생기는 순간, 이 물체 위에 서 있던 캐릭터나 가까이 있던 캐릭터는 새 캡슐 안에 들어와 있다. 밀지 않으므로 겹친 채로 남는다.
+	// 서버가 바깥으로 튕겨 낸다. 모든 머신에서 부르는 것은, 조종하는 클라이언트도 튕겨 나는 동안 이 캐릭터를 무시해야 서버와 같은 이동을 예측하기 때문이다.
+	if (bWasObjectForm && bObjectForm == false)
+	{
+		EjectOverlappingCharacters();
+	}
 
 	USkeletalMeshComponent* SkeletalMesh = GetMesh();
 	SkeletalMesh->SetCollisionObjectType(ECC_Pawn);
 
-	// 덜덜 떨리는 거 방지. 다른 캐릭터의 메시는 걸어서 오르지 않고 막히면 미끄러짐
+	// 메시 위로 걸어서 오르지 않는다. 다른 캐릭터에 막히면 미끄러짐
 	SkeletalMesh->CanCharacterStepUpOn = ECanBeCharacterBase::ECB_No;
 
 	// 물체 변신 중에는 스켈레탈 메시가 보이지 않으므로 충돌도 없어야 한다. (충돌은 스태틱 메시에서만)
-	// 이 값은 복제되는 bIsSkeletalMeshVisible로 정하므로 서버와 클라이언트가 같은 상태가 된다.
-	if (bIsSkeletalMeshVisible == false)
+	if (bObjectForm)
 	{
 		SkeletalMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return;
 	}
 
-	// 메시: Pawn 타입 + Pawn Block → NACharacterMovementComponent가 메시 모양으로 서로 막음
+	// 메시: 동물 모습일 때만 Pawn을 막는다.
 	SkeletalMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	SkeletalMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SkeletalMesh->SetCollisionResponseToChannel(ECC_Pawn, bAnimalForm ? ECR_Block : ECR_Ignore);
 	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
 	SkeletalMesh->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
 	SkeletalMesh->SetCollisionResponseToChannel(ECC_ProfessorAttack, ECR_Block);
 	SkeletalMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+}
+
+void ANAPlayerCharacter::EjectOverlappingCharacters()
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	// 방금 생긴 캡슐. (캡슐 크기는 이 시점에 이미 새 모습의 값이다)
+	const UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const FCollisionShape CapsuleShape = Capsule->GetCollisionShape();
+	const FVector CapsuleLocation = Capsule->GetComponentLocation();
+	const FQuat CapsuleRotation = Capsule->GetComponentQuat();
+
+	for (TActorIterator<ANAPlayerCharacter> It(World); It; ++It)
+	{
+		ANAPlayerCharacter* Other = *It;
+		UNACharacterMovementComponent* OtherMovement = IsValid(Other) && Other != this ? Cast<UNACharacterMovementComponent>(Other->GetCharacterMovement()) : nullptr;
+		if (OtherMovement == nullptr)
+		{
+			continue;
+		}
+
+		// 준비 시간에 서로 부딪히지 않는 상대(교수↔학생)는 겹쳐도 된다.
+		// 캡슐의 이동 무시 목록으로 판단하면 안 된다. 그 목록에는 겹쳐 있는 캐릭터를 풀어 주려고 NACharacterMovementComponent가 넣은 것도 들어 있어서,
+		// 물체 위에 서 있던 캐릭터(캡슐 안에 몸이 들어와 있으므로 목록에 들어 있다)가 튕겨 나지 않고 겹친 채로 남는다.
+		if (IsPreparation(World) && IsOppositeRole(this, Other))
+		{
+			continue;
+		}
+
+		// 이 물체 위에 서 있던 캐릭터는 바닥이 사라지므로 튕겨 낸다. (새 캡슐 밖에 서 있어도 마찬가지)
+		const UPrimitiveComponent* Base = Other->GetMovementBase();
+		bool bEject = Base != nullptr && Base->GetOwner() == this;
+
+		// 새 캡슐 안에 몸이 겹친 캐릭터. 사람 모습은 캡슐, 동물/물체 모습은 변신한 몸으로 겹침을 본다. (물체 모습의 캡슐은 Pawn을 무시하므로 보이는 몸이 아니다)
+		if (bEject == false)
+		{
+			const UCapsuleComponent* OtherCapsule = Other->GetCapsuleComponent();
+			const UPrimitiveComponent* OtherBody = Other->GetDisguiseBodyComponent();
+			bEject = (OtherCapsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && OtherCapsule->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape))
+				|| (OtherBody != nullptr && OtherBody->IsCollisionEnabled() && OtherBody->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape));
+		}
+
+		// 진단 로그 (콘솔 NA.Collision.Log 0으로 끈다)
+		const IConsoleVariable* LogVariable = IConsoleManager::Get().FindConsoleVariable(TEXT("NA.Collision.Log"));
+		if (LogVariable != nullptr && LogVariable->GetBool())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[NACol] %s left object form: other=%s baseOwner=%s eject=%d authority=%d"), *GetNameSafe(this), *GetNameSafe(Other),
+				   *GetNameSafe(Base ? Base->GetOwner() : nullptr), bEject, HasAuthority());
+		}
+
+		if (bEject)
+		{
+			OtherMovement->EjectFrom(this, HasAuthority());
+		}
+	}
 }
 
 void ANAPlayerCharacter::ApplyPreparationCollision()
@@ -535,29 +609,37 @@ void ANAPlayerCharacter::DisablePawn()
 	SetActorTickEnabled(false);
 }
 
-UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
+bool ANAPlayerCharacter::CanBeBaseForCharacter(APawn* Pawn) const
 {
-	// "지금 동물로 변신한 상태인가?"를 판단해서, 맞으면 스켈레탈 메시를 돌려줌
+	// 플레이어 위에는 기본적으로 올라설 수 없다. 올라서면 엔진이 튕겨 내서 미끄러지게 한다. (ACharacter::BaseChange → JumpOff)
+	// 물체로 변신한 학생만 AStudentCharacter에서 true로 바꾼다.
+	return false;
+}
+
+bool ANAPlayerCharacter::IsAnimalForm() const
+{
+	// "지금 동물로 변신한 상태인가?"를 판단한다.
 	//
 	// PlayerSkeletalMesh에 들어 있는 값은 3가지 경우가 있음
-	//  1. nullptr           : 한 번도 변신 안 함           → 학생 모습
-	//  2. 학생 기본 메시     : 변신을 풀었음(ToStudent)     → 학생 모습
-	//  3. 동물 메시          : 동물 변신(ToAnimal)          → 이때만 메시 검사 필요
+	//  1. nullptr           : 한 번도 변신 안 함           → 사람 모습
+	//  2. 학생 기본 메시     : 변신을 풀었음(ToStudent)     → 사람 모습
+	//  3. 동물 메시          : 동물 변신(ToAnimal)          → 동물 모습
 	//
-	// 물체 변신 중에는 스켈레탈 메시가 숨겨져 있으므로(bIsSkeletalMeshVisible == false) 검사 안 함
+	// 물체 변신 중에는 스켈레탈 메시가 숨겨져 있으므로(bIsSkeletalMeshVisible == false) 동물 모습이 아님
 	if (bIsSkeletalMeshVisible == false || PlayerSkeletalMesh == nullptr)
 	{
-		return nullptr;
+		return false;
 	}
 
-	// 2번 구분: 블루프린트에 원래 설정돼 있던 메시(= 학생 메시)와 같으면 학생 모습
+	// 2번 구분: 블루프린트에 원래 설정돼 있던 메시(= 학생 메시)와 같으면 사람 모습
 	const USkeletalMeshComponent* DefaultMesh = GetClass()->GetDefaultObject<ACharacter>()->GetMesh();
-	if (DefaultMesh != nullptr && PlayerSkeletalMesh == DefaultMesh->GetSkeletalMeshAsset())
-	{
-		return nullptr;
-	}
+	return DefaultMesh == nullptr || PlayerSkeletalMesh != DefaultMesh->GetSkeletalMeshAsset();
+}
 
-	return GetMesh();
+UPrimitiveComponent* ANAPlayerCharacter::GetDisguiseBodyComponent() const
+{
+	// 동물로 변신한 상태면 스켈레탈 메시를 돌려줌 (사람 모습이면 캡슐이 충돌을 맡으므로 nullptr)
+	return IsAnimalForm() ? GetMesh() : nullptr;
 }
 
 void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
@@ -568,7 +650,20 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 	// InitCapsuleSize()나 SetCapsuleSize()를 통해 설정해주어야 원하는 값으로 재설정이 일어남
 	// InitCapusleSize()은 생성자에서, SetCapsuleSize()는 런타임에서 사용하는 것이 알맞음
 	// InitCapsuleSize()는 런타임 갱신 없이 처리하기에 런타임에 설정 시 컴포넌트와의 충돌이 발생할 수 있음
-	GetCapsuleComponent()->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const float OldHalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	Capsule->SetCapsuleSize(PlayerCapsuleRadius, PlayerCapsuleHeight);
+
+	// 캡슐은 중심을 기준으로 커지고 줄어서 발바닥이 움직인다. 커지면 발이 땅에 파묻히고, 줄면 공중에서 떨어진다.
+	// (파묻힌 캡슐은 엔진이 위로 밀어 올리는데, 근처에 다른 캐릭터가 있으면 막혀서 못 올라온다)
+	// 발바닥 높이가 그대로이도록 중심을 옮긴다. 다른 사람 화면의 캐릭터는 서버가 보내는 위치를 따르고,
+	// 게임 시작 전의 초기 복제도 이미 맞는 위치로 오므로 옮기지 않는다.
+	const float HalfHeightDelta = Capsule->GetScaledCapsuleHalfHeight() - OldHalfHeight;
+	if (HasActorBegunPlay() && GetLocalRole() != ROLE_SimulatedProxy && FMath::IsNearlyZero(HalfHeightDelta) == false)
+	{
+		AddActorWorldOffset(FVector(0.f, 0.f, HalfHeightDelta), false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
 	NAPlayerNameComponent->SetRelativeLocation(FVector(0.f, 0.f, PlayerCapsuleHeight + NicknameOffset));
 
 	GetMesh()->SetRelativeLocation(PlayerSkeletalMeshLocation);
@@ -580,6 +675,9 @@ void ANAPlayerCharacter::OnRep_SetPlayerSkeletalMesh()
 	BaseTranslationOffset = PlayerSkeletalMeshLocation;
 
 	GetMesh()->SetAnimInstanceClass(PlayerAnimInstance);
+
+	// 사람 모습 ↔ 동물 모습에 따라 메시가 Pawn을 막는지가 달라진다.
+	ApplyBodyCollision();
 }
 
 void ANAPlayerCharacter::OnRep_SetSkeletalMeshVisibility()

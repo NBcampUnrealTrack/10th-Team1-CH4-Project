@@ -9,29 +9,39 @@
 
 #include "NACharacterMovementComponent.generated.h"
 
+class USkeletalMesh;
+
 /**
- * 캡슐 + 변신 메시로 이동/회전을 막는 CharacterMovement
+ * 캐릭터끼리 충돌은 엔진 기본(캡슐)에 맡기고, 캡슐로 표현되지 않는 몸만 추가로 검사하는 CharacterMovement
  *
- * CMC는 이동이든 회전이든 전부 MoveUpdatedComponent를 거침 → 거기 하나만 재정의
- *  1. 캡슐로 평소처럼 이동/회전
- *  2. 변신 메시가 벽에 전보다 더 깊이 박혔으면 → 되돌리고 "막혔다"고 알려줌
- *     (바닥, 경사로, 계단처럼 위를 보는 면은 캡슐 담당이라 무시)
+ * 몸 모양별 충돌 (설정은 ANAPlayerCharacter::ApplyBodyCollision)
+ *  - 사람 모습 (학생, 교수): 캡슐만 Pawn을 막는다. 메시는 Pawn을 무시한다. → 엔진 기본 동작 그대로
+ *  - 동물 모습 (동물 AI, 동물로 변신한 플레이어): 캡슐과 Physics Asset 메시가 모두 Pawn을 막는다.
+ *      사족 보행 동물은 캡슐 반지름이 높이보다 커질 수 없어서 캡슐로는 몸 전체를 못 감싼다.
+ *      그래서 이동 전에 Physics Asset 캡슐들을 이동 방향으로 쓸어서, 캡슐 바깥으로 튀어나온 몸(머리, 꼬리)이 다른 캐릭터에 먼저 닿으면 거기까지만 이동한다.
+ *      제자리 회전도 상대에 더 깊이 겹치게 되면 되돌린다. 이 모양들은 애니메이션 포즈가 아니라 기본 포즈로 만든다. (서버와 클라이언트가 같은 판정을 하도록)
+ *  - 물체 변신: 캡슐은 Pawn을 무시하고 DisguiseStaticMeshComponent의 스태틱 메시만 충돌한다.
+ *      이동 후 스태틱 메시가 벽에 전보다 더 깊이 박혔으면 되돌리고 "막혔다"고 알려준다. (바닥, 경사로, 계단처럼 위를 보는 면은 캡슐 담당)
+ *      올라설 수 없는 캐릭터(사람, 동물 모습)는 동물 몸과 같이, 이동 전에 상자를 쓸어서 닿기 직전에 멈춘다. 겹치지 않으므로 상대가 밀려나거나 떨리지 않는다.
+ *      이 상자는 메시 바닥 면적 그대로 발바닥부터 PawnGuardHeight까지 올라가는 기둥이다. 메시만 쓰면 작은 물체가 상대 캡슐의 둥근 아랫부분 밑으로 파고들 수 있고,
+ *      낮게 점프한 캐릭터 밑으로도 지나갈 수 있다. 기둥은 어떤 높이에서든 상대의 발 밑으로 들어갈 수 없게 한다. (상대 위에 올라서 있는 것은 제외)
+ *      캡슐은 사람 크기 그대로라서 다른 물체 변신 플레이어의 메시가 캡슐 안에 들어올 수 있다. (탑을 쌓은 경우)
  *
- * 캐릭터끼리 (학생, 교수, AI)
- *  - 캡슐은 Pawn을 무시하고, 메시가 Pawn 타입 + Pawn Block → 캐릭터끼리는 캡슐이 아니라 메시 모양으로 부딪힌다.
- *  - 이동 전에 메시 모양들을 이동 방향으로 쓸어서, 다른 캐릭터의 메시에 먼저 닿는 곳까지만 이동하고 그 닿음 정보를 CMC에 준다.
- *    → 벽에 막힌 것과 같이 미끄러지거나 제자리에 서서 애니메이션만 재생된다. (되돌리지 않으므로 떨리지 않음)
- *  - 올라서기: 캡슐은 다른 캐릭터를 무시하지만, 바닥 검사와 낙하 착지에서만 "올라설 수 있는 캐릭터"
- *    (CanBeBaseForCharacter: 물체로 변신한 플레이어)의 메시를 바닥으로 인정한다.
- *  - 올라설 수 없는 캐릭터(동물 AI, 동물로 변신한 플레이어, 학생/교수 모습) 위로 떨어지면 그 위에 서지 못한다.
- *    닿은 자리에서 멈춘 뒤 그 캐릭터에서 튕겨 낸다. (그냥 두면 캡슐이 다른 캐릭터를 무시해서 그 캐릭터를 통과해 버린다)
- *  - 물체 변신(스태틱 메시)은 기존 검사를 그대로 쓴다. 위에 올라선 캐릭터는 물체 변신한 쪽의 이동을 막지 않는다.
+ * 부딪혔을 때
+ *  - 서로 밀지 않는다. 다른 캐릭터는 월드의 벽과 같이 막기만 하고, 막힌 쪽이 벽을 따라 미끄러지거나 제자리에 선다.
+ *  - 엔진은 캐릭터끼리 겹치면(네트워크 지연으로 상대 위치가 겹쳐 들어오는 경우 등) 겹침을 풀려고 캐릭터를 밀어낸다.
+ *    그래서 캐릭터와의 겹침은 밀어내지 않고(GetPenetrationAdjustment), 이미 겹쳐 있어도 밖으로 나가는 이동은 막지 않는다. 더 깊이 들어가는 이동만 막힌다.
+ *    2cm 이하로 살짝 겹친 것은 엔진이 풀게 둔다. (안 풀면 겹친 채로 나가는 방향 말고는 모든 이동이 막혀서, 옆면에 붙은 채 움직이지도 점프하지도 못한다)
+ *  - 변신 등으로 갑자기 크게 겹치면(탑의 밑 플레이어가 변신을 풀 때 등) 밀어서 풀 수 없으므로, 겹쳐 있는 동안은 서로 무시해서 걸어 나오게 한다. (UpdateOverlappedPawnIgnores)
+ *  - 캐릭터에 막혀 제자리에 서 있어도 이동 입력이 있으면 속도를 유지해서(UpdateCharacterStateAfterMovement) 걷기 애니메이션이 계속 재생된다.
  *
- * 움직이는 플레이어 위에서 떨어뜨리기
- *  - 밟고 있는 바닥(무브먼트 베이스)이 다른 플레이어이고 그 플레이어가 움직이고 있으면, 이동 직전에 위에 선 캐릭터를 Launch로 튕겨 낸다.
- *    (밑 플레이어가 움직이는 반대 방향으로 밀고 위로 살짝 띄움 → 낙하 상태가 되어 밑 플레이어에서 떨어진다)
- *  - 밑 플레이어의 속도만 보므로 제자리 회전(위치 고정)이나 가만히 서 있는 경우에는 떨어지지 않는다.
- *  - 서버/클라가 같은 검사를 하므로 부모 CMC 예측/보정이 그대로 동작
+ * 올라서기 (엔진 기본 동작)
+ *  - 다른 캐릭터 위에 올라서면 ACharacter::BaseChange가 그 캐릭터의 CanBeBaseForCharacter를 확인한다.
+ *    false면 UCharacterMovementComponent::JumpOff가 불려서 통통 튀며 미끄러져 내려온다. (동물 AI, 학생/교수 모습, 동물 변신)
+ *    엔진 기본은 너무 세게 튕겨 내서 속도를 JumpOffMaxSpeed, JumpOffMaxHopSpeed로 줄인다.
+ *  - 물체로 변신한 플레이어만 true라서 그 위에 설 수 있다. 걸어서 부딪히면(턱 오르기, 경사로, 바닥 높이 보정 등 엔진 기본 동작) 올라서고, 점프해서 위에 떨어져도 선다. 밑 플레이어가 움직이면 위에 선 캐릭터는 무브먼트 베이스로 같이 실려 간다.
+ *    밑 플레이어가 돌면 위에 선 캐릭터도 같이 돈다. (엔진 기본 무브먼트 베이스 동작) 다만 캐릭터 위에서는 메시를 기울이지 않는다.
+ *  - 물체 변신을 푼 플레이어의 새 캡슐에 몸이 겹쳤거나 그 위에 서 있던 플레이어는 겹친 채로 남지 않고 바깥쪽으로 튕겨 난다. (EjectFrom. ANAPlayerCharacter::ApplyBodyCollision이 서버에서 부른다)
  *
  * 매 틱: 밟은 바닥 기울기에 맞춰 메시만 기울임 (보이는 것만)
  *
@@ -57,6 +67,11 @@ class NINJAACADEMY_API UNACharacterMovementComponent : public UCharacterMovement
 public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
+	virtual FVector GetPenetrationAdjustment(const FHitResult& Hit) const override;
+	virtual void JumpOff(AActor* MovementBaseActor) override;
+	virtual void SetBase(UPrimitiveComponent* NewBase, const FName BoneName = NAME_None, bool bNotifyActor = true) override;
+	virtual void FindFloor(const FVector& CapsuleLocation, FFindFloorResult& OutFloorResult, bool bCanUseCachedLocation, const FHitResult* DownwardSweepResult = nullptr) const override;
+	virtual bool CanStepUp(const FHitResult& Hit) const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual bool ShouldCorrectRotation() const override;
 	virtual float GetMaxSpeed() const override;
@@ -65,8 +80,6 @@ protected:
 	virtual void BeginPlay() override;
 	virtual bool MoveUpdatedComponentImpl(const FVector& Delta, const FQuat& NewRotation, bool bSweep,
 										  FHitResult* OutHit = nullptr, ETeleportType Teleport = ETeleportType::None) override;
-	virtual bool FloorSweepTest(FHitResult& OutHit, const FVector& Start, const FVector& End, ECollisionChannel TraceChannel,
-								const struct FCollisionShape& CollisionShape, const struct FCollisionQueryParams& Params, const struct FCollisionResponseParams& ResponseParam) const override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
 	virtual void UpdateCharacterStateAfterMovement(float DeltaSeconds) override;
 	virtual void ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds) override;
@@ -82,6 +95,12 @@ public:
 
 	// 지금 처리 중인 이동이 위치 고정인지. 이동마다 서버와 클라이언트가 같은 값을 쓴다.
 	bool IsPositionLocked() const { return bWantsPositionLock; }
+
+	// Other가 변신을 풀어 캡슐이 생겼는데 이 캐릭터가 그 안에 겹쳐 있거나 그 위에 서 있을 때 부른다. 모든 머신에서 부른다.
+	//  - 튕겨 나는 동안(EjectIgnoreDuration)은 Other를 이동에서 무시한다. 겹친 채로는 Other의 몸에 막혀서 튕겨 나지 못하고 제자리에 걸리기 때문이다.
+	//    조종하는 클라이언트도 똑같이 무시해야 서버와 같은 이동을 예측해서, 서버 보정으로 겹친 자리에 되돌려지지 않는다.
+	//  - bLaunch가 true(서버)면 Other의 바깥쪽으로 튕겨 낸다. 방향은 Other의 위치에서 이 캐릭터로 향하는 수평 방향이다. (엔진 기본 JumpOff는 무작위 방향이다)
+	void EjectFrom(const AActor* Other, bool bLaunch);
 
 	// 이번 이동의 위치 고정 상태. 이동 데이터(압축 플래그)로 서버에 전달되므로 외부에서 직접 쓰지 않는다.
 	bool bWantsPositionLock = false;
@@ -106,29 +125,39 @@ private:
 		FQuat Rotation;
 	};
 
-	// 변신 메시 (플레이어: 변신 상태에 따라 / AI 동물: SkeletalMesh / 없으면 nullptr)
+	// 캡슐이 이미 겹쳐 있는 다른 캐릭터를, 겹침이 풀릴 때까지 캡슐 이동에서 무시한다.
+	// 변신으로 갑자기 겹친 경우(탑의 밑 플레이어가 변신을 풀면 위 플레이어가 새 캡슐 안에 들어온다, 물체 변신의 캡슐은 사람 크기 그대로라 위에 선 플레이어의 메시가 캡슐 안에 들어온다)
+	// 엔진은 겹침을 밀어서 풀지만 우리는 밀지 않으므로(GetPenetrationAdjustment), 겹친 채로 서로 막혀 못 빠져나오거나 바닥 검사가 흔들린다.
+	// 무시하는 동안은 서로 자유롭게 움직여 걸어 나올 수 있고, 겹침이 풀리면 다시 서로 막는다. 위에 올라서 있는 것(밀어서 풀 방향이 위쪽)은 겹침으로 보지 않는다.
+	// 엔진이 풀어 주는 2cm 이하의 겹침(PawnDepenetrationLimit)도 무시하지 않는다.
+	// 물체 몸은 몸 위에 서 있는 캐릭터만 무시한다. 캡슐이 사람 크기(반지름 50)라서 다른 물체의 메시가 캡슐에 겹치는 일이 흔한데, 이것까지 무시하면 두 물체의 메시가 서로 통과한다.
+	void UpdateOverlappedPawnIgnores();
+
+	// 캡슐과 함께 검사할 몸 (플레이어: 변신 상태에 따라 / AI 동물: SkeletalMesh / 사람 모습이거나 없으면 nullptr)
+	//  - 동물: 스켈레탈 메시 (Physics Asset)
+	//  - 물체: DisguiseStaticMeshComponent
 	UPrimitiveComponent* GetBodyComponent() const;
 
-	// 캐릭터끼리 충돌을 맡는 스켈레탈 메시 (학생, 교수, AI, 동물 변신 모두 자기 메시 / 메시 콜리전이 꺼져 있거나 물체 변신이면 nullptr)
-	const UPrimitiveComponent* GetPawnBodyComponent(const UPrimitiveComponent* DisguiseBody) const;
-
-	// 메시 모양들을 Delta만큼 쓸어서 다른 캐릭터의 메시에 처음 막히는 지점을 구함 (0~1, 안 막히면 1)
+	// 변신한 몸(동물: Physics Asset 모양들 / 물체: 상자)을 Delta만큼 쓸어서 올라설 수 없는 다른 캐릭터에 처음 막히는 지점을 구함 (0~1, 안 막히면 1)
 	float SweepBodyAgainstPawns(const UPrimitiveComponent* Body, const FVector& Delta, FHitResult& OutHit) const;
 
-	// 낙하 중 캡슐이 다른 캐릭터의 메시 위에 닿는 지점을 구함 (0~1, 안 닿으면 1)
-	// 닿은 캐릭터가 올라설 수 없는 캐릭터면 OutUnclimbablePawn에 그 캐릭터를 돌려줌 (올라설 수 있는 캐릭터면 nullptr 그대로)
-	float SweepLanding(const FVector& Delta, FHitResult& OutHit, const APawn*& OutUnclimbablePawn) const;
+	// 변신한 몸이 CapsuleTransform에 있을 때 올라설 수 없는 다른 캐릭터에 겹친 깊이의 합 (cm, 안 겹쳤으면 0)
+	float GetPawnPenetrationDepth(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform) const;
 
-	// 올라설 수 없는 캐릭터 위에서 튕겨 낼 속도 (FromPawn 반대쪽으로 밀고 위로 띄움)
-	FVector GetKnockOffVelocityFrom(const AActor* FromPawn) const;
+	// Other가 내 몸(Body) 위에 서 있거나, 내가 Other 위에 서 있는가. 이런 캐릭터와는 서로 막지 않는다.
+	// 무브먼트 베이스가 그 몸이라는 것만으로는 부족하고, 발이 그 몸 높이의 절반보다 위에 있어야 한다. (IsStandingOnTop)
+	// 베이스만 보면 옆에서 겹친 캐릭터가 베이스로 잡히는 순간 이 몸이 그 캐릭터를 막지 않게 되어, 몸이 그대로 파고들어 그 캐릭터를 끌고 다닌다.
+	bool IsRidingOrCarrying(const APawn* Other, const UPrimitiveComponent* Body) const;
 
-	// 움직이는 플레이어 위에 서 있어서 떨어져야 하면, 튕겨 낼 속도를 구함 (아니면 false)
-	bool GetKnockOffVelocity(FVector& OutLaunchVelocity) const;
+	// Character의 발이 Base 바운드 높이의 절반보다 위에 있는가. 땅에 서서 옆에서 겹쳐 있으면 false
+	static bool IsStandingOnTop(const ACharacter* Character, const UPrimitiveComponent* Base);
 
 	// 캡슐이 CapsuleTransform에 있을 때의 검사 모양들
-	//  - 동물: Physics Asset 캡슐들. bExcludeLowShapes가 true면 발바닥 + IgnoreBodyHeight 보다 아래로 내려오는 캡슐(다리)을 제외 (벽 검사용)
-	//          false면 모든 캡슐 (캐릭터끼리 충돌용. 작은 동물은 몸 전체가 낮아서 제외하면 모양이 남지 않는다)
-	//  - 물체: 메시를 감싸는 상자 하나 (깊이 계산용)
+	//  - 동물: Physics Asset 캡슐/구/상자들. bExcludeLowShapes가 true면 발바닥 + IgnoreBodyHeight 보다 아래로 내려오는 모양(다리)을 제외 (벽 검사용)
+	//          false면 모든 모양 (캐릭터끼리 충돌용. 작은 동물은 몸 전체가 낮아서 제외하면 모양이 남지 않는다)
+	//  - 물체: 메시를 감싸는 상자 하나
+	//          bExcludeLowShapes가 true면 IgnoreBodyHeight만큼 들어 올린 상자 (벽 검사용)
+	//          false면 메시 바닥 면적 그대로 발바닥부터 PawnGuardHeight까지 올라가는, 똑바로 선 기둥 (캐릭터끼리 충돌용. 경사에 맞춰 메시가 기울어도 기울지 않는다)
 	void GetBodyShapes(const UPrimitiveComponent* Body, const FTransform& CapsuleTransform, bool bExcludeLowShapes, TArray<FBodyShape>& OutShapes) const;
 
 	// 캡슐이 CapsuleTransform에 있을 때 변신 메시가 벽에 박힌 깊이의 합 (cm, 안 박혔으면 0)
@@ -148,6 +177,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Body Collision", meta = (ClampMin = "0"))
 	float DepthTolerance = 1.f;
 
+	// 물체 변신의 몸이 올라설 수 없는 캐릭터와 부딪힐 때 쓰는 기둥의 높이(cm). 메시 바닥 면적 그대로 발바닥부터 이 높이까지 막는다.
+	// 사람 캡슐보다 조금 높게 둔다. 낮으면 작은 물체가 상대 발 밑이나 낮게 뛴 캐릭터 밑으로 들어갈 수 있다.
+	UPROPERTY(EditAnywhere, Category = "Body Collision", meta = (ClampMin = "0"))
+	float PawnGuardHeight = 180.f;
+
 	// 경사면에 맞춰 메시가 기울어지는 속도
 	UPROPERTY(EditAnywhere, Category = "Body Collision", meta = (ClampMin = "0"))
 	float SlopeTiltSpeed = 10.f;
@@ -156,21 +190,26 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Body Collision")
 	bool bDebugBodyCollision = false;
 
-	// 밟고 있는 플레이어가 움직이면 떨어질지 여부
-	UPROPERTY(EditAnywhere, Category = "Knock Off")
-	bool bKnockOffFromMovingPlayer;
+	// 올라설 수 없는 캐릭터 위에서 튕겨 날 때의 최대 수평 속도(cm/s)
+	// 엔진 기본은 달리기 속도의 85%라서 달리다 올라서면 너무 세게 튕겨 난다.
+	UPROPERTY(EditAnywhere, Category = "Jump Off", meta = (ClampMin = "0"))
+	float JumpOffMaxSpeed = 250.f;
 
-	// 밑 플레이어가 이 속도(cm/s)보다 빠르게 움직이면 "움직인다"고 본다. (정지 직전의 미세한 속도로 떨어지지 않게)
-	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "0", EditCondition = "bKnockOffFromMovingPlayer"))
-	float KnockOffBaseSpeed;
+	// 튕겨 날 때 위로 띄우는 최대 속도(cm/s). 엔진 기본은 점프 속도의 절반이다. 0이면 바로 다시 그 위에 올라서므로 0보다 커야 한다.
+	UPROPERTY(EditAnywhere, Category = "Jump Off", meta = (ClampMin = "1"))
+	float JumpOffMaxHopSpeed = 200.f;
 
-	// 튕겨 낼 때 밑 플레이어가 움직이는 반대 방향으로 미는 속도(cm/s). 밑 플레이어 위를 벗어날 만큼 커야 다시 올라서지 않는다.
-	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "0", EditCondition = "bKnockOffFromMovingPlayer"))
-	float KnockOffPushSpeed;
+	// 밑 플레이어가 변신을 풀 때 위에 선 캐릭터가 튕겨 나는 수평 속도(cm/s). (EjectFrom)
+	UPROPERTY(EditAnywhere, Category = "Eject", meta = (ClampMin = "0"))
+	float EjectSpeed = 350.f;
 
-	// 튕겨 낼 때 위로 띄우는 속도(cm/s). 0이면 바로 다시 밑 플레이어 위에 착지하므로 0보다 커야 한다.
-	UPROPERTY(EditAnywhere, Category = "Knock Off", meta = (ClampMin = "1", EditCondition = "bKnockOffFromMovingPlayer"))
-	float KnockOffHopSpeed;
+	// 튕겨 날 때 위로 띄우는 속도(cm/s). 새로 생긴 캡슐 위로 떨어지지 않고 바깥으로 벗어날 만큼 떠야 한다.
+	UPROPERTY(EditAnywhere, Category = "Eject", meta = (ClampMin = "1"))
+	float EjectHopSpeed = 250.f;
+
+	// 튕겨 나는 동안 변신을 푼 캐릭터를 이동에서 무시하는 시간(초). 튕겨 나 착지할 때까지의 시간보다 길어야 한다.
+	UPROPERTY(EditAnywhere, Category = "Eject", meta = (ClampMin = "0"))
+	float EjectIgnoreDuration = 1.f;
 
 private:
 	// 로컬 플레이어가 원하는 위치 고정 여부. 이동 재실행이 bWantsPositionLock을 덮어써도 영향받지 않도록 따로 둔다.
@@ -190,6 +229,30 @@ private:
 	// 지금 메시가 캡슐 기준으로 기울어져 있는 정도
 	FQuat SlopeTilt = FQuat::Identity;
 
-	// 이번 이동에서 위로 떨어진, 올라설 수 없는 캐릭터. 이동이 끝나면 그 캐릭터에서 튕겨 내고 비운다. (이동마다 새로 정하므로 서버/클라이언트 재실행에도 남지 않음)
-	TWeakObjectPtr<const APawn> UnclimbablePawnLandedOn;
+	// 캡슐이 이동에서 무시 중인, 겹쳐 있는 다른 캐릭터 (UpdateOverlappedPawnIgnores)
+	TSet<TWeakObjectPtr<const AActor>> IgnoredOverlappedPawns;
+
+	// 이번 이동을 시작할 때의 캡슐 Transform. 이동이 끝난 뒤 물체 몸이 다른 캐릭터에 새로 겹쳤는지 확인하는 데 쓴다.
+	FTransform TickStartTransform;
+	bool bHasTickStartTransform = false;
+
+	// 튕겨 나는 동안 이동에서 무시 중인 캐릭터와, 무시를 끝낼 시각 (EjectFrom)
+	TWeakObjectPtr<const AActor> EjectedFromActor;
+	double EjectIgnoreEndTime = 0.0;
+
+	// 진단 로그 (콘솔 NA.Collision.Log 0으로 끈다)
+	TWeakObjectPtr<const AActor> EjectLogActor;
+	double EjectLogEndTime = 0.0;
+	double NextEjectLogTime = 0.0;
+	double NextOverlapLogTime = 0.0;
+
+	// 동물 몸의 검사 모양에 쓰는, 메시의 기본 포즈(Reference Pose)에서 본마다의 컴포넌트 공간 Transform (GetBodyShapes). 메시가 바뀔 때만 다시 만든다.
+	mutable TWeakObjectPtr<const USkeletalMesh> RefPoseMesh;
+	mutable TArray<FTransform> RefPoseComponentSpace;
+
+	// 이번 이동에서 다른 캐릭터에 막혔는가. 막혀서 제자리에 서 있어도 걷기 애니메이션이 재생되도록 속도를 유지하는 데 쓴다.
+	bool bBlockedByPawn = false;
+
+	// 이번 이동에서 속도 계산(CalcVelocity)이 낸, 막히기 전의 속도
+	FVector IntendedVelocity = FVector::ZeroVector;
 };

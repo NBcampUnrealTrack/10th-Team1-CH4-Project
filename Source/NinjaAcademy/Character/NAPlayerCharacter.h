@@ -45,9 +45,17 @@ protected:
 	void UpdateCameraLag();
 
 public:
-	// 이동 시 캡슐과 함께 충돌 검사할 변신 메시 (변신 안 했으면 nullptr)
+	// 이동 시 캡슐과 함께 충돌 검사할 변신 몸 (사람 모습이면 캡슐이 충돌을 맡으므로 nullptr)
 	// 서버/클라 모두 같은 값이 나오도록 리플리케이트되는 값만 보고 판단
 	virtual UPrimitiveComponent* GetDisguiseBodyComponent() const;
+
+	// 다른 캐릭터가 이 캐릭터 위에 올라서 있을 수 있는가. 기본은 false: 올라서면 엔진이 튕겨 내서 미끄러지게 한다.
+	// 물체로 변신한 학생만 true (AStudentCharacter)
+	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
+
+protected:
+	// 지금 동물로 변신한 상태인가. 서버/클라 모두 같은 값이 나오도록 리플리케이트되는 값만 보고 판단
+	bool IsAnimalForm() const;
 
 protected:
 	virtual void SetActorComponentSetting();
@@ -85,11 +93,16 @@ public:
 	void DisablePawn();
 
 protected:
-	// 캐릭터끼리의 충돌 설정을 지금 상태에 맞게 적용한다. 서버와 모든 클라이언트가 같은 값으로 판정하도록, 복제된 상태(bIsSkeletalMeshVisible 등)만 보고 정한다.
-	//  - 캡슐: 다른 캐릭터와는 절대 충돌하지 않는다. (벽, 바닥 같은 월드만 막는다)
-	//  - 스켈레탈 메시: 캐릭터끼리의 충돌을 맡는다. 단, 물체 변신 중에는 스켈레탈 메시가 숨겨지므로 충돌도 끈다.
+	// 캐릭터끼리의 충돌 설정을 지금 모습에 맞게 적용한다. 서버와 모든 클라이언트가 같은 값으로 판정하도록, 복제된 상태(bIsSkeletalMeshVisible 등)만 보고 정한다.
+	//  - 사람 모습: 캡슐만 다른 캐릭터와 부딪힌다. (스켈레탈 메시는 Pawn을 무시)
+	//  - 동물 모습: 캡슐과 스켈레탈 메시(Physics Asset)가 부딪힌다.
+	//  - 물체 모습: 스켈레탈 메시가 숨겨지므로 충돌을 끄고, 캡슐도 다른 캐릭터를 무시한다. (스태틱 메시만 부딪힘)
 	// 변신 형태가 바뀌어 충돌 모양이 달라질 때마다 다시 호출한다.
 	virtual void ApplyBodyCollision();
+
+	// 새 캡슐에 몸이 겹쳤거나 이 캐릭터 위에 서 있던 다른 플레이어를 바깥쪽으로 튕겨 낸다. 물체 변신을 풀어서 캡슐이 다시 생길 때 부른다. (서버만)
+	// 탑의 밑 플레이어가 변신을 풀면 위 플레이어가 새 캡슐 안에 들어오는데, 겹친 채로 남지 않게 한다. (준비 시간에 서로 부딪히지 않는 교수↔학생은 제외)
+	void EjectOverlappingCharacters();
 
 protected:
 	/* Capsule Component & Skeletal Mesh Component */
