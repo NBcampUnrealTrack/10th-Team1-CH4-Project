@@ -13,6 +13,7 @@ class UInputAction;
 struct FInputActionValue;
 class AStudentCharacter;
 class ANAPlayerCharacter;
+class UCameraOcclusionComponent;
 
 UCLASS()
 class NINJAACADEMY_API ANAPlayerController : public APlayerController
@@ -86,6 +87,10 @@ public:
 private:
 	UPROPERTY()
 	TObjectPtr<ANAPlayerCharacter> NAPlayerCharacter;
+
+	// 카메라와 뷰 타깃 사이를 가리는 벽/소품을 반투명하게 만든다. 로컬 컨트롤러에서만 틱이 켜진다.
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NAPlayerController|Component", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UCameraOcclusionComponent> CameraOcclusionComponent;
 
 	UPROPERTY(Transient)
 	TObjectPtr<APlayerState> SpectateTarget; // 서버용. 현재 관전 대상

@@ -19,16 +19,16 @@
 #include "Core/NAPlayerState.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 #include "Manager/PlayerEventManager.h"
+#include "Manager/SessionManager.h"
 #include "Manager/UserSettingsManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
-#include "Manager/SessionManager.h"
-#include "HAL/PlatformApplicationMisc.h"
 
 namespace
 {
@@ -96,6 +96,7 @@ ANAPlayerCharacter::ANAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->TargetArmLength = 300.f;
 	SpringArm->bUsePawnControlRotation = true;
+	SpringArm->bDoCollisionTest = false; // 벽 뒤로 카메라가 넘어갈 수 있게 한다. 시야를 가리는 벽은 UCameraOcclusionComponent가 반투명 처리.
 	SpringArm->SetupAttachment(GetRootComponent());
 	SpringArm->CameraLagSpeed = 15.f; // 카메라 랙은 관전 대상(플레이어가 조종하지 않는 캐릭터)에만 켠다.
 
@@ -424,8 +425,7 @@ void ANAPlayerCharacter::EjectOverlappingCharacters()
 		{
 			const UCapsuleComponent* OtherCapsule = Other->GetCapsuleComponent();
 			const UPrimitiveComponent* OtherBody = Other->GetDisguiseBodyComponent();
-			bEject = (OtherCapsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && OtherCapsule->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape))
-				|| (OtherBody != nullptr && OtherBody->IsCollisionEnabled() && OtherBody->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape));
+			bEject = (OtherCapsule->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && OtherCapsule->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape)) || (OtherBody != nullptr && OtherBody->IsCollisionEnabled() && OtherBody->OverlapComponent(CapsuleLocation, CapsuleRotation, CapsuleShape));
 		}
 
 		// 진단 로그 (콘솔 NA.Collision.Log 0으로 끈다)
