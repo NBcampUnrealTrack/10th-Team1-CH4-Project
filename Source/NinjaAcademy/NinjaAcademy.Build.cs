@@ -12,7 +12,7 @@ public class NinjaAcademy : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[] {
         // Unreal default
-        "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+        "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "ApplicationCore",
 
         // UI
         "UMG", "Slate", "SlateCore",

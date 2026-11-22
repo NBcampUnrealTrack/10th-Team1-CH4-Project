@@ -819,10 +819,41 @@ void UNAUIManagerSubsystem::ShowDisguiseFail()
 	CurrentDisguiseFail->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification));
 
 	PC->GetWorldTimerManager().SetTimer(DisguiseFailTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-																							{
+	{
 		CurrentDisguiseFail->RemoveFromParent();
-		CurrentDisguiseFail = nullptr; }),
-										4.0f, false);
+		CurrentDisguiseFail = nullptr;
+	}), 4.0f, false);
+}
+
+void UNAUIManagerSubsystem::ShowSuccessCopyRoomCode()
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	APlayerController* PC = LocalPlayer ? LocalPlayer->GetPlayerController(LocalPlayer->GetWorld()) : nullptr;
+	if (PC == nullptr)
+	{
+		return;
+	}
+
+	if (CurrentSuccessCopyRoomCode)
+	{
+		CurrentSuccessCopyRoomCode->RemoveFromParent();
+	}
+
+	UIDataAsset->SuccessCopyRoomCodeClass.LoadSynchronous();
+
+	if (UIDataAsset->SuccessCopyRoomCodeClass.Get() == nullptr)
+	{
+		return;
+	}
+
+	CurrentSuccessCopyRoomCode = CreateWidget<UUserWidget>(PC, UIDataAsset->SuccessCopyRoomCodeClass.Get());
+	CurrentSuccessCopyRoomCode->AddToPlayerScreen(ToZOrder(ENAUILayer::Notification));
+
+	PC->GetWorldTimerManager().SetTimer(SuccessCopyRoomCodeTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		CurrentSuccessCopyRoomCode->RemoveFromParent();
+		CurrentSuccessCopyRoomCode = nullptr;
+	}), 2.0f, false);
 }
 
 void UNAUIManagerSubsystem::ShowByakuganNotice()

@@ -88,4 +88,8 @@ public:
 	// 각 단계(준비/시험)가 시작될 때 내 역할 및 목적을 알려주는 안내 배너
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UNAPhaseStartBannerWidget> PhaseStartBannerClass;
+
+	// 코드 복사 알림
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UUserWidget> SuccessCopyRoomCodeClass;
 };

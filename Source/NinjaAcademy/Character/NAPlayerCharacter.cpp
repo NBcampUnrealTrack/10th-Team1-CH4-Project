@@ -27,6 +27,8 @@
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundBase.h"
 #include "UI/NAUIManagerSubsystem.h"
+#include "Manager/SessionManager.h"
+#include "HAL/PlatformApplicationMisc.h"
 
 namespace
 {
@@ -174,6 +176,8 @@ void ANAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Triggered, this, &ACharacter::Jump);
 		EnhancedInput->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+
+		EnhancedInput->BindAction(CopyRoomCodeAction, ETriggerEvent::Started, this, &ANAPlayerCharacter::HandleCopyRoomCodeInput);
 	}
 }
 
@@ -678,6 +682,52 @@ void ANAPlayerCharacter::HandleToggleKeyGuideInput(const FInputActionValue& InVa
 	}
 
 	PlayerEventManager->ToggleKeyGuide();
+}
+
+void ANAPlayerCharacter::HandleCopyRoomCodeInput(const FInputActionValue& InValue)
+{
+	// 로비에서만 복사 가능
+	const ANAGameState* NAGameState = GetWorld()->GetGameState<ANAGameState>();
+	if (NAGameState == nullptr || NAGameState->GetGamePhase() != EGamePhase::Lobby)
+	{
+		return;
+	}
+
+	USessionManager* SessionManager = GetGameInstance()->GetSubsystem<USessionManager>();
+
+	if (SessionManager == nullptr)
+	{
+		return;
+	}
+
+	// 세션이 없으면(메뉴를 거치지 않은 PIE 등) 방 코드가 없으므로 복사/알림 안 함
+	FString RoomCode;
+	if (SessionManager->GetRoomCode(RoomCode) == false || RoomCode.IsEmpty())
+	{
+		return;
+	}
+
+	FPlatformApplicationMisc::ClipboardCopy(*RoomCode);
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!IsValid(PlayerController))
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!IsValid(LocalPlayer))
+	{
+		return;
+	}
+
+	UNAUIManagerSubsystem* UIManager = LocalPlayer->GetSubsystem<UNAUIManagerSubsystem>();
+	if (!IsValid(UIManager))
+	{
+		return;
+	}
+
+	UIManager->ShowSuccessCopyRoomCode();
 }
 
 void ANAPlayerCharacter::HandleExitInput(const FInputActionValue& InValue)
