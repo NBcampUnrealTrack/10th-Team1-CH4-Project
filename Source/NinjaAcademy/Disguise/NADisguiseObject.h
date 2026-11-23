@@ -21,10 +21,12 @@ public:
 	ANADisguiseObject();
 
 public:
-	virtual bool CanDisguise_Implementation(AActor* Player) const override;
+	virtual bool CanDisguise_Implementation(AActor* Player, FVector& OutLocation, FRotator& OutRotation) const override;
 	virtual UDisguiseDataAsset* GetDisguiseDataAsset_Implementation() const override;
 	virtual void HighlightActor() override;
 	virtual void UnHighlightActor() override;
+
+	FORCEINLINE UStaticMeshComponent* GetStaticMeshComponent() const { return StaticMesh; }
 
 protected:
 	virtual void BeginPlay() override;

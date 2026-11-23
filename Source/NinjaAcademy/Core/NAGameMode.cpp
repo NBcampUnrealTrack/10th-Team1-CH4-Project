@@ -15,6 +15,8 @@
 #include "Data/Enum/GameResult.h"
 #include "Data/Enum/RoleType.h"
 #include "Disguise/Spawn/DisguiseSpawnerBase.h"
+#include "Engine/PlayerStartPIE.h"
+#include "GameFramework/PlayerStart.h"
 #include "Manager/GameEventManager.h"
 #include "Manager/GameSettingManager.h"
 
@@ -59,6 +61,62 @@ void ANAGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewP
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
+AActor* ANAGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+	// Choose a player start
+	APlayerStart* FoundPlayerStart{};
+	UClass* PawnClass = GetDefaultPawnClassForController(Player);
+	APawn* PawnToFit = PawnClass ? PawnClass->GetDefaultObject<APawn>() : nullptr;
+	TArray<APlayerStart*> UnOccupiedStartPoints{};
+	TArray<APlayerStart*> OccupiedStartPoints{};
+
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return nullptr;
+	}
+
+	for (TActorIterator<APlayerStart> It(World); It; ++It)
+	{
+		APlayerStart* PlayerStart = *It;
+
+		if (IsValid(PlayerStart) && PlayerStart->IsA<APlayerStartPIE>())
+		{
+			// Always prefer the first "Play from Here" PlayerStart, if we find one while in PIE mode
+			FoundPlayerStart = PlayerStart;
+			break;
+		}
+		else
+		{
+			FVector ActorLocation = PlayerStart->GetActorLocation();
+			const FRotator ActorRotation = PlayerStart->GetActorRotation();
+
+			if (!World->EncroachingBlockingGeometry(PawnToFit, ActorLocation, ActorRotation))
+			{
+				UnOccupiedStartPoints.Add(PlayerStart);
+			}
+			else if (World->FindTeleportSpot(PawnToFit, ActorLocation, ActorRotation))
+			{
+				OccupiedStartPoints.Add(PlayerStart);
+			}
+		}
+	}
+
+	if (FoundPlayerStart == nullptr)
+	{
+		if (UnOccupiedStartPoints.Num() > 0)
+		{
+			FoundPlayerStart = UnOccupiedStartPoints[FMath::RandRange(0, UnOccupiedStartPoints.Num() - 1)];
+		}
+		else if (OccupiedStartPoints.Num() > 0)
+		{
+			FoundPlayerStart = OccupiedStartPoints[FMath::RandRange(0, OccupiedStartPoints.Num() - 1)];
+		}
+	}
+
+	return FoundPlayerStart;
+}
+
 bool ANAGameMode::CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget)
 {
 	const ANAPlayerState* NAPS = Cast<ANAPlayerState>(ViewTarget);
@@ -98,6 +156,21 @@ void ANAGameMode::InitGameState()
 
 	// NAGameState 초기화
 	NAGameState = GetGameState<ANAGameState>();
+
+	if (IsValid(NAGameState) == true)
+	{
+		if (UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>())
+		{
+			// 최대 플레이어 수 반영
+			NAGameState->SetMaxPlayerCount(GameSettingManager->GetMaxPlayerCount());
+
+			// 합격 최소 점수 반영
+			NAGameState->SetMinPassScore(GameSettingManager->GetMinPassScore());
+
+			// 게임 셋팅
+			NAGameState->SetEditableData(GameSettingManager->GetEditableData());
+		}
+	}
 }
 
 UGameEventManager* ANAGameMode::GetGameEventManager()
@@ -162,7 +235,7 @@ void ANAGameMode::StartPreparation()
 
 	// 게임 준비 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PreparationDuration;
+	const double PreparationEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPreparationDuration();
 	NAGameState->SetPreparationEndServerTime(PreparationEndServerTime);
 
 	// Preparation 타이머 업데이트
@@ -170,7 +243,7 @@ void ANAGameMode::StartPreparation()
 		PreparationTimerHandle,
 		this,
 		&ThisClass::HandlePreparationTimerExpired,
-		GameSettingManager->PreparationDuration,
+		GameSettingManager->GetPreparationDuration(),
 		false);
 }
 
@@ -204,7 +277,7 @@ void ANAGameMode::AssignPlayerRoles()
 
 	// 목표 교수 수
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const int32 TargetProfessorCount = GameSettingManager->TargetProfessorCount;
+	const int32 TargetProfessorCount = GameSettingManager->GetTargetProfessorCount();
 
 	// 역할 할당
 	for (int32 Index = 0; Index < PlayerControllers.Num(); ++Index)
@@ -233,9 +306,12 @@ void ANAGameMode::StartPlayPhase()
 	// Play 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Play);
 
+	// Teleport Professors to PlayerStart location
+	TeleportProfessorToStartLocation();
+
 	// 게임 플레이 종료 서버 시각 설정
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
-	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->PlayDuration;
+	const double PlayEndServerTime = NAGameState->GetServerWorldTimeSeconds() + GameSettingManager->GetPlayDuration();
 	NAGameState->SetPlayEndServerTime(PlayEndServerTime);
 
 	// Play 타이머 업데이트
@@ -243,8 +319,42 @@ void ANAGameMode::StartPlayPhase()
 		PlayTimerHandle,
 		this,
 		&ThisClass::HandlePlayTimerExpired,
-		GameSettingManager->PlayDuration,
+		GameSettingManager->GetPlayDuration(),
 		false);
+}
+
+void ANAGameMode::TeleportProfessorToStartLocation()
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	for (TActorIterator<AProfessorCharacter> It(World); It; ++It)
+	{
+		AProfessorCharacter* Professor = *It;
+		if (!IsValid(Professor))
+		{
+			continue;
+		}
+
+		AController* Controller = Professor->GetController();
+		if (!IsValid(Controller))
+		{
+			continue;
+		}
+
+		AActor* PlayerStart = ChoosePlayerStart_Implementation(Controller);
+		if (!IsValid(PlayerStart))
+		{
+			continue;
+		}
+
+		const FVector Location = PlayerStart->GetActorLocation();
+		FRotator Rotation = PlayerStart->GetActorRotation();
+		Professor->TeleportTo(Location, Rotation);
+	}
 }
 
 void ANAGameMode::HandlePlayTimerExpired()
@@ -261,6 +371,16 @@ void ANAGameMode::HandleGameFinished()
 
 	// Finished 단계 설정
 	NAGameState->SetGamePhase(EGamePhase::Finished);
+
+	// 결과 화면에 최종 점수나 생존 여부 등의 정보가 동시에 반영되도록 PlayerState를 Finished와 함께 즉시 복제
+	NAGameState->ForceNetUpdate();
+	for (APlayerState* PlayerState : NAGameState->PlayerArray)
+	{
+		if (IsValid(PlayerState))
+		{
+			PlayerState->ForceNetUpdate();
+		}
+	}
 
 	// 모든 교수의 PlayerState
 	TArray<ANAPlayerState*> ProfessorPlayerStates;
@@ -319,11 +439,40 @@ void ANAGameMode::HandleGameFinished()
 										 : EGameResult::Victory);
 	}
 
-	// TODO: 모두 복귀 준비 완료 or 일정 시간 뒤 진행
-	// TEMP: 10초 뒤 로비 복귀
-	constexpr float ResultDisplayDuration = 10.0f;
+	// 결과 화면 표시 대기 시간이 지나면 모든 클라이언트에 결과 화면 표시를 알림
+	if (ResultScreenDelay > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(
+			ResultScreenTimerHandle,
+			this,
+			&ThisClass::HandleResultScreenTimerExpired,
+			ResultScreenDelay,
+			false);
+	}
+	else
+	{
+		HandleResultScreenTimerExpired();
+	}
+}
+
+void ANAGameMode::HandleResultScreenTimerExpired()
+{
+	// 모든 클라이언트에 결과 화면 표시 이벤트 송출
+	NAGameState->MulticastShowResultScreen();
+
+	// 로비 복귀 대기 시간
+	float ReturnToLobbyDelay = 10.f;
+
+	// 대기 시간이 지난 후 자동으로 로비 복귀
 	GetWorldTimerManager().SetTimer(
-		ReturnToLobbyTimerHandle, this, &ThisClass::ReturnToLobby, ResultDisplayDuration, false);
+		ReturnToLobbyTimerHandle,
+		this,
+		&ThisClass::ReturnToLobby,
+		ReturnToLobbyDelay,
+		false);
+
+	// 결과 화면에 로비 복귀까지 남은 시간을 표시할 수 있도록 복귀 서버 시각을 알림
+	NAGameState->SetReturnToLobbyServerTime(NAGameState->GetServerWorldTimeSeconds() + ReturnToLobbyDelay);
 }
 
 bool ANAGameMode::IsPassingScore(int32 Score) const
@@ -331,7 +480,7 @@ bool ANAGameMode::IsPassingScore(int32 Score) const
 	UGameSettingManager* GameSettingManager = GetGameInstance()->GetSubsystem<UGameSettingManager>();
 
 	// 합격 최소 점수
-	const int32 MinPassScore = GameSettingManager->MinPassScore;
+	const int32 MinPassScore = GameSettingManager->GetMinPassScore();
 
 	return Score >= MinPassScore;
 }
@@ -349,12 +498,17 @@ void ANAGameMode::SwitchSpectatorsWatching(const APlayerState* LostTarget)
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		ANAPlayerController* NAPC = Cast<ANAPlayerController>(It->Get());
-		if (!NAPC || !NAPC->IsInState(NAME_Spectating) || NAPC->GetSpectateTarget() != LostTarget)
+		if (!NAPC || !NAPC->IsInState(NAME_Spectating))
 		{
 			continue;
 		}
+		if (NAPC->GetSpectateTarget() != LostTarget) // 현재 관전중인 플레이어가 사망한 게 아니라면 버튼 활성화만 갱신
+		{
+			NAPC->JudgeCanSwitchViewTarget();
+			continue;
+		}
 
-		NAPC->SwitchSpectateTarget(1);
+		NAPC->SwitchSpectateTarget(1); // 현재 관전중인 플레이어가 사망했다면 다음 플레이어 시점으로 넘어감
 	}
 }
 
@@ -374,6 +528,9 @@ void ANAGameMode::HandleGameEndRequested(EGameEndReason Reason)
 		*UEnum::GetValueAsString(Reason),
 		static_cast<int32>(Reason));
 
+	// 종료 사유 설정 (Finished 단계와 함께 클라이언트에 전달되도록 단계 설정 전에 정함)
+	NAGameState->SetGameEndReason(Reason);
+
 	HandleGameFinished();
 }
 
@@ -382,11 +539,7 @@ void ANAGameMode::StartSpawnDisguiseActors()
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("SpawnStart !")));
 	for (TActorIterator<ADisguiseSpawnerBase> It(GetWorld()); It; ++It)
 	{
-		ADisguiseSpawnerBase* Spawner = *It;
-		if (Spawner)
-		{
-			Spawner->StartSpawn();
-		}
+		It->StartSpawn();
 	}
 }
 

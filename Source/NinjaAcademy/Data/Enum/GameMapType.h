@@ -8,5 +8,5 @@ UENUM()
 enum class EGameMapType : uint8
 {
 	None,    // 미선택
-	Default, // 기본 맵
+	OpenCourtyard, // 아카데미 안뜰 (L_Ninja101_OpenCourtyard)
 };

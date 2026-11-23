@@ -1,0 +1,1518 @@
+{
+  "map": "/Game/NinjaAcademy/Maps/L_Ninja101_OpenCourtyard.L_Ninja101_OpenCourtyard",
+  "scope": "훈련장 입구 변경 전 레벨에 배치된 변신용 스포너 전수 기록",
+  "actorCount": 2646,
+  "spawnerCount": 8,
+  "fixedDisguiseActors": [],
+  "otherPlacedActors": "훈련장에 BP_TrainingDummy 6개가 직접 배치되어 있음",
+  "spawnTiming": "서버 GameMode.BeginPlay에서 준비 단계 시작 시 1회. 기존 스포너 자체 재생성 없음.",
+  "spawnLimits": "개수는 DataTable 설정값. 바닥, 충돌, 동물 내비메시 검사 실패로 실제 수는 적을 수 있음.",
+  "animalMovement": "스폰 박스는 시작 위치만 제한. 순찰은 현재 위치를 기준으로 NavMesh에서 목적지를 샘플링하며 코드 기본 반경은 500cm.",
+  "spawners": [
+    {
+      "area": "정원 동쪽",
+      "label": "PW spawner Garden east objects",
+      "kind": "object",
+      "centerCm": [
+        27325.0,
+        5340.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        925.0,
+        1300.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseObjectSpawnTable.DT_DisguiseObjectSpawnTable",
+      "rows": [
+        {
+          "row": "Object_Gardenlamp",
+          "actor": "BP_Gardenlamp_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Object_Bench",
+          "actor": "BP_Bench_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "정원 북서쪽",
+      "label": "PW spawner Garden NW objects",
+      "kind": "object",
+      "centerCm": [
+        25525.0,
+        4715.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        775.0,
+        675.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseObjectSpawnTable.DT_DisguiseObjectSpawnTable",
+      "rows": [
+        {
+          "row": "Object_Plantpot",
+          "actor": "BP_Plantpot_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "식사 구역",
+      "label": "PW spawner Tables objects",
+      "kind": "object",
+      "centerCm": [
+        25600.0,
+        7540.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        2850.0,
+        450.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseObjectSpawnTable.DT_DisguiseObjectSpawnTable",
+      "rows": [
+        {
+          "row": "Object_Table",
+          "actor": "BP_Table_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Object_Banana",
+          "actor": "BP_Banana_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Object_Watermelon",
+          "actor": "BP_Watermelon_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Object_Apple",
+          "actor": "BP_Apple_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "창고",
+      "label": "PW spawner Storage objects",
+      "kind": "object",
+      "centerCm": [
+        23500.0,
+        4640.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        750.0,
+        2150.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseObjectSpawnTable.DT_DisguiseObjectSpawnTable",
+      "rows": [
+        {
+          "row": "Object_Box",
+          "actor": "BP_Box_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Object_Calabash",
+          "actor": "BP_Calabash_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "훈련장",
+      "label": "PW spawner Training objects",
+      "kind": "object",
+      "centerCm": [
+        27400.0,
+        3040.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        2850.0,
+        550.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseObjectSpawnTable.DT_DisguiseObjectSpawnTable",
+      "rows": [
+        {
+          "row": "Object_Spear",
+          "actor": "BP_Spear_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "동물 우리",
+      "label": "PW spawner Paddock animals",
+      "kind": "animal",
+      "centerCm": [
+        29500.0,
+        5940.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        750.0,
+        2050.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseAnimalSpawnTable.DT_DisguiseAnimalSpawnTable",
+      "rows": [
+        {
+          "row": "Animal_Chicken",
+          "actor": "BP_Chicken_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Animal_Dog",
+          "actor": "BP_Dog_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        },
+        {
+          "row": "Animal_Horse",
+          "actor": "BP_Horse_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "정원 동쪽",
+      "label": "PW spawner Garden ducks",
+      "kind": "animal",
+      "centerCm": [
+        27325.0,
+        5340.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        925.0,
+        1300.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseAnimalSpawnTable.DT_DisguiseAnimalSpawnTable",
+      "rows": [
+        {
+          "row": "Animal_Duck",
+          "actor": "BP_Duck_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    },
+    {
+      "area": "훈련장",
+      "label": "PW spawner Training cats",
+      "kind": "animal",
+      "centerCm": [
+        27400.0,
+        3040.0,
+        2555.0
+      ],
+      "halfExtentCm": [
+        2850.0,
+        550.0,
+        60.0
+      ],
+      "yawDegrees": 0.0,
+      "spawnTable": "/Game/NinjaAcademy/Disguise/DataAsset/DT_DisguiseAnimalSpawnTable.DT_DisguiseAnimalSpawnTable",
+      "rows": [
+        {
+          "row": "Animal_Cat",
+          "actor": "BP_Cat_C",
+          "minPerMatch": 3,
+          "maxPerMatch": 5,
+          "canDisguise": true
+        }
+      ]
+    }
+  ],
+  "trainingEntranceTrial": {
+    "entry": "정원에서 들어오는 주 출입구 (26700, 3619)",
+    "bench": {
+      "label": "Training Entrance - Bench",
+      "actor": "BP_Bench_C",
+      "worldPivotCm": [
+        26226.0,
+        3535.0,
+        2485.5
+      ],
+      "yawDegrees": 180.0,
+      "canDisguise": true,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "meshSizeCm": [
+        179.68,
+        96.98,
+        118.8
+      ]
+    },
+    "boxSpawner": "Training Entrance - Box Layouts",
+    "boxActor": "BP_Box_C",
+    "spawnTiming": "서버가 준비 단계 시작 시 충돌 없는 배치안 하나를 선택",
+    "layouts": [
+      {
+        "id": "A",
+        "description": "벤치 끝 1개",
+        "boxWorldPivotsCm": [
+          [
+            26072.0,
+            3525.0,
+            2485.5
+          ]
+        ],
+        "entranceCapsuleTraceClear": true
+      },
+      {
+        "id": "B",
+        "description": "벤치 옆에 나란히 2개",
+        "boxWorldPivotsCm": [
+          [
+            26072.0,
+            3525.0,
+            2485.5
+          ],
+          [
+            25932.0,
+            3525.0,
+            2485.5
+          ]
+        ],
+        "entranceCapsuleTraceClear": true
+      },
+      {
+        "id": "C",
+        "description": "벤치 끝과 입구 칸막이 옆 모서리에 1개씩",
+        "boxWorldPivotsCm": [
+          [
+            26072.0,
+            3525.0,
+            2485.5
+          ],
+          [
+            27002.0,
+            3525.0,
+            2485.5
+          ]
+        ],
+        "entranceCapsuleTraceClear": true
+      }
+    ],
+    "listenServerPie": [
+      {
+        "layout": "A",
+        "random": false,
+        "hostBoxes": 1,
+        "clientBoxes": 1,
+        "boxAcceptsDisguise": true
+      },
+      {
+        "layout": "B",
+        "random": false,
+        "hostBoxes": 2,
+        "clientBoxes": 2,
+        "boxAcceptsDisguise": true
+      },
+      {
+        "layout": "C",
+        "random": false,
+        "hostBoxes": 2,
+        "clientBoxes": 2,
+        "boxAcceptsDisguise": true
+      },
+      {
+        "layout": "C",
+        "random": true,
+        "hostBoxes": 2,
+        "clientBoxes": 2,
+        "boxAcceptsDisguise": true
+      }
+    ],
+    "standalonePie": {
+      "layout": "A",
+      "boxes": 1,
+      "benchScale": 1.0
+    }
+  },
+  "trainingSpearRacks": {
+    "spawner": "Training - Spear Racks",
+    "rackLabels": [
+      "OC Training entrance offset screen3",
+      "OC Training entrance offset screen2"
+    ],
+    "object": "BP_Spear_C",
+    "spawnTiming": "준비 단계 시작 시 서버가 네 배치안 중 하나를 선택",
+    "layouts": [
+      {
+        "left": 1,
+        "right": 2,
+        "spears": [
+          {
+            "rack": 0,
+            "pivot": [
+              25672.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27532.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27802.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          }
+        ]
+      },
+      {
+        "left": 2,
+        "right": 2,
+        "spears": [
+          {
+            "rack": 0,
+            "pivot": [
+              25537.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 0,
+            "pivot": [
+              25807.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27532.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27802.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          }
+        ]
+      },
+      {
+        "left": 3,
+        "right": 2,
+        "spears": [
+          {
+            "rack": 0,
+            "pivot": [
+              25537.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 0,
+            "pivot": [
+              25672.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 0,
+            "pivot": [
+              25807.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27532.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27802.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          }
+        ]
+      },
+      {
+        "left": 2,
+        "right": 3,
+        "spears": [
+          {
+            "rack": 0,
+            "pivot": [
+              25537.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 0,
+            "pivot": [
+              25807.932,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27532.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27667.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          },
+          {
+            "rack": 1,
+            "pivot": [
+              27802.082,
+              2571.299,
+              2616.024
+            ],
+            "pitch": -85.0,
+            "yaw": 90.0,
+            "floorCm": 2485.0
+          }
+        ]
+      }
+    ],
+    "listenServerPie": [
+      {
+        "left": 1,
+        "right": 2,
+        "clientMatched": true,
+        "random": false
+      },
+      {
+        "left": 2,
+        "right": 2,
+        "clientMatched": true,
+        "random": false
+      },
+      {
+        "left": 3,
+        "right": 2,
+        "clientMatched": true,
+        "random": false
+      },
+      {
+        "left": 2,
+        "right": 3,
+        "clientMatched": true,
+        "random": false
+      },
+      {
+        "left": 2,
+        "right": 3,
+        "clientMatched": true,
+        "random": true
+      }
+    ]
+  },
+  "gardenPropLayouts": {
+    "map": "/Game/NinjaAcademy/Maps/L_Ninja101_OpenCourtyard",
+    "decorationLanternsReplaced": 4,
+    "lightsPreserved": 25,
+    "groups": {
+      "Gardenlamp": {
+        "spawner": "Garden - Lantern Layouts",
+        "cases": [
+          [
+            {
+              "name": "NW",
+              "pivot": [
+                24850.0,
+                4080.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "NE",
+              "pivot": [
+                28150.0,
+                4080.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "SW",
+              "pivot": [
+                24800.0,
+                6603.0,
+                2485.799
+              ],
+              "yaw": 0,
+              "floorCm": 2484.999
+            }
+          ],
+          [
+            {
+              "name": "NW",
+              "pivot": [
+                24850.0,
+                4080.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "SW",
+              "pivot": [
+                24800.0,
+                6603.0,
+                2485.799
+              ],
+              "yaw": 0,
+              "floorCm": 2484.999
+            },
+            {
+              "name": "SE",
+              "pivot": [
+                28150.0,
+                6540.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            }
+          ],
+          [
+            {
+              "name": "NW",
+              "pivot": [
+                24850.0,
+                4080.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "NE",
+              "pivot": [
+                28150.0,
+                4080.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "SW",
+              "pivot": [
+                24800.0,
+                6603.0,
+                2485.799
+              ],
+              "yaw": 0,
+              "floorCm": 2484.999
+            },
+            {
+              "name": "SE",
+              "pivot": [
+                28150.0,
+                6540.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            }
+          ]
+        ]
+      },
+      "Bench": {
+        "spawner": "Garden - Bench Layouts",
+        "cases": [
+          [
+            {
+              "name": "N",
+              "pivot": [
+                28165.0,
+                4355.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "S",
+              "pivot": [
+                28165.0,
+                6085.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            }
+          ],
+          [
+            {
+              "name": "N",
+              "pivot": [
+                28165.0,
+                4355.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "M",
+              "pivot": [
+                28160.0,
+                5590.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "S",
+              "pivot": [
+                28165.0,
+                6085.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            }
+          ],
+          [
+            {
+              "name": "N2",
+              "pivot": [
+                28204.0,
+                4710.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "M2",
+              "pivot": [
+                28175.0,
+                5660.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "S",
+              "pivot": [
+                28165.0,
+                6085.0,
+                2485.8
+              ],
+              "yaw": 90,
+              "floorCm": 2485.0
+            }
+          ]
+        ]
+      },
+      "Plantpot": {
+        "spawner": "Garden - Planter Layouts",
+        "cases": [
+          [
+            {
+              "name": "N1",
+              "pivot": [
+                25448.0,
+                4100.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "N2",
+              "pivot": [
+                25672.0,
+                4090.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "W1",
+              "pivot": [
+                24878.0,
+                4827.0,
+                2485.799
+              ],
+              "yaw": 90,
+              "floorCm": 2484.999
+            }
+          ],
+          [
+            {
+              "name": "N2",
+              "pivot": [
+                25672.0,
+                4090.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "W1",
+              "pivot": [
+                24878.0,
+                4827.0,
+                2485.799
+              ],
+              "yaw": 90,
+              "floorCm": 2484.999
+            },
+            {
+              "name": "W2",
+              "pivot": [
+                24885.0,
+                5033.0,
+                2485.799
+              ],
+              "yaw": 90,
+              "floorCm": 2484.999
+            }
+          ],
+          [
+            {
+              "name": "N1",
+              "pivot": [
+                25448.0,
+                4100.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "N2",
+              "pivot": [
+                25672.0,
+                4090.0,
+                2485.8
+              ],
+              "yaw": 0,
+              "floorCm": 2485.0
+            },
+            {
+              "name": "W1",
+              "pivot": [
+                24878.0,
+                4827.0,
+                2485.799
+              ],
+              "yaw": 90,
+              "floorCm": 2484.999
+            },
+            {
+              "name": "W2",
+              "pivot": [
+                24885.0,
+                5033.0,
+                2485.799
+              ],
+              "yaw": 90,
+              "floorCm": 2484.999
+            }
+          ]
+        ]
+      }
+    },
+    "protectedRouteBoundsCm": [
+      [
+        26265,
+        26940,
+        3965,
+        4190
+      ],
+      [
+        26330,
+        26670,
+        4190,
+        6685
+      ],
+      [
+        24700,
+        28300,
+        5180,
+        5380
+      ],
+      [
+        26270,
+        26735,
+        5400,
+        6600
+      ]
+    ],
+    "spawnTiming": "준비 단계에서 지정 자리 배치를 먼저 생성하고 자유 스폰을 시작",
+    "listenServerPie": [
+      {
+        "index": 0,
+        "random": false,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "NE",
+            "SW"
+          ],
+          "Bench": [
+            "N",
+            "S"
+          ],
+          "Plantpot": [
+            "N1",
+            "N2",
+            "W1"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 3
+      },
+      {
+        "index": 1,
+        "random": false,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "SW",
+            "SE"
+          ],
+          "Bench": [
+            "N",
+            "M",
+            "S"
+          ],
+          "Plantpot": [
+            "N2",
+            "W1",
+            "W2"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 3
+      },
+      {
+        "index": 2,
+        "random": false,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "NE",
+            "SW",
+            "SE"
+          ],
+          "Bench": [
+            "N2",
+            "M2",
+            "S"
+          ],
+          "Plantpot": [
+            "N1",
+            "N2",
+            "W1",
+            "W2"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 3
+      },
+      {
+        "index": 3,
+        "random": true,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "SW",
+            "SE"
+          ],
+          "Bench": [
+            "N",
+            "S"
+          ],
+          "Plantpot": [
+            "N1",
+            "N2",
+            "W1",
+            "W2"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 4
+      },
+      {
+        "index": 4,
+        "random": true,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "SW",
+            "SE"
+          ],
+          "Bench": [
+            "N",
+            "S"
+          ],
+          "Plantpot": [
+            "N2",
+            "W1",
+            "W2"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 5
+      },
+      {
+        "index": 5,
+        "random": true,
+        "slots": {
+          "Gardenlamp": [
+            "NW",
+            "NE",
+            "SW"
+          ],
+          "Bench": [
+            "N",
+            "S"
+          ],
+          "Plantpot": [
+            "N1",
+            "N2",
+            "W1",
+            "W2"
+          ]
+        },
+        "matchingClient": true,
+        "ducks": 5
+      }
+    ]
+  },
+  "diningAndStoragePropLayouts": {
+    "map": "/Game/NinjaAcademy/Maps/L_Ninja101_OpenCourtyard",
+    "groups": {
+      "Table": {
+        "spawner": "Dining - Table Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                26320.0,
+                7430.0,
+                2485.999
+              ],
+              "yaw": 0.0,
+              "support": null
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                26720.0,
+                7455.0,
+                2486.0
+              ],
+              "yaw": 0.0,
+              "support": null
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                26320.0,
+                7430.0,
+                2485.999
+              ],
+              "yaw": 0.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                26720.0,
+                7455.0,
+                2486.0
+              ],
+              "yaw": 0.0,
+              "support": null
+            }
+          ]
+        ]
+      },
+      "Apple": {
+        "spawner": "Dining - Apple Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                25025.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            },
+            {
+              "pivotCm": [
+                27665.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                25049.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                25049.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            },
+            {
+              "pivotCm": [
+                27689.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            }
+          ]
+        ]
+      },
+      "Banana": {
+        "spawner": "Dining - Banana Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                25180.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                25204.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            },
+            {
+              "pivotCm": [
+                27820.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                27844.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            }
+          ]
+        ]
+      },
+      "Watermelon": {
+        "spawner": "Dining - Watermelon Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                25335.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            },
+            {
+              "pivotCm": [
+                27975.0,
+                7380.0,
+                2577.0
+              ],
+              "yaw": 0.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                27999.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                25359.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            },
+            {
+              "pivotCm": [
+                27999.0,
+                7390.0,
+                2577.0
+              ],
+              "yaw": 12.0,
+              "support": "OC Dining long table"
+            }
+          ]
+        ]
+      },
+      "Box": {
+        "spawner": "Storage - Box Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                22890.0,
+                4480.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                22890.0,
+                4640.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                24015.0,
+                6355.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                22890.0,
+                4480.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                24035.0,
+                4220.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                24015.0,
+                6355.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                22895.0,
+                6580.0,
+                2486.0
+              ],
+              "yaw": 0.0,
+              "support": null
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                22890.0,
+                4640.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                24035.0,
+                4220.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            },
+            {
+              "pivotCm": [
+                24015.0,
+                6355.0,
+                2486.0
+              ],
+              "yaw": 90.0,
+              "support": null
+            }
+          ]
+        ]
+      },
+      "Calabash": {
+        "spawner": "Storage - Calabash Layouts",
+        "cases": [
+          [
+            {
+              "pivotCm": [
+                22856.0,
+                4140.0,
+                2591.0
+              ],
+              "yaw": -10.0,
+              "support": "OC Storage crate"
+            },
+            {
+              "pivotCm": [
+                23044.0,
+                6380.0,
+                2591.0
+              ],
+              "yaw": 15.0,
+              "support": "OC Storage crate"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                22856.0,
+                4140.0,
+                2591.0
+              ],
+              "yaw": -10.0,
+              "support": "OC Storage crate"
+            },
+            {
+              "pivotCm": [
+                22944.0,
+                4140.0,
+                2591.0
+              ],
+              "yaw": 15.0,
+              "support": "OC Storage crate"
+            },
+            {
+              "pivotCm": [
+                23044.0,
+                6380.0,
+                2591.0
+              ],
+              "yaw": 15.0,
+              "support": "OC Storage crate"
+            }
+          ],
+          [
+            {
+              "pivotCm": [
+                22944.0,
+                4140.0,
+                2591.0
+              ],
+              "yaw": 15.0,
+              "support": "OC Storage crate"
+            },
+            {
+              "pivotCm": [
+                22956.0,
+                6380.0,
+                2591.0
+              ],
+              "yaw": -10.0,
+              "support": "OC Storage crate"
+            },
+            {
+              "pivotCm": [
+                23044.0,
+                6380.0,
+                2591.0
+              ],
+              "yaw": 15.0,
+              "support": "OC Storage crate"
+            }
+          ]
+        ]
+      }
+    },
+    "replacedStorageCrates": 4,
+    "spawnTiming": "준비 단계에서 서버가 소품 종류별 배치안 하나를 선택"
+  }
+}

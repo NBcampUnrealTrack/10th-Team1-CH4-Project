@@ -4,7 +4,10 @@
 
 #include "OnlineSubsystem.h"
 
+#include "Core/NALobbyStringCodec.h"
+#include "Core/NARoomCodeRule.h"
 #include "Engine/Engine.h"
+#include "Misc/App.h"
 #include "Online/OnlineSessionNames.h"
 
 void USessionManager::Initialize(FSubsystemCollectionBase& Collection)
@@ -137,7 +140,7 @@ void USessionManager::FinishSessionOperation()
 	CurrentOperation = ESessionOperation::None;
 }
 
-bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
+bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate, const FString& HostNickname)
 {
 	if (SessionInterface.IsValid() == false)
 	{
@@ -174,7 +177,31 @@ bool USessionManager::CreateSession(int32 MaxPlayers, bool bIsPrivate)
 	SessionSettings.bAllowInvites = true;
 	SessionSettings.bUsesPresence = true;
 	SessionSettings.bUseLobbiesIfAvailable = true;
-	SessionSettings.bAllowJoinViaPresence = !bIsPrivate;
+
+	// 비밀방도 방 코드로 검색되어야 하므로 공개 여부와 관계없이 검색 가능한 로비로 생성
+	// (bAllowInvites && !bAllowJoinViaPresence 조합은 Steam에서 검색되지 않는 Private 로비가 됨)
+	SessionSettings.bAllowJoinViaPresence = true;
+
+	// 게임 식별 값. 검색 시 이 값이 같은 로비만 받도록 필터로 사용
+	SessionSettings.Set(
+		SETTING_GAMEID,
+		GetGameId(),
+		EOnlineDataAdvertisementType::ViaOnlineService);
+
+	// 방 코드 생성. ViaOnlineService로 지정해야 Steam 로비 데이터에 올라가 검색 필터에 걸림
+	const FString RoomCode = NARoomCodeRule::Generate();
+
+	SessionSettings.Set(
+		SETTING_ROOMCODE,
+		RoomCode,
+		EOnlineDataAdvertisementType::ViaOnlineService);
+
+	// 방장 닉네임. Steam 프로필 이름 대신 게임 닉네임을 방 목록에 표시하기 위해 사용
+	// 한글 등이 깨지지 않도록 Base64로 인코딩해 저장 (GetHostNickname으로 복원)
+	SessionSettings.Set(
+		SETTING_HOSTNICKNAME,
+		NALobbyStringCodec::Encode(HostNickname),
+		EOnlineDataAdvertisementType::ViaOnlineService);
 
 	CreateSessionDelegateHandle =
 		SessionInterface->AddOnCreateSessionCompleteDelegate_Handle(
@@ -200,6 +227,44 @@ bool USessionManager::FindSessions()
 {
 	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] FindSessions Called"));
 
+	return StartFindSessions(FString());
+}
+
+bool USessionManager::FindSessionsByRoomCode(const FString& RoomCode)
+{
+	UE_LOG(LogTemp, Warning, TEXT("[SessionManager] FindSessionsByRoomCode Called: %s"), *RoomCode);
+
+	if (NARoomCodeRule::IsValidCode(RoomCode) == false)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[SessionManager] Invalid room code."));
+
+		return false;
+	}
+
+	return StartFindSessions(RoomCode);
+}
+
+FString USessionManager::GetGameId()
+{
+	return FApp::GetProjectName();
+}
+
+bool USessionManager::GetHostNickname(const FOnlineSessionSettings& Settings, FString& OutHostNickname)
+{
+	OutHostNickname.Reset();
+
+	FString EncodedHostNickname;
+
+	if (Settings.Get(SETTING_HOSTNICKNAME, EncodedHostNickname) == false)
+	{
+		return false;
+	}
+
+	return NALobbyStringCodec::Decode(EncodedHostNickname, OutHostNickname);
+}
+
+bool USessionManager::StartFindSessions(const FString& RoomCode)
+{
 	if (SessionInterface.IsValid() == false)
 	{
 		UE_LOG(LogTemp, Error, TEXT("[SessionManager] SessionInterface is invalid."));
@@ -226,6 +291,21 @@ bool USessionManager::FindSessions()
 		SEARCH_LOBBIES,
 		true,
 		EOnlineComparisonOp::Equals);
+
+	// 이 게임의 로비만 Steam 서버에서 걸러서 받음 (다른 게임 로비가 검색 결과 수를 차지하지 않도록)
+	SessionSearch->QuerySettings.Set(
+		SETTING_GAMEID,
+		GetGameId(),
+		EOnlineComparisonOp::Equals);
+
+	// 방 코드가 같은 로비만 Steam 서버에서 걸러서 받음
+	if (RoomCode.IsEmpty() == false)
+	{
+		SessionSearch->QuerySettings.Set(
+			SETTING_ROOMCODE,
+			RoomCode,
+			EOnlineComparisonOp::Equals);
+	}
 
 	FindSessionsDelegateHandle =
 		SessionInterface->AddOnFindSessionsCompleteDelegate_Handle(
@@ -394,6 +474,18 @@ FOnlineSessionSettings* USessionManager::GetSessionSettings() const
 	}
 
 	return &NamedSession->SessionSettings;
+}
+
+bool USessionManager::GetRoomCode(FString& OutRoomCode) const
+{
+	const FOnlineSessionSettings* SessionSettings = GetSessionSettings();
+
+	if (SessionSettings == nullptr)
+	{
+		return false;
+	}
+
+	return SessionSettings->Get(SETTING_ROOMCODE, OutRoomCode);
 }
 
 bool USessionManager::UpdateSessionSettings(FOnlineSessionSettings& NewSettings)

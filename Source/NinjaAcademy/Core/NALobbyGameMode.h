@@ -37,6 +37,11 @@ protected:
 protected:
 	virtual void InitGameState() override;
 
+	// 접속 URL 옵션(?Nickname=...)으로 전달된 닉네임을 Login 단계에서 PlayerState에 바로 적용
+	// 입장 후 클라이언트의 Server RPC를 기다리지 않아서 다른 플레이어에게 "Unknown"이 보이는 구간이 줄어듦
+	virtual FString InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId,
+								  const FString& Options, const FString& Portal = TEXT("")) override;
+
 	/* GameEventManager */
 private:
 	UPROPERTY()
@@ -54,8 +59,9 @@ protected:
 
 	/* Countdown */
 protected:
-	UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
-	float LobbyCountdownDuration = 5.f;
+	// UPROPERTY(EditDefaultsOnly, Category = "Times", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float LobbyCountdownDuration;
+	// float LobbyCountdownDuration = 5.f;
 
 	// 로비 카운트다운 타이머
 	FTimerHandle LobbyCountdownTimerHandle;

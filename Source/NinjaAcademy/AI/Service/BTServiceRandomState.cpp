@@ -46,9 +46,9 @@ void UBTServiceRandomState::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 	float RandValue = FMath::FRandRange(0.0f, 100.0f);
 	EAIAnimalState NextState;
 
-	if (RandValue <= 30.0f)
+	if (RandValue <= 1.0f)
 	{
-		NextState = FMath::RandBool() ? EAIAnimalState::Cry : EAIAnimalState::Eat;
+		NextState = FMath::RandBool() ? EAIAnimalState::Cry : EAIAnimalState::Hi;
 	}
 	else
 	{

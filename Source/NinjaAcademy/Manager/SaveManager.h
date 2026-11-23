@@ -1,4 +1,4 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #pragma once
 
@@ -11,19 +11,18 @@
 class UNASaveGame;
 class ANAPlayerState;
 struct FPlayerData;
-
-// SaveGame 로드 이벤트
-DECLARE_MULTICAST_DELEGATE(
-	FOnSaveGameLoaded);
+struct FSettingsData;
 
 UCLASS()
 class NINJAACADEMY_API USaveManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
-	/* Delegates */
 public:
-	FOnSaveGameLoaded OnSaveGameLoaded;
+	FORCEINLINE const UNASaveGame* GetSaveGame() const { return LoadedSaveGame; };
+
+	// 환경 설정을 세이브에 반영하고 바로 디스크에 저장 (종료 전에 크래시가 나도 설정은 남도록)
+	bool SaveSettingsData(const FSettingsData& NewSettingsData);
 
 	/* USubsystem Interface */
 protected:
@@ -34,11 +33,6 @@ protected:
 protected:
 	void LoadGame();
 	bool SaveGame();
-
-	/* Getters */
-public:
-	const UNASaveGame* GetSaveGame() const;
-	bool SaveNickname(const FString& Nickname);
 
 	/* Event Handlers */
 protected:

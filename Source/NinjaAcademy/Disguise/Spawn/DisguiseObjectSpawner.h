@@ -14,7 +14,10 @@ class NINJAACADEMY_API ADisguiseObjectSpawner : public ADisguiseSpawnerBase
 public:
 	ADisguiseObjectSpawner();
 
-public:
-	virtual FTransform FindRandomTransform() override;
-	virtual bool IsValidSpawnClass(UClass* SpawnClass) override;
+protected:
+	// 변신 오브젝트(ANADisguiseObject)만 스폰한다.
+	virtual UClass* GetSpawnBaseClass() const override;
+
+	// StaticMesh의 Bounds로 크기 박스 생성
+	virtual FBox GetLocalBounds(UClass* SpawnClass) const override;
 };

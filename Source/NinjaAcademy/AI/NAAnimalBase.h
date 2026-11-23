@@ -10,7 +10,7 @@
 #include "NAAnimalBase.generated.h"
 
 class UAnimalCryingComponent;
-class UAnimalEatingComponent;
+class UAnimalHiComponent;
 class UDisguiseDataAsset;
 
 UCLASS()
@@ -21,10 +21,10 @@ class NINJAACADEMY_API ANAAnimalBase : public ACharacter
 	GENERATED_BODY()
 
 public:
-	ANAAnimalBase();
+	ANAAnimalBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 public:
-	virtual bool CanDisguise_Implementation(AActor* Player) const override;
+	virtual bool CanDisguise_Implementation(AActor* Player, FVector& OutLocation, FRotator& OutRotation) const override;
 	virtual UDisguiseDataAsset* GetDisguiseDataAsset_Implementation() const override;
 	virtual void HighlightActor() override;
 	virtual void UnHighlightActor() override;
@@ -32,10 +32,11 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
+	virtual bool CanBeBaseForCharacter(APawn* Pawn) const override;
 
 public:
 	UFUNCTION(BlueprintCallable)
-	void StartEating();
+	void StartHi();
 
 	UFUNCTION(BlueprintCallable)
 	void StartCrying();
@@ -48,7 +49,7 @@ protected:
 	TObjectPtr<UAnimalCryingComponent> CryingComponent;
 
 	UPROPERTY(VisibleAnywhere, Category = "Component")
-	TObjectPtr<UAnimalEatingComponent> EatingComponent;
+	TObjectPtr<UAnimalHiComponent> HiComponent;
 
 	UPROPERTY(EditDefaultsOnly, Category = "DataAsset")
 	TObjectPtr<UDisguiseDataAsset> DisguiseDataAsset;

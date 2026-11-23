@@ -23,6 +23,9 @@ protected:
 public:
 	FORCEINLINE AActor* GetInteractiveActor() const { return InteractiveActor.Get(); }
 
+	// 카메라에서 상호작용 대상을 찾는 최대 거리. 서버가 변신 요청의 거리를 검증할 때도 쓴다.
+	FORCEINLINE float GetInteractionDistance() const { return InteractionDistance; }
+
 private:
 	void FindinteractiveActor();
 	AActor* CheckInteractiveActor();

@@ -3,6 +3,7 @@
 
 #include "Disguise/NADisguiseObject.h"
 #include "Components/StaticMeshComponent.h"
+#include "Disguise/DataAsset/DisguiseObjectDataAsset.h"
 #include "NinjaAcademy.h"
 #include "Engine/OverlapResult.h"
 
@@ -15,10 +16,8 @@ ANADisguiseObject::ANADisguiseObject()
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	SetRootComponent(StaticMesh);
 	StaticMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	StaticMesh->SetCollisionObjectType(ECollisionChannel::ECC_PhysicsBody);
+	StaticMesh->SetCollisionObjectType(ECollisionChannel::ECC_WorldStatic);
 	StaticMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
-	StaticMesh->SetSimulatePhysics(true);
-	StaticMesh->SetEnableGravity(true);
 }
 
 void ANADisguiseObject::BeginPlay()
@@ -27,38 +26,19 @@ void ANADisguiseObject::BeginPlay()
 	
 }
 
-bool ANADisguiseObject::CanDisguise_Implementation(AActor* Player) const
+bool ANADisguiseObject::CanDisguise_Implementation(AActor* Player, FVector& OutLocation, FRotator& OutRotation) const
 {
-	if (Player == nullptr)
+	const UStaticMesh* PropMesh = StaticMesh->GetStaticMesh();
+	if (Player == nullptr || PropMesh == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Player is Invalid"));
 		return false;
 	}
 
-	const FBoxSphereBounds Bounds = StaticMesh->Bounds;
-	FVector BoxExtent = Bounds.BoxExtent;
-	FVector CenterLocation = Player->GetActorLocation();
-	FQuat QuatRotation = Player->GetActorRotation().Quaternion();
-
-	TArray<FOverlapResult> OverlapResults;
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Player);
-
-	bool bIsOverlapeed = GetWorld()->OverlapMultiByChannel(
-		OverlapResults,
-		CenterLocation,
-		QuatRotation,
-		ECollisionChannel::ECC_Pawn,
-		FCollisionShape::MakeBox(BoxExtent),
-		Params);
-
-	if (bIsOverlapeed)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("OverlapSomething")));
-		return false;
-	}
-
-	return true;
+	// 배치된 소품과 학생의 변신용 메시가 다를 수 있으므로 변신용 메시의 크기로 검사한다.
+	const UDisguiseObjectDataAsset* ObjectData = Cast<UDisguiseObjectDataAsset>(DisguiseDataAsset);
+	const UStaticMesh* DisguiseMesh = ObjectData && ObjectData->Mesh ? ObjectData->Mesh.Get() : PropMesh;
+	const FBox MeshBox = DisguiseMesh->GetBoundingBox();
+	return FindFreeLocation(Player, MeshBox, FQuat::Identity, OutLocation, OutRotation);
 }
 
 UDisguiseDataAsset* ANADisguiseObject::GetDisguiseDataAsset_Implementation() const

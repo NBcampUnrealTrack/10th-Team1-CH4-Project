@@ -1,11 +1,13 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "Manager/SaveManager.h"
 
+#include "Core/NANicknameRule.h"
 #include "Core/NAPlayerState.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Manager/GameEventManager.h"
+#include "Manager/GameSettingManager.h"
 #include "Save/NASaveGame.h"
 
 void USaveManager::Initialize(FSubsystemCollectionBase& Collection)
@@ -14,6 +16,8 @@ void USaveManager::Initialize(FSubsystemCollectionBase& Collection)
 
 	// UGameEventManager 우선 초기화 보장
 	Collection.InitializeDependency<UGameEventManager>();
+	// 닉네임 최대 길이를 읽기 위해 먼저 초기화
+	Collection.InitializeDependency<UGameSettingManager>();
 
 	UGameInstance* GameInstance = GetGameInstance();
 	if (IsValid(GameInstance) == true)
@@ -69,8 +73,30 @@ void USaveManager::LoadGame()
 		return;
 	}
 
+	// 저장된 닉네임이 현재 규칙에 맞지 않으면(예전 데이터, 신규 유저의 빈 값 등) 수정
+	FString& SavedNickname = LoadedSaveGame->PlayerData.Nickname;
+	const FString CleanNickname = NANicknameRule::SanitizeOrDefault(GetGameInstance(), SavedNickname);
+
+	// FString의 ==, != 는 대소문자를 구분하지 않으므로 Equals로 비교
+	if (!SavedNickname.Equals(CleanNickname, ESearchCase::CaseSensitive))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Save Manager] Saved nickname violated the rule, corrected: '%s' -> '%s'"),
+			   *SavedNickname, *CleanNickname);
+
+		SavedNickname = CleanNickname;
+		SaveGame(); // 종료 때만 저장되므로, 수정한 값을 바로 디스크에 반영
+	}
+
 	// 로드 완료 이벤트
-	OnSaveGameLoaded.Broadcast();
+	UGameInstance* GameInstance = GetGameInstance();
+	if (IsValid(GameInstance) == true)
+	{
+		UGameEventManager* GameEventManager = GameInstance->GetSubsystem<UGameEventManager>();
+		if (IsValid(GameEventManager) == true)
+		{
+			GameEventManager->OnSaveGameLoaded.Broadcast(LoadedSaveGame);
+		}
+	}
 }
 
 bool USaveManager::SaveGame()
@@ -95,27 +121,15 @@ bool USaveManager::SaveGame()
 	return bSaveSucceeded;
 }
 
-bool USaveManager::SaveNickname(const FString& Nickname)
+bool USaveManager::SaveSettingsData(const FSettingsData& NewSettingsData)
 {
-	if (!IsValid(LoadedSaveGame) || Nickname.IsEmpty())
+	if (IsValid(LoadedSaveGame) == false)
 	{
 		return false;
 	}
 
-	FString PreviousNickname = LoadedSaveGame->PlayerData.Nickname;
-	LoadedSaveGame->PlayerData.Nickname = Nickname;
-	if (SaveGame())
-	{
-		return true;
-	}
-
-	LoadedSaveGame->PlayerData.Nickname = MoveTemp(PreviousNickname);
-	return false;
-}
-
-const UNASaveGame* USaveManager::GetSaveGame() const
-{
-	return LoadedSaveGame;
+	LoadedSaveGame->SettingsData = NewSettingsData;
+	return SaveGame();
 }
 
 void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerState, const FString& NewNickname)
@@ -129,8 +143,8 @@ void USaveManager::HandlePlayerNicknameUpdated(const ANAPlayerState* NAPlayerSta
 	// 로컬 플레이어 검증
 	const APlayerController* LocalController = GetGameInstance()->GetFirstLocalPlayerController();
 	const ANAPlayerState* LocalPlayerState = LocalController
-		? LocalController->GetPlayerState<ANAPlayerState>()
-		: nullptr;
+												 ? LocalController->GetPlayerState<ANAPlayerState>()
+												 : nullptr;
 
 	if (NAPlayerState != LocalPlayerState)
 	{

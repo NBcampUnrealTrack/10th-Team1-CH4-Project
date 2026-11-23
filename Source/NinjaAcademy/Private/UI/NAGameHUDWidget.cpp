@@ -1,27 +1,16 @@
-// Copyright OneBee Studios. All rights reserved.
-
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NAGameHUDWidget.h"
 
-#include "AI/NAAnimalBase.h"
-#include "Character/ProfessorCharacter.h"
-#include "Character/StudentCharacter.h"
-#include "Component/DisguiseComponent.h"
+#include "TimerManager.h"
+
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Core/NAGameState.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
-#include "TimerManager.h"
-
-void UNAGameHUDWidget::SetActionState(EGameHUDActionState ActionState)
-{
-	if (WS_ActionPanels)
-	{
-		// 상태 열거형과 Designer 패널 순서 대응
-		WS_ActionPanels->SetActiveWidgetIndex(static_cast<int32>(ActionState));
-	}
-}
+#include "Manager/GameEventManager.h"
+#include "UI/Common/NAPanel.h"
 
 void UNAGameHUDWidget::NativeConstruct()
 {
@@ -30,6 +19,7 @@ void UNAGameHUDWidget::NativeConstruct()
 	MatchTimerText = Cast<UTextBlock>(GetWidgetFromName(TEXT("TXT_MatchTimer")));
 
 	DisplayedMatchSeconds = INDEX_NONE;
+	DisplayedTimerState = EGameHUDTimerState::None;
 	if (UWorld* World = GetWorld(); World && MatchTimerText)
 	{
 		World->GetTimerManager().SetTimer(
@@ -38,27 +28,43 @@ void UNAGameHUDWidget::NativeConstruct()
 
 	RefreshMatchTimer();
 
-
-	if (APlayerController* PlayerController = GetOwningPlayer())
+	// 인원 수 변경 이벤트 구독
+	if (UGameInstance* GameInstance = GetGameInstance())
 	{
-		PlayerController->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-		HandlePossessedPawnChanged(nullptr, PlayerController->GetPawn());
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerRoleCountUpdated.AddUObject(this, &ThisClass::HandlePlayerRoleCountUpdated);
+			Events->OnAliveStudentCountUpdated.AddUObject(this, &ThisClass::HandleAliveStudentCountUpdated);
+		}
+	}
+
+	// HUD가 먼저 생성된 경우 GameState 설정 시 초기 표시
+	if (UWorld* World = GetWorld())
+	{
+		World->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);
+
+		HandleGameStateSet(World->GetGameState());
 	}
 }
 
 void UNAGameHUDWidget::NativeDestruct()
 {
-	if (APlayerController* PlayerController = GetOwningPlayer())
-	{
-		PlayerController->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePossessedPawnChanged);
-	}
-
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
+		World->GameStateSetEvent.RemoveAll(this);
 	}
 
-	UnbindPlayerForm();
+	// 인원 수 변경 이벤트 구독 해제
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UGameEventManager* Events = GameInstance->GetSubsystem<UGameEventManager>())
+		{
+			Events->OnPlayerRoleCountUpdated.RemoveAll(this);
+			Events->OnAliveStudentCountUpdated.RemoveAll(this);
+		}
+	}
+
 	Super::NativeDestruct();
 }
 
@@ -71,8 +77,10 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 		return;
 	}
 
-	double EndServerTime;
-	switch (GameState->GetGamePhase())
+	const EGamePhase GamePhase = GameState->GetGamePhase();
+
+	double EndServerTime = 0.0;
+	switch (GamePhase)
 	{
 	case EGamePhase::Preparation:
 		EndServerTime = GameState->GetPreparationEndServerTime();
@@ -80,12 +88,52 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 	case EGamePhase::Play:
 		EndServerTime = GameState->GetPlayEndServerTime();
 		break;
+	case EGamePhase::Finished:
+		EndServerTime = GameState->GetPlayEndServerTime();
+		break;
 	default:
 		return;
 	}
 
-	const double RemainingTime = EndServerTime > 0.0 ? EndServerTime - GameState->GetServerWorldTimeSeconds() : 0.0;
-	const int32 TotalSeconds = FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
+	// Finished 단계에서는 게임이 끝난 시점의 남은 시간을 한 번만 표시하고 갱신을 멈춘다.
+	if (GamePhase == EGamePhase::Finished)
+	{
+		if (UWorld* TimerWorld = GetWorld())
+		{
+			TimerWorld->GetTimerManager().ClearTimer(MatchTimerRefreshHandle);
+		}
+
+		// 플레이 단계 전에 끝났으면 표시 중인 시간을 그대로 둔다.
+		if (EndServerTime <= 0.0)
+		{
+			return;
+		}
+	}
+
+	const double RemainingTime = EndServerTime > 0.0
+									 ? EndServerTime - GameState->GetServerWorldTimeSeconds()
+									 : 0.0;
+
+	// 진행 중에는 올림으로 표시하고, Finished 단계에서는 내림으로 표시
+	// 시간 만료 이벤트가 발생해도 남은 시간은 측정 값이라 0이 아닐 수 있어 0으로 조정
+	const int32 TotalSeconds = GamePhase == EGamePhase::Finished
+								   ? FMath::FloorToInt(FMath::Max(0.0, RemainingTime))
+								   : FMath::CeilToInt(FMath::Max(0.0, RemainingTime));
+
+	// 단계와 남은 시간으로 표시 상태 결정 (준비 / 시험 중 / 마지막)
+	// Finished 단계에서는 종료 직전의 표시 상태를 유지
+	if (GamePhase != EGamePhase::Finished)
+	{
+		EGameHUDTimerState TimerState = EGameHUDTimerState::Preparation;
+		if (GamePhase == EGamePhase::Play)
+		{
+			TimerState = TotalSeconds < LastSecondsThreshold
+							 ? EGameHUDTimerState::LastSeconds
+							 : EGameHUDTimerState::Play;
+		}
+		ApplyTimerState(TimerState);
+	}
+
 	if (TotalSeconds == DisplayedMatchSeconds)
 	{
 		return;
@@ -96,61 +144,98 @@ void UNAGameHUDWidget::RefreshMatchTimer()
 		TEXT("%02d:%02d"), TotalSeconds / 60, TotalSeconds % 60)));
 }
 
-void UNAGameHUDWidget::HandlePossessedPawnChanged(APawn* PreviousPawn, APawn* NewPawn)
+void UNAGameHUDWidget::ApplyTimerState(EGameHUDTimerState TimerState)
 {
-	UnbindPlayerForm();
-	if (!NewPawn)
+	if (TimerState == DisplayedTimerState)
 	{
 		return;
 	}
 
-	if (NewPawn->IsA<AProfessorCharacter>())
+	DisplayedTimerState = TimerState;
+
+	// 시간 패널 바탕색
+	if (NAPanel_MatchTimer)
 	{
-		SetActionState(EGameHUDActionState::Professor);
-	}
-	else if (const AStudentCharacter* Student = Cast<AStudentCharacter>(NewPawn))
-	{
-		if (UDisguiseComponent* Disguise = Student->GetDisguiseComponent())
+		switch (TimerState)
 		{
-			ObservedDisguiseComponent = Disguise;
-			Disguise->OnPlayerFormChanged.AddUObject(this, &ThisClass::HandlePlayerFormChanged);
-			HandlePlayerFormChanged(Disguise->GetPlayerForm());
-		}
-		else
-		{
-			SetActionState(EGameHUDActionState::Student);
+		case EGameHUDTimerState::Preparation:
+			NAPanel_MatchTimer->SetFillColor(PreparationTimerColor);
+			break;
+		case EGameHUDTimerState::Play:
+			NAPanel_MatchTimer->SetFillColor(PlayTimerColor);
+			break;
+		case EGameHUDTimerState::LastSeconds:
+			NAPanel_MatchTimer->SetFillColor(LastSecondsTimerColor);
+			break;
+		default:
+			break;
 		}
 	}
-	else if (NewPawn->IsA<ANAAnimalBase>())
+
+	// 시간 패널 위 단계 패널
+	if (WS_TimerPanels)
 	{
-		SetActionState(EGameHUDActionState::Animal);
+		if (UWidget* TimerPanel = GetTimerPanel(TimerState))
+		{
+			WS_TimerPanels->SetActiveWidget(TimerPanel);
+		}
 	}
 }
 
-void UNAGameHUDWidget::HandlePlayerFormChanged(EPlayerFormType Form)
+UWidget* UNAGameHUDWidget::GetTimerPanel(EGameHUDTimerState TimerState) const
 {
-	switch (Form)
+	switch (TimerState)
 	{
-	case EPlayerFormType::Animal:
-		SetActionState(EGameHUDActionState::Animal);
+	case EGameHUDTimerState::Preparation:
+		return TimerPanel_Preparation;
+	case EGameHUDTimerState::Play:
+		return TimerPanel_Play;
+	case EGameHUDTimerState::LastSeconds:
+		return TimerPanel_LastSeconds;
+	default:
+		return nullptr;
+	}
+}
+
+void UNAGameHUDWidget::HandleGameStateSet(AGameStateBase* GameState)
+{
+	const ANAGameState* NAGameState = Cast<ANAGameState>(GameState);
+	if (NAGameState == nullptr)
+	{
+		return;
+	}
+
+	// 직접 반영
+	HandlePlayerRoleCountUpdated(ERoleType::Student, NAGameState->GetStudentCount());
+	HandlePlayerRoleCountUpdated(ERoleType::Professor, NAGameState->GetProfessorCount());
+	HandleAliveStudentCountUpdated(NAGameState->GetAliveStudentCount());
+}
+
+void UNAGameHUDWidget::HandlePlayerRoleCountUpdated(ERoleType RoleType, int32 NewCount)
+{
+	switch (RoleType)
+	{
+	case ERoleType::Student:
+		if (Txt_TotalStudentCount)
+		{
+			Txt_TotalStudentCount->SetText(FText::AsNumber(NewCount));
+		}
 		break;
-	case EPlayerFormType::Object:
-		SetActionState(EGameHUDActionState::Object);
-		break;
-	case EPlayerFormType::Student:
-		SetActionState(EGameHUDActionState::Student);
+	case ERoleType::Professor:
+		if (Txt_ProfessorCount)
+		{
+			Txt_ProfessorCount->SetText(FText::AsNumber(NewCount));
+		}
 		break;
 	default:
 		break;
 	}
 }
 
-void UNAGameHUDWidget::UnbindPlayerForm()
+void UNAGameHUDWidget::HandleAliveStudentCountUpdated(int32 NewAliveStudentCount)
 {
-	if (UDisguiseComponent* Disguise = ObservedDisguiseComponent.Get())
+	if (Txt_AliveStudentCount)
 	{
-		Disguise->OnPlayerFormChanged.RemoveAll(this);
+		Txt_AliveStudentCount->SetText(FText::AsNumber(NewAliveStudentCount));
 	}
-	ObservedDisguiseComponent.Reset();
 }
-

@@ -12,6 +12,15 @@
 
 class IOnlineSession;
 
+// 게임 식별 세션 설정 키. 같은 Steam AppID(테스트용 480 등)를 쓰는 다른 게임의 로비를 검색에서 거르기 위해 사용
+#define SETTING_GAMEID FName(TEXT("GAMEID"))
+
+// 방 코드 세션 설정 키. Steam 로비 데이터에는 문자열 타입 접미사가 붙어 ROOMCODE_s로 저장됨
+#define SETTING_ROOMCODE FName(TEXT("ROOMCODE"))
+
+// 방장 닉네임 세션 설정 키. 방 목록에 게임 닉네임을 표시하기 위해 사용
+#define SETTING_HOSTNICKNAME FName(TEXT("HOSTNICKNAME"))
+
 UENUM()
 enum class ESessionOperation : uint8
 {
@@ -70,11 +79,14 @@ public:
 	virtual void Deinitialize() override;
 
 public:
-	// 세션 생성
-	bool CreateSession(int32 MaxPlayers, bool bIsPrivate);
+	// 세션 생성 (HostNickname은 방 목록에 표시할 방장 닉네임)
+	bool CreateSession(int32 MaxPlayers, bool bIsPrivate, const FString& HostNickname);
 
 	// 세션 검색
 	bool FindSessions();
+
+	// 방 코드로 세션 검색 (방 코드 규칙에 맞지 않으면 false)
+	bool FindSessionsByRoomCode(const FString& RoomCode);
 
 	// 세션 참가
 	bool JoinSession(
@@ -101,8 +113,14 @@ public:
 	// 현재 세션 설정 반환
 	FOnlineSessionSettings* GetSessionSettings() const;
 
+	// 현재 세션의 방 코드 반환 (세션이 없거나 방 코드가 없으면 false)
+	bool GetRoomCode(FString& OutRoomCode) const;
+
 	// 세션 설정 업데이트 (반영 성공 여부 반환)
 	bool UpdateSessionSettings(FOnlineSessionSettings& NewSettings);
+
+	// 세션 설정의 방장 닉네임 반환 (값이 없거나 Base64 형식이 아니면 false)
+	static bool GetHostNickname(const FOnlineSessionSettings& Settings, FString& OutHostNickname);
 
 public:
 	// 세션 작업 완료 이벤트
@@ -122,6 +140,12 @@ private:
 	// 세션 작업 시작 및 종료
 	bool StartSessionOperation(ESessionOperation Operation);
 	void FinishSessionOperation();
+
+	// 세션 검색 시작 (RoomCode가 비어 있지 않으면 방 코드가 같은 세션만 검색)
+	bool StartFindSessions(const FString& RoomCode);
+
+	// 이 게임을 구분하는 값 (SETTING_GAMEID에 사용, 프로젝트 이름)
+	static FString GetGameId();
 
 private:
 	// 세션 생성 완료

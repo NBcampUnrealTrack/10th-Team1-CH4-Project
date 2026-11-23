@@ -13,7 +13,7 @@ class NINJAACADEMY_API ANAAIController : public AAIController
 	GENERATED_BODY()
 
 public:
-	ANAAIController();
+	ANAAIController(const FObjectInitializer& ObjectInitializer);
 
 public:
 	virtual void OnPossess(APawn* InPawn) override;

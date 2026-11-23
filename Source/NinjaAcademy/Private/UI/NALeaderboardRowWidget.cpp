@@ -1,25 +1,39 @@
-// Copyright OneBee Studios. All rights reserved.
+﻿// Copyright OneBee Studios. All rights reserved.
 
 #include "UI/NALeaderboardRowWidget.h"
 
 #include "Components/TextBlock.h"
+#include "UI/Common/NAPanel.h"
 
 void UNALeaderboardRowWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	DefaultNicknameColor = TXT_UserName->GetColorAndOpacity();
+	DefaultNicknameColor = Txt_UserName->GetColorAndOpacity();
 }
 
 void UNALeaderboardRowWidget::SetRowData(int32 Rank, const FString& Nickname, int32 Score, bool bIsLocalPlayer, bool bIsAlive)
 {
-	TXT_Rank->SetText(bIsAlive
-		? FText::Format(NSLOCTEXT("NALeaderboard", "Rank", "{0}등"), FText::AsNumber(Rank))
-		: NSLOCTEXT("NALeaderboard", "Unranked", "—"));
-	TXT_Score->SetText(FText::Format(NSLOCTEXT("NALeaderboard", "Score", "{0}점"), FText::AsNumber(Score)));
+	Txt_Rank->SetText(bIsAlive
+						  ? FText::Format(RankFormat, FText::AsNumber(Rank))
+						  : EliminatedRankText);
+	Txt_Score->SetText(FText::Format(ScoreFormat, FText::AsNumber(Score)));
 
-	TXT_UserName->SetText(FText::FromString(Nickname));
-	const FSlateColor LocalNicknameColor(FLinearColor(1.0f, 0.78f, 0.25f));
-	TXT_UserName->SetColorAndOpacity(bIsLocalPlayer ? LocalNicknameColor : DefaultNicknameColor);
-	SetRenderOpacity(bIsAlive ? 1.0f : 0.7f);
+	Txt_UserName->SetText(FText::FromString(Nickname));
+
+	ApplyLocalPlayerStyle(bIsLocalPlayer);
+	SetRenderOpacity(bIsAlive ? 1.0f : EliminatedOpacity);
+}
+
+void UNALeaderboardRowWidget::ApplyLocalPlayerStyle(bool bIsLocalPlayer)
+{
+	NAPanel_Row->SetFillColor(bIsLocalPlayer ? LocalRowFillColor : DefaultRowFillColor);
+	NAPanel_Row->SetOutlineColor(bIsLocalPlayer ? LocalRowOutlineColor : DefaultRowOutlineColor);
+
+	Txt_UserName->SetColorAndOpacity(bIsLocalPlayer ? FSlateColor(LocalNicknameColor) : DefaultNicknameColor);
+
+	if (Txt_LocalTag)
+	{
+		Txt_LocalTag->SetVisibility(bIsLocalPlayer ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
 }

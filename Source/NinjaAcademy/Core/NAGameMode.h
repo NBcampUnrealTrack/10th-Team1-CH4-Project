@@ -55,6 +55,8 @@ protected:
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+
 	virtual bool CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget) override;
 
 	/* GameEventManager */
@@ -97,6 +99,8 @@ protected:
 	// 플레이 단계 시작
 	void StartPlayPhase();
 
+	void TeleportProfessorToStartLocation();
+
 	// 플레이 타이머 만료 콜백
 	void HandlePlayTimerExpired();
 
@@ -107,6 +111,18 @@ protected:
 
 	// 합격 최소 점수 달성 여부
 	bool IsPassingScore(int32 Score) const;
+
+protected:
+	// 게임 종료 후 결과 화면을 표시하기까지 기다리는 시간 (초)
+	UPROPERTY(EditDefaultsOnly, Category = "Finished", meta = (ClampMin = "0.0"))
+	float ResultScreenDelay = 3.f;
+
+	// 결과 화면 표시 대기 타이머
+	FTimerHandle ResultScreenTimerHandle;
+
+protected:
+	// 결과 화면 표시 대기 완료 콜백 - 모든 클라이언트에 결과 화면 표시를 알리고 로비 복귀 대기 시작
+	void HandleResultScreenTimerExpired();
 
 private:
 	FTimerHandle ReturnToLobbyTimerHandle;
